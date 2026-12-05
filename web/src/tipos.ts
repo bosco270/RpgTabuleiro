@@ -1,0 +1,159 @@
+// Formato do estado que o servidor manda (Infra/Visao.cs).
+
+export type Atributo = "For" | "Des" | "Con" | "Int";
+export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto";
+export type CategoriaSkill = "Dano" | "Cura" | "Buff" | "Teleporte" | "Invocacao";
+export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone";
+export type AlvoPermitido = "Inimigos" | "Aliados" | "Todos";
+
+export interface Pos { x: number; y: number }
+
+/** Objeto do cenário numa casa (tipo: pedra, arvore, muro, barril, cerca, arbusto, buraco, agua). */
+export interface ObjetoMapa { x: number; y: number; tipo: string }
+
+export interface Superficie { x: number; y: number; tipo: string; rodadas: number }
+
+export interface Mapa {
+  largura: number;
+  altura: number;
+  imagemFundo: string | null;
+  obstaculos: ObjetoMapa[];
+  clima: string;
+  nevoa: boolean;
+  reveladas: Pos[];
+  superficies: Superficie[];
+  saques?: Saque[];
+}
+
+/** Saquinho no chão com o que um inimigo tinha na mochila. */
+export interface Saque { id: number; x: number; y: number; ouro: number; itens: ItemInventario[]; de: string }
+
+export interface LinhaResumo {
+  personagemId: number; nome: string; cor: string; npc: boolean; caiu: boolean;
+  dano: number; recebido: number; cura: number; abates: number; xp: number;
+}
+export interface ResumoCombate {
+  id: number; vitoria: boolean | null; rodadas: number; fim: string;
+  linhas: LinhaResumo[]; destaque: string; saques: string[];
+}
+
+export interface Jogador { id: number; nome: string; cor: string; skin: string }
+
+export interface Calc {
+  vidaMax: number; paMax: number; paRegen: number; movimento: number; limiteSkills: number;
+  armadura: number; chanceAparo: number; for: number; des: number; con: number; int: number;
+  pontosTotais: number | null; pontosUsados: number; tetoAtributo: number; nivelEquivalente: number;
+  xpProximo: number; xpRecompensa: number;
+}
+
+export interface ItemInventario { id: number; tipo: "equipamento" | "consumivel"; refId: number; quantidade: number }
+
+export interface Limites {
+  nivelMaximo: number; itemBonusMax: number; itemBonusTotalMax: number; armaduraMax: number;
+  armaDadosMax: number; armaFacesMax: number; armaAlcanceMax: number;
+  skillDadosMax: number; skillFacesMax: number; skillAlcanceMax: number; skillRaioMax: number; skillConeMax: number;
+  skillRecargaMax: number; buffValorMax: number; buffDuracaoMax: number;
+}
+
+export interface Personagem {
+  id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
+  historia: string; imagem: string | null; level: number; xp: number; ouro: number; inventario: ItemInventario[];
+  for: number; des: number; con: number; int: number;
+  vidaAtual: number; paAtual: number; x: number | null; y: number | null;
+  armaId: number | null; armaduraId: number | null; amuletoId: number | null; skillIds: number[];
+  /** Criatura invocada: por quem e quantos turnos ainda fica (0 = até o fim do combate). */
+  invocadoPor?: number | null; invocacaoTurnos?: number;
+  calc: Calc;
+}
+
+export interface Skill {
+  id: number; nome: string; historia: string; categoria: CategoriaSkill; formato: FormatoArea;
+  alcance: number; tamanhoArea: number; quantidade: number; faces: number; atributo: Atributo;
+  afeta: AlvoPermitido; duracaoBuff: number; recarga: number; custoPa: number; som: string; condicao: string; superficie: string;
+  /** Invocação: criatura do bestiário que aparece. */
+  modeloId?: number | null; modeloNome?: string | null;
+  /** Rodadas que a superfície deixada fica no chão (0 = padrão). */
+  duracaoSuperficie?: number;
+}
+
+export interface Equipamento {
+  id: number; nome: string; descricao: string; tipo: TipoEquipamento;
+  quantidade: number; faces: number; alcance: number; atributo: Atributo; armadura: number;
+  bonusFor: number; bonusDes: number; bonusCon: number; bonusInt: number;
+}
+
+export interface Buff { nome: string; atributo: Atributo; valor: number; turnosRestantes: number; aplicadoPor: string }
+
+export interface Condicao { tipo: string; turnos: number }
+
+export interface EstadoCombatente {
+  iniciativa: number; movimentoRestante: number; skillsUsadas: number;
+  recargas: Record<string, number>; buffs: Buff[]; condicoes: Condicao[];
+  /** Em alerta: ataca o primeiro inimigo que passar (ataque de oportunidade). */
+  alerta?: boolean;
+}
+
+export interface Combate {
+  ativo: boolean; rodada: number; ordem: number[]; indice: number; atualId: number | null; turnoComecouEm: string;
+  estados: Record<string, EstadoCombatente>;
+}
+
+export interface Rolagem {
+  rotulo: string; quantidade: number; faces: number; piso: number;
+  naturais: number[]; finais: number[]; bonus: number; total: number; skin: string;
+  somaDados: number; critico: boolean; usouPiso: boolean;
+}
+
+export interface EntradaLog {
+  id: number; rodada: number; tipo: string; texto: string; autor: string | null; cor: string | null;
+  rolagens: Rolagem[]; som: string; quando: string; privado?: boolean; personagemId?: number | null;
+  /** Movimento: casas por onde passou (o boneco anda por elas). */
+  caminho?: Pos[] | null;
+}
+
+export interface Mesa {
+  id: string; nome: string; skinMestre: string; mapa: Mapa;
+  jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];
+  combate: Combate | null; log: EntradaLog[]; limites: Limites;
+  resumo: ResumoCombate | null;
+  /** Só o mestre: quantas ações de combate dá para desfazer e qual é a última. */
+  desfazer?: { quantos: number; ultima: string } | null;
+  cena: "tabuleiro" | "jornada";
+  jornada: Jornada;
+  diario: PaginaDiario[];
+  wiki: Verbete[];
+  revelacao: Revelacao | null;
+  ambiente: string;
+  notasMestre: string | null;
+  consumiveis: Consumivel[];
+  testes: PedidoTeste[];
+  modelos: Personagem[] | null;
+  encontros: { id: number; nome: string; inimigos: number; largura: number; altura: number }[] | null;
+  votacao: Votacao | null;
+  tempoTurno: number;
+  agenda: Agenda;
+  efeitos: {
+    condicoes: Record<string, { nome: string; emoji: string; turnos: number; ruim: boolean; descricao: string }>;
+    superficies: Record<string, { nome: string; emoji: string; condicao: string | null; rodadas: number }>;
+    objetos: Record<string, { nome: string; emoji: string; bloqueiaPasso: boolean; bloqueiaVisao: boolean; descricao: string }>;
+  };
+}
+
+export interface Marcador { id: number; tipo: string; nome: string; x: number; y: number; rastro: { x: number; y: number }[] }
+export interface Jornada { imagemMapa: string | null; mostrarRastro: boolean; marcadores: Marcador[] }
+export interface Comentario { autor: string; cor: string | null; texto: string; quando: string }
+export interface PaginaDiario { id: number; titulo: string; data: string; texto: string; destaques: string[]; comentarios: Comentario[]; arquivada: boolean }
+export interface Verbete { id: number; tipo: string; nome: string; imagem: string | null; texto: string; segredo: string; visivel: boolean }
+export interface Revelacao { id: number; titulo: string; texto: string; imagem: string | null; para: number[] }
+export interface Consumivel {
+  id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro";
+  /** Livro de habilidade: a skill que ele ensina. */
+  skillId?: number | null;
+  quantidade: number; faces: number; alcance: number; raio: number; atributo: Atributo; valor: number; duracao: number;
+  condicao: string; superficie: string; custoPa: number;
+}
+export interface PedidoTeste { id: number; atributo: Atributo; dificuldade: number; motivo: string; pendentes: number[] }
+export interface Votacao { id: number; pergunta: string; opcoes: string[]; votos: Record<string, number>; aberta: boolean }
+export interface Agenda { quando: string | null; observacao: string; presencas: Record<string, string> }
+
+export type Papel = "mestre" | "jogador" | "visitante";

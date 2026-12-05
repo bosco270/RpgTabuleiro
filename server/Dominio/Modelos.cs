@@ -1,0 +1,516 @@
+namespace RpgTabuleiro.Dominio;
+
+// ===========================================================
+//  MODELOS
+//  Tudo que pertence a uma mesa fica dentro dela e é salvo
+//  como um único arquivo JSON (data/mesas/<id>.json).
+// ===========================================================
+
+public enum Atributo { For, Des, Con, Int }
+
+public enum TipoEquipamento { Arma, Armadura, Amuleto }
+
+public enum CategoriaSkill { Dano, Cura, Buff, Teleporte, Invocacao }
+
+/// <summary>Formato da área que a skill atinge no tabuleiro.</summary>
+public enum FormatoArea
+{
+    Alvo,   // uma casa só
+    Raio,   // círculo em volta da casa escolhida
+    Linha,  // reta saindo do conjurador
+    Cone    // leque saindo do conjurador
+}
+
+public enum AlvoPermitido { Inimigos, Aliados, Todos }
+
+public record Pos(int X, int Y);
+
+public class Mesa
+{
+    public string Id { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string CodigoMestre { get; set; } = "";   // segredo do mestre
+    public DateTime CriadaEm { get; set; } = DateTime.UtcNow;
+    public string SkinMestre { get; set; } = "obsidiana";
+
+    public Mapa Mapa { get; set; } = new();
+    public List<Jogador> Jogadores { get; set; } = new();
+    public List<Personagem> Personagens { get; set; } = new();
+    public List<Skill> Skills { get; set; } = new();
+    public List<Equipamento> Equipamentos { get; set; } = new();
+
+    public Combate? Combate { get; set; }
+    /// <summary>O quadro do último combate que terminou (quem bateu, curou, derrubou...).</summary>
+    public ResumoCombate? Resumo { get; set; }
+    public List<EntradaLog> Log { get; set; } = new();
+
+    /// <summary>O que o mestre está mostrando para a mesa: "tabuleiro" ou "jornada".</summary>
+    public string Cena { get; set; } = "tabuleiro";
+    public Jornada Jornada { get; set; } = new();
+
+    // história
+    public List<PaginaDiario> Diario { get; set; } = new();
+    public List<Verbete> Wiki { get; set; } = new();
+    public Revelacao? Revelacao { get; set; }
+    /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
+    public string Ambiente { get; set; } = "";
+    public string NotasMestre { get; set; } = "";
+
+    // mecânicas
+    public List<Consumivel> Consumiveis { get; set; } = new();
+    public List<PedidoTeste> Testes { get; set; } = new();
+
+    // preparação do mestre
+    public List<Personagem> Modelos { get; set; } = new();
+    public List<Encontro> Encontros { get; set; } = new();
+
+    // mesa
+    public Votacao? Votacao { get; set; }
+    /// <summary>Segundos por turno (0 = sem limite).</summary>
+    public int TempoTurno { get; set; }
+    public Agenda Agenda { get; set; } = new();
+
+    public int ProximoId { get; set; } = 1;
+    public int NovoId() => ProximoId++;
+
+    public Personagem? Personagem(int id) => Personagens.FirstOrDefault(p => p.Id == id);
+    public Skill? Skill(int id) => Skills.FirstOrDefault(s => s.Id == id);
+    public Equipamento? Equipamento(int? id) => id == null ? null : Equipamentos.FirstOrDefault(e => e.Id == id);
+}
+
+public class Mapa
+{
+    public int Largura { get; set; } = 16;
+    public int Altura { get; set; } = 11;
+    public string? ImagemFundo { get; set; }
+    /// <summary>Objetos do cenário (pedra, árvore, cerca, buraco, lago...). Ver <see cref="ObjetosMapa"/>.</summary>
+    public List<ObjetoMapa> Obstaculos { get; set; } = new();
+    public List<Saque> Saques { get; set; } = new();
+    /// <summary>"", noite, chuva, neblina, neve, crepusculo</summary>
+    public string Clima { get; set; } = "";
+    public bool Nevoa { get; set; }
+    public List<Pos> Reveladas { get; set; } = new();
+    public List<Superficie> Superficies { get; set; } = new();
+
+    public Superficie? SuperficieEm(int x, int y) => Superficies.FirstOrDefault(s => s.X == x && s.Y == y);
+    public bool Revelada(int x, int y) => !Nevoa || Reveladas.Any(r => r.X == x && r.Y == y);
+
+    public bool Dentro(int x, int y) => x >= 0 && y >= 0 && x < Largura && y < Altura;
+    public ObjetoMapa? ObjetoEm(int x, int y) => Obstaculos.FirstOrDefault(o => o.X == x && o.Y == y);
+    /// <summary>Ninguém anda nem para nessa casa.</summary>
+    public bool Bloqueado(int x, int y) => ObjetoEm(x, y) is { } o && ObjetosMapa.De(o.Tipo).BloqueiaPasso;
+    /// <summary>Não dá para ver (nem mirar) através dessa casa.</summary>
+    public bool BloqueiaVisao(int x, int y) => ObjetoEm(x, y) is { } o && ObjetosMapa.De(o.Tipo).BloqueiaVisao;
+    /// <summary>Sólido de verdade (pedra, árvore, muro): áreas de skill não entram.</summary>
+    public bool Solido(int x, int y) => Bloqueado(x, y) && BloqueiaVisao(x, y);
+}
+
+/// <summary>Um objeto numa casa do tabuleiro. Mesas antigas só tinham {x, y}: viram pedra.</summary>
+public class ObjetoMapa
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public string Tipo { get; set; } = "pedra";
+    public ObjetoMapa() { }
+    public ObjetoMapa(int x, int y, string tipo = "pedra") { X = x; Y = y; Tipo = tipo; }
+}
+
+/// <summary>Catálogo dos objetos que o mestre pode pôr no mapa.</summary>
+public static class ObjetosMapa
+{
+    public record Def(string Nome, string Emoji, bool BloqueiaPasso, bool BloqueiaVisao, string Descricao);
+
+    public static readonly Dictionary<string, Def> Todos = new()
+    {
+        ["pedra"] = new("Pedra", "🪨", true, true, "Bloqueia passagem e visão."),
+        ["arvore"] = new("Árvore", "🌳", true, true, "Bloqueia passagem e visão."),
+        ["muro"] = new("Muro", "🧱", true, true, "Bloqueia passagem e visão."),
+        ["barril"] = new("Barril", "🛢️", true, false, "Ninguém passa, mas dá para mirar por cima."),
+        ["cerca"] = new("Cerca", "🚧", true, false, "Ninguém passa, mas dá para mirar por cima."),
+        ["arbusto"] = new("Arbusto", "🌿", false, true, "Dá para entrar, mas esconde quem está atrás. Fogo queima."),
+        ["buraco"] = new("Buraco", "🕳️", true, false, "Ninguém passa, mas dá para mirar por cima."),
+        ["agua"] = new("Lago", "🌊", true, false, "Água funda: ninguém passa. Gelo congela e vira caminho."),
+    };
+
+    public static Def De(string? tipo) => tipo != null && Todos.TryGetValue(tipo, out var d) ? d : Todos["pedra"];
+    public static bool Valido(string? tipo) => tipo != null && Todos.ContainsKey(tipo);
+}
+
+public class Jogador
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string Cor { get; set; } = "#3fa34d";
+    public string Skin { get; set; } = "esmeralda";   // aparência dos dados
+    public string Token { get; set; } = "";           // segredo do jogador
+}
+
+public class Personagem
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string Classe { get; set; } = "guerreiro"; // ícone do bonequinho
+    public string Cor { get; set; } = "#c0392b";
+    public bool Npc { get; set; }
+    public int? JogadorId { get; set; }
+    public string Historia { get; set; } = "";
+    /// <summary>Imagem própria do bonequinho (já convertida pela tela). Null = bonequinho padrão.</summary>
+    public string? Imagem { get; set; }
+
+    public int Level { get; set; } = 1;
+    public int For { get; set; } = 3;
+    public int Des { get; set; } = 3;
+    public int Con { get; set; } = 3;
+    public int Int { get; set; } = 3;
+
+    public int VidaAtual { get; set; }
+    public int PaAtual { get; set; }
+
+    public int? X { get; set; }
+    public int? Y { get; set; }
+
+    public int Xp { get; set; }
+    public int Ouro { get; set; }
+    public List<ItemInventario> Inventario { get; set; } = new();
+
+    public int? ArmaId { get; set; }
+    public int? ArmaduraId { get; set; }
+    public int? AmuletoId { get; set; }
+    public List<int> SkillIds { get; set; } = new();
+
+    /// <summary>Criatura invocada por uma skill: quem chamou e quantos turnos ainda fica (0 = até o fim do combate).</summary>
+    public int? InvocadoPor { get; set; }
+    public int InvocacaoTurnos { get; set; }
+
+    public bool Vivo => VidaAtual > 0;
+    public bool NoTabuleiro => X != null && Y != null;
+}
+
+public class Equipamento
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string Descricao { get; set; } = "";
+    public TipoEquipamento Tipo { get; set; }
+
+    // Arma
+    public int Quantidade { get; set; } = 1;
+    public int Faces { get; set; } = 4;
+    public int Alcance { get; set; } = 1;
+    public Atributo Atributo { get; set; } = Atributo.For;
+
+    // Armadura
+    public int Armadura { get; set; }
+
+    // Bônus (qualquer tipo, mas pensado para amuletos)
+    public int BonusFor { get; set; }
+    public int BonusDes { get; set; }
+    public int BonusCon { get; set; }
+    public int BonusInt { get; set; }
+}
+
+public class Skill
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string Historia { get; set; } = "";
+    public CategoriaSkill Categoria { get; set; } = CategoriaSkill.Dano;
+    public FormatoArea Formato { get; set; } = FormatoArea.Alvo;
+    public int Alcance { get; set; } = 1;        // em casas (0 = em si mesmo)
+    public int TamanhoArea { get; set; } = 1;    // raio, ou comprimento do cone
+    public int Quantidade { get; set; } = 1;     // dados
+    public int Faces { get; set; } = 6;
+    public Atributo Atributo { get; set; } = Atributo.Int;
+    public AlvoPermitido Afeta { get; set; } = AlvoPermitido.Inimigos;
+    public int DuracaoBuff { get; set; } = 2;    // só buff
+    public int Recarga { get; set; } = 0;        // turnos até poder usar de novo
+    /// <summary>Som ao usar: fogo, gelo, raio, flecha, corte, impacto, sombra, veneno, luz. Vazio = automático.</summary>
+    public string Som { get; set; } = "";
+    /// <summary>Condição aplicada em quem é atingido (envenenado, queimando...). Vazio = nenhuma.</summary>
+    public string Condicao { get; set; } = "";
+    /// <summary>Superfície deixada nas casas da área (fogo, oleo, agua, gelo, veneno). Vazio = nenhuma.</summary>
+    public string Superficie { get; set; } = "";
+    /// <summary>Quantas rodadas a superfície deixada fica no chão. 0 = o padrão (fogo 3, o resto até alguém apagar).</summary>
+    public int DuracaoSuperficie { get; set; }
+    /// <summary>Invocação: qual criatura do bestiário aparece (Quantidade = quantas, DuracaoBuff = quantos turnos ficam).</summary>
+    public int? ModeloId { get; set; }
+}
+
+// ------------------------- COMBATE -------------------------
+
+public class Combate
+{
+    public bool Ativo { get; set; } = true;
+    public int Rodada { get; set; } = 1;
+    public List<int> Ordem { get; set; } = new();
+    public int Indice { get; set; }
+    public Dictionary<int, EstadoCombatente> Estados { get; set; } = new();
+    public DateTime TurnoComecouEm { get; set; } = DateTime.UtcNow;
+    /// <summary>Números de cada um neste combate (as criaturas invocadas contam para quem chamou).</summary>
+    public Dictionary<int, EstatCombate> Estatisticas { get; set; } = new();
+    /// <summary>O que caiu dos inimigos neste combate (para o resumo).</summary>
+    public List<string> Saques { get; set; } = new();
+
+    /// <summary>Durante um ataque de oportunidade, quem bate não é quem está jogando.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int? AutorForcado { get; set; }
+
+    public EstatCombate Stats(int personagemId)
+    {
+        if (!Estatisticas.TryGetValue(personagemId, out var e)) Estatisticas[personagemId] = e = new EstatCombate();
+        return e;
+    }
+
+    public int? AtualId => Ativo && Ordem.Count > 0 ? Ordem[Indice] : null;
+
+    public EstadoCombatente Estado(int personagemId)
+    {
+        if (!Estados.TryGetValue(personagemId, out var e))
+            Estados[personagemId] = e = new EstadoCombatente();
+        return e;
+    }
+}
+
+public class EstadoCombatente
+{
+    public int Iniciativa { get; set; }
+    public int MovimentoRestante { get; set; }
+    public int SkillsUsadas { get; set; }
+    public Dictionary<int, int> Recargas { get; set; } = new(); // skillId -> turnos
+    public List<Buff> Buffs { get; set; } = new();
+    public List<Condicao> Condicoes { get; set; } = new();
+    /// <summary>Gastou 1 PA no fim do turno para atacar o primeiro inimigo que passar (até o próximo turno dele).</summary>
+    public bool Alerta { get; set; }
+}
+
+public class Condicao
+{
+    public string Tipo { get; set; } = "";
+    public int Turnos { get; set; }
+}
+
+public class Superficie
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    /// <summary>fogo, oleo, agua, gelo, veneno</summary>
+    public string Tipo { get; set; } = "";
+    /// <summary>Rodadas até sumir (-1 = fica até alguém mudar).</summary>
+    public int Rodadas { get; set; } = -1;
+}
+
+public class Buff
+{
+    public string Nome { get; set; } = "";
+    public Atributo Atributo { get; set; }
+    public int Valor { get; set; }
+    public int TurnosRestantes { get; set; }
+    public string AplicadoPor { get; set; } = "";
+}
+
+// --------------------------- LOG ---------------------------
+
+public class EntradaLog
+{
+    public int Id { get; set; }
+    public int Rodada { get; set; }
+    /// <summary>acao, cura, buff, turno, rodada, sistema, narracao, fala, rolagem, morte, vitoria</summary>
+    public string Tipo { get; set; } = "sistema";
+    public string Texto { get; set; } = "";
+    public string? Autor { get; set; }
+    public string? Cor { get; set; }
+    public List<Rolagem> Rolagens { get; set; } = new();
+    /// <summary>Entrada privada: só o mestre e os jogadores em <see cref="Jogadores"/> veem.</summary>
+    public bool Privado { get; set; }
+    public List<int> Jogadores { get; set; } = new();
+    public int? PersonagemId { get; set; }
+    /// <summary>Qual som a tela toca para esta entrada (vazio = nenhum especial).</summary>
+    public string Som { get; set; } = "";
+    /// <summary>Movimento: as casas por onde o personagem passou (a tela anima o boneco andando).</summary>
+    public List<Pos>? Caminho { get; set; }
+    public DateTime Quando { get; set; } = DateTime.UtcNow;
+}
+
+// ------------------------- JORNADA -------------------------
+// O mapa do mundo: o mestre sobe uma imagem e arrasta marcadores
+// (a carruagem, o grupo, o navio...) contando a viagem.
+
+/// <summary>Posição no mapa da jornada, de 0 a 1 (fração da largura e da altura da imagem).</summary>
+public record PosMapa(double X, double Y);
+
+public class Jornada
+{
+    public string? ImagemMapa { get; set; }
+    public bool MostrarRastro { get; set; } = true;
+    public List<Marcador> Marcadores { get; set; } = new();
+}
+
+public class Marcador
+{
+    public int Id { get; set; }
+    /// <summary>grupo, carruagem, navio, acampamento, cidade, perigo, tesouro, bandeira</summary>
+    public string Tipo { get; set; } = "grupo";
+    public string Nome { get; set; } = "";
+    public double X { get; set; } = 0.5;
+    public double Y { get; set; } = 0.5;
+    /// <summary>Por onde já passou (só para marcadores que viajam).</summary>
+    public List<PosMapa> Rastro { get; set; } = new();
+}
+
+// ------------------------- HISTÓRIA -------------------------
+
+public class PaginaDiario
+{
+    public int Id { get; set; }
+    public string Titulo { get; set; } = "";
+    public DateTime Data { get; set; } = DateTime.UtcNow;
+    public string Texto { get; set; } = "";
+    public List<string> Destaques { get; set; } = new();
+    public List<Comentario> Comentarios { get; set; } = new();
+    /// <summary>Sessões antigas vão para o arquivo para o diário não ficar poluído.</summary>
+    public bool Arquivada { get; set; }
+}
+
+public class Comentario
+{
+    public string Autor { get; set; } = "";
+    public string? Cor { get; set; }
+    public string Texto { get; set; } = "";
+    public DateTime Quando { get; set; } = DateTime.UtcNow;
+}
+
+public class Verbete
+{
+    public int Id { get; set; }
+    /// <summary>npc, lugar, faccao, item, outro</summary>
+    public string Tipo { get; set; } = "npc";
+    public string Nome { get; set; } = "";
+    public string? Imagem { get; set; }
+    public string Texto { get; set; } = "";
+    /// <summary>Só o mestre lê.</summary>
+    public string Segredo { get; set; } = "";
+    /// <summary>Falso = escondido dos jogadores (ainda não descobriram).</summary>
+    public bool Visivel { get; set; } = true;
+}
+
+public class Revelacao
+{
+    public int Id { get; set; }
+    public string Titulo { get; set; } = "";
+    public string Texto { get; set; } = "";
+    public string? Imagem { get; set; }
+    /// <summary>Vazio = todos os jogadores.</summary>
+    public List<int> Para { get; set; } = new();
+}
+
+// ------------------------- MECÂNICAS -------------------------
+
+public class Consumivel
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string Descricao { get; set; } = "";
+    /// <summary>Cura, Dano, Buff, Remedio (tira condições ruins), Livro (ensina uma skill)</summary>
+    public string Efeito { get; set; } = "Cura";
+    /// <summary>Livro de habilidade: a skill que ele ensina.</summary>
+    public int? SkillId { get; set; }
+    public int Quantidade { get; set; } = 2;
+    public int Faces { get; set; } = 4;
+    public int Alcance { get; set; }          // 0 = em si mesmo
+    public int Raio { get; set; }             // 0 = um alvo
+    public Atributo Atributo { get; set; } = Atributo.For; // buff
+    public int Valor { get; set; } = 2;       // buff
+    public int Duracao { get; set; } = 2;     // buff
+    public string Condicao { get; set; } = "";
+    public string Superficie { get; set; } = "";
+    public int CustoPa { get; set; } = 2;
+}
+
+public class EstatCombate
+{
+    public int Dano { get; set; }
+    public int Recebido { get; set; }
+    public int Cura { get; set; }
+    public int Abates { get; set; }
+    public int Xp { get; set; }
+}
+
+public class ResumoCombate
+{
+    public int Id { get; set; }
+    /// <summary>true vitória, false derrota, null o mestre encerrou.</summary>
+    public bool? Vitoria { get; set; }
+    public int Rodadas { get; set; }
+    public DateTime Fim { get; set; } = DateTime.UtcNow;
+    public List<LinhaResumo> Linhas { get; set; } = new();
+    public string Destaque { get; set; } = "";
+    public List<string> Saques { get; set; } = new();
+}
+
+public class LinhaResumo
+{
+    public int PersonagemId { get; set; }
+    public string Nome { get; set; } = "";
+    public string Cor { get; set; } = "";
+    public bool Npc { get; set; }
+    public bool Caiu { get; set; }
+    public int Dano { get; set; }
+    public int Recebido { get; set; }
+    public int Cura { get; set; }
+    public int Abates { get; set; }
+    public int Xp { get; set; }
+}
+
+/// <summary>Saquinho no chão: o que um inimigo derrubado tinha na mochila.</summary>
+public class Saque
+{
+    public int Id { get; set; }
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Ouro { get; set; }
+    public List<ItemInventario> Itens { get; set; } = new();
+    public string De { get; set; } = "";
+}
+
+public class ItemInventario
+{
+    public int Id { get; set; }
+    /// <summary>equipamento ou consumivel</summary>
+    public string Tipo { get; set; } = "consumivel";
+    public int RefId { get; set; }
+    public int Quantidade { get; set; } = 1;
+}
+
+public class PedidoTeste
+{
+    public int Id { get; set; }
+    public Atributo Atributo { get; set; }
+    public int Dificuldade { get; set; } = 12;
+    public string Motivo { get; set; } = "";
+    public List<int> Pendentes { get; set; } = new();
+}
+
+// ------------------------- MESTRE E MESA -------------------------
+
+public class Encontro
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public Mapa Mapa { get; set; } = new();
+    public List<Personagem> Inimigos { get; set; } = new();
+}
+
+public class Votacao
+{
+    public int Id { get; set; }
+    public string Pergunta { get; set; } = "";
+    public List<string> Opcoes { get; set; } = new();
+    public Dictionary<int, int> Votos { get; set; } = new(); // jogadorId -> índice da opção
+    public bool Aberta { get; set; } = true;
+}
+
+public class Agenda
+{
+    public DateTime? Quando { get; set; }
+    public string Observacao { get; set; } = "";
+    public Dictionary<int, string> Presencas { get; set; } = new(); // jogadorId -> vou / talvez / nao
+}

@@ -1,0 +1,527 @@
+using RpgTabuleiro.Dominio;
+
+// ===========================================================
+//  Testes do motor de regras.  Rode com:  dotnet run
+//  Cada Teste(...) é independente. Se algo quebrar depois de
+//  mexer em Regras.cs, o nome do teste diz o que mudou.
+// ===========================================================
+
+int ok = 0, falhas = 0;
+void Teste(string nome, Action corpo)
+{
+    try { corpo(); ok++; Console.WriteLine($"  ✔ {nome}"); }
+    catch (Exception ex) { falhas++; Console.WriteLine($"  ✘ {nome}\n      {ex.Message}"); }
+}
+void Igual<T>(T esperado, T obtido, string? msg = null)
+{
+    if (!EqualityComparer<T>.Default.Equals(esperado, obtido))
+        throw new Exception($"{msg} esperado {esperado}, veio {obtido}");
+}
+void Verdade(bool cond, string msg) { if (!cond) throw new Exception(msg); }
+
+Mapa MapaVazio(int l = 10, int a = 10) => new() { Largura = l, Altura = a };
+var nada = new HashSet<Pos>();
+
+Console.WriteLine("\nGrade");
+Teste("distância reta", () => Igual(3, Grade.Distancia(0, 0, 3, 0)));
+Teste("1 diagonal custa 1", () => Igual(1, Grade.Distancia(0, 0, 1, 1)));
+Teste("2 diagonais custam 3 (alternada)", () => Igual(3, Grade.Distancia(0, 0, 2, 2)));
+Teste("4 diagonais custam 6", () => Igual(6, Grade.Distancia(0, 0, 4, 4)));
+Teste("caminho diagonal tem o mesmo custo da distância", () =>
+    Igual(3, Grade.MenorCaminho(MapaVazio(), new(0, 0), new(2, 2), nada, nada)!.Custo));
+Teste("caminho contorna parede", () =>
+{
+    var m = MapaVazio();
+    for (int y = 0; y < 4; y++) m.Obstaculos.Add(new(2, y));
+    var c = Grade.MenorCaminho(m, new(0, 0), new(4, 0), nada, nada)!;
+    Verdade(c.Custo > 4, $"custo {c.Custo} deveria ser maior que a reta");
+    Verdade(c.Passos.All(p => !m.Bloqueado(p.X, p.Y)), "passou por dentro da parede");
+});
+Teste("não corta quina de obstáculo", () =>
+{
+    var m = MapaVazio();
+    m.Obstaculos.Add(new(1, 0));
+    var c = Grade.MenorCaminho(m, new(0, 0), new(1, 1), nada, nada)!;
+    Igual(2, c.Custo, "diagonal colada na quina");
+});
+Teste("inimigo bloqueia passagem", () =>
+{
+    var m = MapaVazio(5, 1);
+    Igual(null, Grade.MenorCaminho(m, new(0, 0), new(4, 0), new HashSet<Pos> { new(2, 0) }, new HashSet<Pos> { new(2, 0) }));
+});
+Teste("não para em cima de ninguém", () =>
+    Igual(null, Grade.MenorCaminho(MapaVazio(), new(0, 0), new(3, 3), nada, new HashSet<Pos> { new(3, 3) })));
+Teste("parede bloqueia visão", () =>
+{
+    var m = MapaVazio(); m.Obstaculos.Add(new(2, 0));
+    Verdade(!Grade.LinhaDeVisao(m, new(0, 0), new(4, 0)), "deveria bloquear");
+    Verdade(Grade.LinhaDeVisao(m, new(0, 1), new(4, 1)), "linha de baixo deveria estar livre");
+});
+Teste("explosão raio 1 = 9 casas", () =>
+    Igual(9, Grade.Area(MapaVazio(), new Skill { Formato = FormatoArea.Raio, TamanhoArea = 1 }, new(0, 0), new(5, 5)).Count));
+Teste("explosão não atravessa parede", () =>
+{
+    var m = MapaVazio(); m.Obstaculos.Add(new(5, 4));
+    var area = Grade.Area(m, new Skill { Formato = FormatoArea.Raio, TamanhoArea = 2 }, new(0, 0), new(5, 5));
+    Verdade(!area.Contains(new(5, 3)), "casa atrás da parede não deveria ser atingida");
+});
+Teste("linha tem o comprimento do alcance", () =>
+{
+    var area = Grade.Area(MapaVazio(20, 5), new Skill { Formato = FormatoArea.Linha, Alcance = 6 }, new(0, 2), new(1, 2));
+    Igual(6, area.Count); Igual(new Pos(6, 2), area.Last());
+});
+Teste("linha para na parede", () =>
+{
+    var m = MapaVazio(20, 5); m.Obstaculos.Add(new(4, 2));
+    Igual(3, Grade.Area(m, new Skill { Formato = FormatoArea.Linha, Alcance = 6 }, new(0, 2), new(1, 2)).Count);
+});
+Teste("linha mirada torta vira diagonal reta", () =>
+{
+    // mirou em (3,1): mais perto da diagonal do que do reto? não: arredonda para a direção mais próxima
+    var area = Grade.Area(MapaVazio(), new Skill { Formato = FormatoArea.Linha, Alcance = 4 }, new(0, 0), new(5, 4));
+    Verdade(area.All(c => c.X == c.Y), "a linha entortou: " + string.Join(" ", area));
+    Igual(new Pos(3, 3), area.Last(), "diagonal com alcance 4 (diagonal alternada)");
+});
+Teste("linha mirada quase reta fica reta", () =>
+{
+    var area = Grade.Area(MapaVazio(), new Skill { Formato = FormatoArea.Linha, Alcance = 5 }, new(0, 5), new(6, 3));
+    Verdade(area.All(c => c.Y == 5), "deveria seguir reto para a direita");
+    Igual(5, area.Count);
+});
+Teste("cerca e buraco bloqueiam passo, não visão", () =>
+{
+    var m = MapaVazio(); m.Obstaculos.Add(new(2, 0, "cerca")); m.Obstaculos.Add(new(2, 1, "buraco"));
+    Verdade(m.Bloqueado(2, 0) && m.Bloqueado(2, 1), "deveria bloquear passo");
+    Verdade(Grade.LinhaDeVisao(m, new(0, 0), new(4, 0)) && Grade.LinhaDeVisao(m, new(0, 1), new(4, 1)), "deveria dar para ver");
+});
+Teste("arbusto deixa passar mas esconde", () =>
+{
+    var m = MapaVazio(); m.Obstaculos.Add(new(2, 0, "arbusto"));
+    Verdade(!m.Bloqueado(2, 0), "deveria dar para entrar");
+    Verdade(!Grade.LinhaDeVisao(m, new(0, 0), new(4, 0)), "deveria esconder");
+});
+Teste("cone só pra frente", () =>
+{
+    var area = Grade.Area(MapaVazio(), new Skill { Formato = FormatoArea.Cone, TamanhoArea = 3 }, new(5, 5), new(6, 5));
+    Verdade(area.Count >= 6, $"cone pequeno demais ({area.Count})");
+    Verdade(area.All(c => c.X > 5), "cone atingiu atrás ou do lado");
+});
+Teste("mira fora de alcance é recusada", () =>
+    Verdade(Grade.ValidarMira(MapaVazio(), new Skill { Formato = FormatoArea.Alvo, Alcance = 2 }, new(0, 0), new(5, 0)) != null, "aceitou"));
+
+Console.WriteLine("\nDados e regras");
+Teste("piso do dado", () =>
+{
+    Igual(3, Regras.PisoDado(8, 6)); Igual(1, Regras.PisoDado(0, 6)); Igual(2, Regras.PisoDado(20, 4)); Igual(1, Regras.PisoDado(30, 1));
+});
+Teste("rolagem nunca fica abaixo do piso", () =>
+{
+    var d = new Dados(new Random(1));
+    for (int i = 0; i < 2000; i++)
+    {
+        var r = d.Rolar(3, 6, 0, piso: 3);
+        Verdade(r.Finais.All(f => f >= 3 && f <= 6), "valor fora do intervalo");
+        Verdade(r.Naturais.All(n => n >= 1 && n <= 6), "dado natural fora do intervalo");
+    }
+});
+Teste("crítico = todos os dados no máximo", () =>
+{
+    var r = new Rolagem { Faces = 4, Naturais = new() { 4, 4 }, Finais = new() { 4, 4 } };
+    Verdade(r.Critico, "não marcou crítico");
+    r.Naturais[1] = 3; Verdade(!r.Critico, "marcou crítico errado");
+});
+Teste("ler expressão de dado", () =>
+{
+    Igual((2, 6, 3), Dados.Interpretar("2d6+3")!.Value);
+    Igual((1, 20, 0), Dados.Interpretar("d20")!.Value);
+    Igual((3, 4, -1), Dados.Interpretar(" 3d4 - 1 ")!.Value);
+    Igual(null, Dados.Interpretar("banana"));
+});
+Teste("modificador suavizado acima de 7", () => { Igual(5, Regras.ModAtributo(5)); Igual(8, Regras.ModAtributo(10)); Igual(13, Regras.ModAtributo(17)); });
+Teste("custo de skill sempre entre 1 e 12", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m);
+    foreach (var s in m.Skills) Verdade(Regras.CustoSkill(s) is >= 1 and <= 12, $"{s.Nome} custa {Regras.CustoSkill(s)}");
+});
+Teste("área custa mais que alvo único", () =>
+{
+    var a = new Skill { Quantidade = 2, Faces = 6, Formato = FormatoArea.Alvo };
+    var b = new Skill { Quantidade = 2, Faces = 6, Formato = FormatoArea.Raio, TamanhoArea = 1 };
+    Verdade(Regras.CustoSkill(b) > Regras.CustoSkill(a), "raio deveria custar mais");
+});
+
+Console.WriteLine("\nLimites");
+Teste("orçamento de pontos por nível", () => { Igual(16, Regras.PontosDeAtributo(1)); Igual(18, Regras.PontosDeAtributo(2)); Igual(45, Regras.PontosDeAtributo(20)); });
+Teste("teto de atributo por nível", () => { Igual(7, Regras.TetoAtributo(1)); Igual(8, Regras.TetoAtributo(3)); Igual(16, Regras.TetoAtributo(20)); });
+Teste("herói com pontos demais é recusado", () =>
+    Verdade(Regras.ValidarFicha(new Personagem { Level = 1, For = 5, Des = 5, Con = 5, Int = 5 }) != null, "aceitou 20 pontos no nível 1"));
+Teste("herói acima do teto é recusado", () =>
+    Verdade(Regras.ValidarFicha(new Personagem { Level = 1, For = 9, Des = 1, Con = 1, Int = 1 }) != null, "aceitou FOR 9 no nível 1"));
+Teste("nível acima do máximo é recusado", () =>
+    Verdade(Regras.ValidarFicha(new Personagem { Level = 21 }) != null, "aceitou nível 21"));
+Teste("NPC pode passar do orçamento, mas não do teto", () =>
+{
+    Igual(null, Regras.ValidarFicha(new Personagem { Npc = true, Level = 1, For = 12, Des = 12, Con = 12, Int = 12 }));
+    Verdade(Regras.ValidarFicha(new Personagem { Npc = true, Level = 1, For = 25 }) != null, "aceitou FOR 25");
+});
+Teste("personagens de exemplo respeitam os limites", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m);
+    foreach (var p in m.Personagens) Igual(null, Regras.ValidarFicha(p), p.Nome);
+    foreach (var e in m.Equipamentos)
+    {
+        Verdade(new[] { e.BonusFor, e.BonusDes, e.BonusCon, e.BonusInt }.All(b => Math.Abs(b) <= Regras.ItemBonusMax), e.Nome);
+        Verdade(e.Armadura <= Regras.ArmaduraMax && e.Quantidade <= Regras.ArmaDadosMax && e.Faces <= Regras.ArmaFacesMax, e.Nome);
+    }
+    foreach (var s in m.Skills) Verdade(s.Alcance <= Regras.SkillAlcanceMax && s.Quantidade <= Regras.SkillDadosMax, s.Nome);
+});
+
+Console.WriteLine("\nCombate");
+(Mesa m, MotorCombate motor) Duelo(int seed = 7)
+{
+    var m = new Mesa { Mapa = MapaVazio(8, 3) };
+    var espada = new Equipamento { Id = 1, Nome = "Espada", Tipo = TipoEquipamento.Arma, Quantidade = 2, Faces = 4, Alcance = 1 };
+    m.Equipamentos.Add(espada);
+    m.Skills.Add(new Skill { Id = 2, Nome = "Fúria", Categoria = CategoriaSkill.Buff, Atributo = Atributo.For, Quantidade = 3, DuracaoBuff = 2, Alcance = 0, Afeta = AlvoPermitido.Aliados });
+    m.Skills.Add(new Skill { Id = 3, Nome = "Golpe", Categoria = CategoriaSkill.Dano, Quantidade = 1, Faces = 4, Alcance = 1, Recarga = 2, Atributo = Atributo.For });
+    m.Personagens.Add(new Personagem { Id = 10, Nome = "Herói", Des = 9, For = 5, Con = 3, Int = 6, ArmaId = 1, X = 0, Y = 1, SkillIds = new() { 2, 3 } });
+    m.Personagens.Add(new Personagem { Id = 11, Nome = "Vilão", Npc = true, Des = 0, Con = 30, X = 1, Y = 1 });
+    m.ProximoId = 100;
+    foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+    return (m, new MotorCombate(new Dados(new Random(seed))));
+}
+Teste("iniciativa: maior DES começa", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    Igual(10, m.Combate!.AtualId);
+});
+Teste("não age fora da vez", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    try { motor.Passar(m, 11); throw new Exception("deixou"); } catch (RegraException) { }
+});
+Teste("dano mínimo 1 contra armadura enorme", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    int antes = m.Personagem(11)!.VidaAtual;
+    motor.Atacar(m, 10, new(1, 1));
+    Verdade(m.Personagem(11)!.VidaAtual < antes, "não tirou vida nenhuma");
+});
+Teste("ataque gasta 2 PA", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    int pa = m.Personagem(10)!.PaAtual;
+    motor.Atacar(m, 10, new(1, 1));
+    Igual(pa - 2, m.Personagem(10)!.PaAtual);
+});
+Teste("passar turno avança e vira a rodada", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    motor.Passar(m, 10); Igual(11, m.Combate!.AtualId);
+    motor.Passar(m, 11); Igual(10, m.Combate!.AtualId); Igual(2, m.Combate.Rodada);
+});
+Teste("buff soma no atributo e expira", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    var h = m.Personagem(10)!;
+    motor.UsarSkill(m, 10, 2, new(0, 1));
+    Igual(8, Regras.AtributoEfetivo(h, Atributo.For, m), "FOR com buff:");
+    motor.Passar(m, 10); motor.Passar(m, 11);
+    Igual(8, Regras.AtributoEfetivo(h, Atributo.For, m), "ainda deveria durar:");
+    motor.Passar(m, 10); motor.Passar(m, 11);
+    Igual(5, Regras.AtributoEfetivo(h, Atributo.For, m), "deveria ter expirado:");
+});
+Teste("recarga bloqueia e libera", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    motor.UsarSkill(m, 10, 3, new(1, 1));
+    motor.Passar(m, 10); motor.Passar(m, 11);
+    try { motor.UsarSkill(m, 10, 3, new(1, 1)); throw new Exception("usou recarregando"); } catch (RegraException) { }
+    motor.Passar(m, 10); motor.Passar(m, 11);
+    motor.UsarSkill(m, 10, 3, new(1, 1));
+});
+Teste("movimento além do grátis gasta PA", () =>
+{
+    var (m, motor) = Duelo(); m.Personagem(11)!.X = 7; m.Personagem(11)!.Y = 0; motor.Iniciar(m);
+    var h = m.Personagem(10)!; int pa = h.PaAtual; int mov = Regras.Movimento(h, m);
+    motor.Mover(m, 10, new(mov + 1, 1));
+    Igual(pa - 1, h.PaAtual);
+});
+Teste("vitória quando o último inimigo cai", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Personagem(11)!.VidaAtual = 1;
+    motor.Atacar(m, 10, new(1, 1));
+    Verdade(!m.Combate!.Ativo, "combate deveria ter acabado");
+    Verdade(m.Log.Any(l => l.Tipo == "vitoria"), "faltou o log de vitória");
+});
+Teste("log do ataque tem o formato antigo", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    motor.Atacar(m, 10, new(1, 1));
+    var t = m.Log.Last(l => l.Tipo == "acao").Texto;
+    Verdade(t.Contains("╭─ Ataque:") && t.Contains("╰─ Defesa:") && t.Contains("💥 Dano final:"), t);
+});
+
+Teste("explosão atinge vários e o log mostra cada um", () =>
+{
+    var m = new Mesa { Mapa = MapaVazio(8, 5), ProximoId = 100 };
+    m.Skills.Add(new Skill { Id = 1, Nome = "Bola", Categoria = CategoriaSkill.Dano, Formato = FormatoArea.Raio, TamanhoArea = 1, Alcance = 5, Quantidade = 2, Faces = 6, Atributo = Atributo.Int, Afeta = AlvoPermitido.Todos });
+    m.Personagens.Add(new Personagem { Id = 10, Nome = "Maga", Des = 9, Int = 6, X = 0, Y = 2, SkillIds = new() { 1 } });
+    m.Personagens.Add(new Personagem { Id = 11, Nome = "Gob A", Npc = true, X = 4, Y = 2 });
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Gob B", Npc = true, X = 5, Y = 3 });
+    m.Personagens.Add(new Personagem { Id = 13, Nome = "Longe", Npc = true, X = 7, Y = 0 });
+    foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+    var motor = new MotorCombate(new Dados(new Random(3)));
+    motor.Iniciar(m);
+    motor.UsarSkill(m, 10, 1, new(4, 2));
+    var t = m.Log.Last(l => l.Tipo == "acao").Texto;
+    if (Environment.GetEnvironmentVariable("MOSTRAR") == "1") Console.WriteLine(t);
+    Verdade(t.Contains("Gob A") && t.Contains("Gob B") && !t.Contains("Longe"), t);
+    Verdade(m.Personagem(13)!.VidaAtual == Regras.VidaMax(m.Personagem(13)!, m), "atingiu quem estava fora da área");
+});
+
+Console.WriteLine("\nCondições, superfícies, XP e itens");
+(Mesa m, MotorCombate motor) Arena(int seed = 5)
+{
+    var m = new Mesa { Mapa = MapaVazio(8, 5), ProximoId = 100 };
+    m.Personagens.Add(new Personagem { Id = 10, Nome = "Herói", Des = 9, For = 5, Con = 3, Int = 6, X = 0, Y = 2 });
+    m.Personagens.Add(new Personagem { Id = 11, Nome = "Vilão", Npc = true, Des = 0, Con = 3, X = 5, Y = 2 });
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Vilão 2", Npc = true, Des = 0, Con = 3, X = 7, Y = 4 });
+    foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+    var motor = new MotorCombate(new Dados(new Random(seed)));
+    motor.Iniciar(m);
+    return (m, motor);
+}
+Teste("veneno tira vida no começo do turno", () =>
+{
+    var (m, motor) = Arena();
+    var v = m.Personagem(11)!; int antes = v.VidaAtual;
+    motor.AplicarCondicao(m, v, "envenenado");
+    motor.Passar(m, 10);              // vez do vilão: veneno age
+    Verdade(v.VidaAtual < antes, "não perdeu vida");
+    Verdade(m.Log.Any(l => l.Tipo == "efeito" && l.Texto.Contains("Envenenado")), "faltou o log do veneno");
+});
+Teste("atordoado perde a vez", () =>
+{
+    var (m, motor) = Arena();
+    motor.AplicarCondicao(m, m.Personagem(11)!, "atordoado");
+    motor.Passar(m, 10);
+    Igual(12, m.Combate!.AtualId, "deveria ter pulado o Vilão:");
+});
+Teste("fogo em cima de óleo explode", () =>
+{
+    var (m, motor) = Arena();
+    m.Mapa.Superficies.Add(new Superficie { X = 5, Y = 2, Tipo = "oleo" });
+    int antes = m.Personagem(11)!.VidaAtual;
+    motor.EfeitosDeArea(m, "fogo", "", "", new() { new(5, 2) }, new());
+    Igual("fogo", m.Mapa.SuperficieEm(5, 2)!.Tipo);
+    Verdade(m.Personagem(11)!.VidaAtual < antes, "a explosão não machucou");
+});
+Teste("gelo em cima de água congela quem está nela", () =>
+{
+    var (m, motor) = Arena();
+    m.Mapa.Superficies.Add(new Superficie { X = 5, Y = 2, Tipo = "agua" });
+    motor.EfeitosDeArea(m, "gelo", "", "", new() { new(5, 2) }, new());
+    Igual("gelo", m.Mapa.SuperficieEm(5, 2)!.Tipo);
+    Verdade(m.Combate!.Estado(11).Condicoes.Any(c => c.Tipo == "congelado"), "não congelou");
+});
+Teste("fogo queima arbusto e gelo congela o lago", () =>
+{
+    var (m, motor) = Arena();
+    m.Mapa.Obstaculos.Add(new(6, 0, "arbusto")); m.Mapa.Obstaculos.Add(new(7, 0, "agua"));
+    motor.EfeitosDeArea(m, "fogo", "", "", new() { new(6, 0) }, new());
+    motor.EfeitosDeArea(m, "gelo", "", "", new() { new(7, 0) }, new());
+    Verdade(m.Mapa.ObjetoEm(6, 0) == null && m.Mapa.SuperficieEm(6, 0)?.Tipo == "fogo", "arbusto não queimou");
+    Verdade(m.Mapa.ObjetoEm(7, 0) == null && !m.Mapa.Bloqueado(7, 0) && m.Mapa.SuperficieEm(7, 0)?.Tipo == "gelo", "lago não congelou");
+});
+Teste("mesa antiga com obstáculo {x,y} vira pedra", () =>
+{
+    var mapa = System.Text.Json.JsonSerializer.Deserialize<Mapa>("{\"obstaculos\":[{\"x\":1,\"y\":2}]}", RpgTabuleiro.Infra.MesaStore.Json)!;
+    Igual("pedra", mapa.Obstaculos[0].Tipo); Verdade(mapa.Bloqueado(1, 2), "não bloqueou");
+});
+Teste("skill escolhe quantas rodadas a superfície fica", () =>
+{
+    var (m, motor) = Arena();
+    motor.EfeitosDeArea(m, "", "", "oleo", new() { new(4, 0) }, new(), 2);
+    Igual(2, m.Mapa.SuperficieEm(4, 0)!.Rodadas, "óleo com duração:");
+    motor.EfeitosDeArea(m, "", "", "oleo", new() { new(4, 1) }, new());
+    Igual(-1, m.Mapa.SuperficieEm(4, 1)!.Rodadas, "sem duração fica o padrão:");
+});
+Teste("fogo no chão se apaga depois de algumas rodadas", () =>
+{
+    var (m, motor) = Arena();
+    m.Mapa.Superficies.Add(new Superficie { X = 3, Y = 0, Tipo = "fogo", Rodadas = 2 });
+    for (int i = 0; i < 9 && m.Mapa.Superficies.Count > 0; i++) motor.Passar(m, m.Combate!.AtualId!.Value);
+    Igual(0, m.Mapa.Superficies.Count, "o fogo continua:");
+});
+Teste("XP suficiente sobe de nível", () =>
+{
+    var (m, motor) = Arena();
+    var h = m.Personagem(10)!;
+    motor.DarXp(m, h, 150);
+    Igual(2, h.Level); Igual(50, h.Xp);
+});
+Teste("derrotar NPC dá XP para os heróis", () =>
+{
+    var (m, motor) = Arena();
+    m.Personagem(11)!.VidaAtual = 1;
+    m.Personagem(11)!.X = 1;
+    motor.Atacar(m, 10, new(1, 2));
+    Verdade(m.Personagem(10)!.Xp > 0 || m.Personagem(10)!.Level > 1, "não ganhou XP");
+});
+Teste("poção cura e some da mochila", () =>
+{
+    var (m, motor) = Arena();
+    m.Consumiveis.Add(new Consumivel { Id = 50, Nome = "Poção", Efeito = "Cura", Quantidade = 2, Faces = 6, CustoPa = 2 });
+    var h = m.Personagem(10)!;
+    h.Inventario.Add(new ItemInventario { Id = 60, Tipo = "consumivel", RefId = 50, Quantidade = 1 });
+    h.VidaAtual = 5;
+    motor.UsarItem(m, 10, 60, null);
+    Verdade(h.VidaAtual > 5, "não curou");
+    Igual(0, h.Inventario.Count, "o item continua na mochila:");
+});
+Teste("jogador não vê rolagem secreta, segredo da wiki nem NPC na névoa", () =>
+{
+    var (m, _) = Arena();
+    m.Log.Add(new EntradaLog { Id = 999, Texto = "rolagem-secreta-xyz", Privado = true });
+    m.Wiki.Add(new Verbete { Id = 998, Nome = "X", Segredo = "o vilão é o padre", Visivel = true });
+    m.Wiki.Add(new Verbete { Id = 997, Nome = "Escondido", Visivel = false });
+    m.Mapa.Nevoa = true; m.Mapa.Reveladas.Add(new Pos(0, 2));
+    var opts = new System.Text.Json.JsonSerializerOptions(RpgTabuleiro.Infra.MesaStore.Json) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    var json = System.Text.Json.JsonSerializer.Serialize(RpgTabuleiro.Infra.Visao.Para(m, false, 1), opts);
+    Verdade(!json.Contains("rolagem-secreta-xyz") && !json.Contains("o vilão é o padre") && !json.Contains("Escondido"), "vazou segredo");
+    Verdade(!json.Contains("\"Vilão\""), "NPC na névoa apareceu");
+    var mestre = System.Text.Json.JsonSerializer.Serialize(RpgTabuleiro.Infra.Visao.Para(m, true, null), opts);
+    Verdade(mestre.Contains("o vilão é o padre") && mestre.Contains("\"Vilão\""), "o mestre deveria ver tudo");
+});
+Teste("invocação: criatura do lado de quem chamou, joga logo depois e some no tempo", () =>
+{
+    var (m, motor) = Arena();
+    var heroi = m.Personagem(10)!; heroi.JogadorId = 7;
+    m.Modelos.Add(new Personagem { Id = 50, Nome = "Lobo", Npc = true, Des = 5, Con = 2 });
+    m.Skills.Add(new Skill { Id = 60, Nome = "Chamar", Categoria = CategoriaSkill.Invocacao, Formato = FormatoArea.Alvo, Alcance = 2, Quantidade = 2, DuracaoBuff = 1, ModeloId = 50 });
+    heroi.SkillIds.Add(60); heroi.PaAtual = 20;
+    motor.UsarSkill(m, 10, 60, new Pos(1, 2));
+    var lobos = m.Personagens.Where(x => x.InvocadoPor == 10).ToList();
+    Igual(2, lobos.Count, "quantos lobos:");
+    Verdade(lobos.All(l => !l.Npc && l.JogadorId == 7 && l.NoTabuleiro), "lobo deveria ser do jogador e estar no tabuleiro");
+    Igual(lobos[0].Id, m.Combate!.Ordem[m.Combate.Ordem.IndexOf(10) + 1], "o lobo joga logo depois:");
+    motor.Passar(m, 10);
+    Igual(lobos[0].Id, m.Combate.AtualId, "vez do lobo:");
+    motor.Passar(m, lobos[0].Id);
+    Verdade(!lobos[0].NoTabuleiro, "o tempo do lobo acabou e ele deveria sumir");
+});
+Teste("invocação some quando quem chamou cai e não conta para a vitória", () =>
+{
+    var (m, motor) = Arena();
+    m.Modelos.Add(new Personagem { Id = 50, Nome = "Lobo", Npc = true, Des = 5, Con = 2 });
+    m.Skills.Add(new Skill { Id = 60, Nome = "Chamar", Categoria = CategoriaSkill.Invocacao, Formato = FormatoArea.Alvo, Alcance = 2, Quantidade = 1, DuracaoBuff = 0, ModeloId = 50 });
+    var heroi = m.Personagem(10)!; heroi.SkillIds.Add(60); heroi.PaAtual = 20;
+    motor.UsarSkill(m, 10, 60, new Pos(1, 2));
+    var lobo = m.Personagens.First(x => x.InvocadoPor == 10);
+    heroi.VidaAtual = 1;
+    motor.EfeitosDeArea(m, "fogo", "", "", new(), new()); // nada
+    m.Mapa.Superficies.Add(new Superficie { X = 0, Y = 2, Tipo = "oleo" });
+    motor.EfeitosDeArea(m, "fogo", "", "", new() { new(0, 2) }, new()); // explosão derruba o herói
+    Verdade(!heroi.Vivo, "o herói deveria ter caído");
+    Verdade(!lobo.NoTabuleiro, "o lobo deveria sumir junto");
+    Verdade(!m.Combate!.Ativo, "só sobrou criatura: o combate deveria acabar");
+    Verdade(m.Personagens.All(x => x.InvocadoPor == null), "fim do combate tira as criaturas");
+});
+Teste("inimigo derrubado deixa saque e quem para em cima pega", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Consumiveis.Add(new Consumivel { Id = 40, Nome = "Poção" });
+    var vilao = m.Personagem(11)!; vilao.VidaAtual = 1; vilao.Ouro = 7;
+    vilao.Inventario.Add(new ItemInventario { Id = 41, Tipo = "consumivel", RefId = 40, Quantidade = 2 });
+    // um segundo inimigo segura o combate aberto
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Outro", Npc = true, Con = 30, X = 7, Y = 2, VidaAtual = 50 });
+    m.Combate!.Ordem.Add(12);
+    motor.Atacar(m, 10, new(1, 1));
+    Verdade(!vilao.Vivo, "vilão deveria cair");
+    Igual(1, m.Mapa.Saques.Count, "saques no chão:");
+    Igual(0, vilao.Ouro, "o ouro saiu da mochila do vilão:");
+    var heroi = m.Personagem(10)!;
+    int ouro = heroi.Ouro;
+    m.Combate.Estado(10).MovimentoRestante = 10;
+    motor.Mover(m, 10, new(1, 1));
+    Igual(ouro + 7, heroi.Ouro, "ouro pego:");
+    Igual(2, heroi.Inventario.First(i => i.RefId == 40).Quantidade, "poções pegas:");
+    Igual(0, m.Mapa.Saques.Count, "o saquinho sumiu:");
+});
+Teste("resumo do combate conta dano, abates e destaque", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    var vilao = m.Personagem(11)!; vilao.VidaAtual = 1;
+    motor.Atacar(m, 10, new(1, 1));
+    Verdade(!m.Combate!.Ativo, "combate deveria acabar");
+    var r = m.Resumo!;
+    Verdade(r.Vitoria == true, "vitória");
+    var h = r.Linhas.First(l => l.PersonagemId == 10);
+    Igual(1, h.Dano, "dano conta só a vida que o vilão tinha:");
+    Igual(1, h.Abates);
+    Verdade(h.Xp > 0, "XP no resumo");
+    Verdade(r.Destaque.StartsWith("Herói"), "destaque: " + r.Destaque);
+    Verdade(MotorCombate.ResumoEmTexto(r).Contains("Vitória"), "texto");
+});
+Teste("alerta corpo a corpo: ataca quem sai do lado e acaba no próximo turno", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    var heroi = m.Personagem(10)!; int pa = heroi.PaAtual;
+    motor.Alerta(m, 10);
+    Igual(pa - 1, heroi.PaAtual, "custa 1 PA:");
+    Igual(11, m.Combate!.AtualId, "alerta encerra o turno:");
+    var vilao = m.Personagem(11)!; int vida = vilao.VidaAtual;
+    motor.Mover(m, 11, new(3, 1));
+    Verdade(vilao.VidaAtual < vida, "deveria levar o ataque de oportunidade");
+    Igual(3, vilao.X!.Value, "e continua andando:");
+    Verdade(m.Log.Any(l => l.Texto.Contains("oportunidade")), "log");
+    Verdade(!m.Combate.Estado(10).Alerta, "o alerta é gasto");
+    motor.Passar(m, 11);
+    Verdade(!m.Combate.Estado(10).Alerta, "e não volta no turno dele");
+});
+Teste("alerta à distância: atira em quem se mexe dentro do alcance", () =>
+{
+    var (m, motor) = Duelo();
+    m.Equipamentos.Add(new Equipamento { Id = 5, Nome = "Arco", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 6, Alcance = 4, Atributo = Atributo.Des });
+    m.Personagem(10)!.ArmaId = 5;
+    var vilao = m.Personagem(11)!; vilao.X = 7;
+    motor.Iniciar(m);
+    motor.Alerta(m, 10);
+    int vida = vilao.VidaAtual;
+    motor.Mover(m, 11, new(6, 1)); // ainda fora do alcance (6 casas)
+    Igual(vida, vilao.VidaAtual, "fora do alcance não atira:");
+    motor.Mover(m, 11, new(3, 1));
+    Verdade(vilao.VidaAtual < vida, "deveria levar a flechada");
+});
+Teste("alerta sem PA não dá", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Personagem(10)!.PaAtual = 0;
+    try { motor.Alerta(m, 10); throw new Exception("deixou"); } catch (RegraException) { }
+});
+Teste("livro de habilidade ensina a skill fora do combate e some", () =>
+{
+    var (m, motor) = Duelo();
+    m.Consumiveis.Add(new Consumivel { Id = 70, Nome = "Tomo", Efeito = "Livro", SkillId = 2 });
+    var heroi = m.Personagem(10)!; heroi.SkillIds.Remove(2);
+    heroi.Inventario.Add(new ItemInventario { Id = 71, Tipo = "consumivel", RefId = 70 });
+    motor.Iniciar(m);
+    try { motor.UsarItem(m, 10, 71, null); throw new Exception("estudou em combate"); } catch (RegraException) { }
+    motor.Encerrar(m);
+    motor.UsarItem(m, 10, 71, null);
+    Verdade(heroi.SkillIds.Contains(2), "não aprendeu");
+    Verdade(heroi.Inventario.Count == 0, "o livro deveria sumir");
+    heroi.Inventario.Add(new ItemInventario { Id = 72, Tipo = "consumivel", RefId = 70 });
+    try { motor.UsarItem(m, 10, 72, null); throw new Exception("aprendeu duas vezes"); } catch (RegraException) { }
+});
+Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m);
+    Verdade(m.Consumiveis.Count >= 4 && m.Modelos.Count >= 2 && m.Diario.Count == 1 && m.Jornada.Marcadores.Count == 1, "faltou conteúdo");
+    Verdade(m.Personagens.Where(p => !p.Npc).All(p => p.Inventario.Count > 0), "herói sem mochila");
+});
+
+Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
+return falhas == 0 ? 0 : 1;

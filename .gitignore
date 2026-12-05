@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# tela compilada (gerada por `npm run build` dentro de web/)
+server/wwwroot/
+
+# dados das mesas (fica no servidor, não no Git)
+data/
+server/data/
+
+# Node
+node_modules/
+web/dist/
+
+# sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,153 @@
+// Mesmas contas do server/Dominio/Grade.cs, para a prévia na tela.
+// Quem decide de verdade é o servidor; isto aqui só desenha.
+import type { Mapa, Pos, Skill } from "../tipos";
+
+export const chave = (x: number, y: number) => `${x},${y}`;
+
+export function distancia(a: Pos, b: Pos) {
+  const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+  return Math.max(dx, dy) + Math.floor(Math.min(dx, dy) / 2);
+}
+
+export function dentro(m: Mapa, x: number, y: number) {
+  return x >= 0 && y >= 0 && x < m.largura && y < m.altura;
+}
+
+// O que cada objeto bloqueia (igual a ObjetosMapa em server/Dominio/Modelos.cs).
+const PASSA = new Set(["arbusto"]);                       // dá para andar
+const VE = new Set(["barril", "cerca", "buraco", "agua"]); // dá para ver/mirar por cima
+
+/** Casas onde ninguém anda. */
+export function obstaculos(m: Mapa) {
+  return new Set(m.obstaculos.filter((o) => !PASSA.has(o.tipo ?? "pedra")).map((o) => chave(o.x, o.y)));
+}
+/** Casas que tapam a visão. */
+export function tapaVisao(m: Mapa) {
+  return new Set(m.obstaculos.filter((o) => !VE.has(o.tipo ?? "pedra")).map((o) => chave(o.x, o.y)));
+}
+/** Sólidos: bloqueiam passo e visão (áreas de skill não entram). */
+export function solidos(m: Mapa) {
+  return new Set(m.obstaculos.filter((o) => !PASSA.has(o.tipo ?? "pedra") && !VE.has(o.tipo ?? "pedra")).map((o) => chave(o.x, o.y)));
+}
+
+/** Uma das 8 direções (reto ou diagonal) mais perto da mira. */
+export function direcao8(origem: Pos, alvo: Pos) {
+  const passo = Math.round(Math.atan2(alvo.y - origem.y, alvo.x - origem.x) / (Math.PI / 4)) * (Math.PI / 4);
+  return { dx: Math.round(Math.cos(passo)), dy: Math.round(Math.sin(passo)) };
+}
+
+/** Custo mínimo para chegar em cada casa (diagonal alternada, sem cortar quina). */
+export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number) {
+  const bloq = obstaculos(m);
+  const dist = new Map<string, number>();
+  const fila: [number, number, number, number][] = [[0, origem.x, origem.y, 0]];
+  dist.set(`${origem.x},${origem.y},0`, 0);
+  while (fila.length) {
+    fila.sort((a, b) => a[0] - b[0]);
+    const [d, x, y, p] = fila.shift()!;
+    if ((dist.get(`${x},${y},${p}`) ?? Infinity) < d) continue;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (!dentro(m, nx, ny) || bloq.has(chave(nx, ny)) || inimigos.has(chave(nx, ny))) continue;
+        const diag = dx !== 0 && dy !== 0;
+        if (diag && (bloq.has(chave(x + dx, y)) || bloq.has(chave(x, y + dy)))) continue;
+        const nd = d + (diag ? (p === 0 ? 1 : 2) : 1);
+        if (nd > custoMax) continue;
+        const np = diag ? 1 - p : p;
+        const k = `${nx},${ny},${np}`;
+        if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); fila.push([nd, nx, ny, np]); }
+      }
+  }
+  const r = new Map<string, number>();
+  for (const [k, c] of dist) {
+    const [x, y] = k.split(",").map(Number);
+    const ck = chave(x, y);
+    if (ocupadas.has(ck)) continue;
+    if (c < (r.get(ck) ?? Infinity)) r.set(ck, c);
+  }
+  return r;
+}
+
+export function reta(a: Pos, b: Pos): Pos[] {
+  const r: Pos[] = [];
+  let x0 = a.x, y0 = a.y;
+  const x1 = b.x, y1 = b.y;
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+  const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    r.push({ x: x0, y: y0 });
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+  return r;
+}
+
+export function linhaDeVisao(m: Mapa, a: Pos, b: Pos) {
+  const bloq = tapaVisao(m);
+  const r = reta(a, b);
+  for (let i = 1; i < r.length - 1; i++) if (bloq.has(chave(r[i].x, r[i].y))) return false;
+  return true;
+}
+
+type FormaSkill = Pick<Skill, "formato" | "alcance" | "tamanhoArea">;
+
+export function area(m: Mapa, s: FormaSkill, origem: Pos, alvo: Pos): Pos[] {
+  const bloq = solidos(m);
+  const livre = (x: number, y: number) => dentro(m, x, y) && !bloq.has(chave(x, y));
+  const r: Pos[] = [];
+  if (s.formato === "Alvo") return [alvo];
+
+  if (s.formato === "Raio") {
+    const raio = Math.max(0, s.tamanhoArea);
+    for (let x = alvo.x - raio; x <= alvo.x + raio; x++)
+      for (let y = alvo.y - raio; y <= alvo.y + raio; y++)
+        if (livre(x, y) && distancia(alvo, { x, y }) <= raio && linhaDeVisao(m, alvo, { x, y })) r.push({ x, y });
+    return r;
+  }
+
+  const dx = alvo.x - origem.x, dy = alvo.y - origem.y;
+  if (!dx && !dy) return r;
+
+  if (s.formato === "Linha") {
+    // sempre reta: frente, lado ou diagonal, nunca entorta
+    const comp = Math.max(1, s.alcance);
+    const d = direcao8(origem, alvo);
+    const visao = tapaVisao(m);
+    for (let i = 1; ; i++) {
+      const c = { x: origem.x + d.dx * i, y: origem.y + d.dy * i };
+      if (!livre(c.x, c.y) || distancia(origem, c) > comp) break;
+      if (d.dx && d.dy && bloq.has(chave(c.x - d.dx, c.y)) && bloq.has(chave(c.x, c.y - d.dy))) break;
+      r.push(c);
+      if (visao.has(chave(c.x, c.y))) break;
+    }
+    return r;
+  }
+
+  // Cone
+  const ang = Math.atan2(dy, dx);
+  const tam = Math.max(1, s.tamanhoArea);
+  for (let x = origem.x - tam; x <= origem.x + tam; x++)
+    for (let y = origem.y - tam; y <= origem.y + tam; y++) {
+      if ((x === origem.x && y === origem.y) || !livre(x, y)) continue;
+      if (distancia(origem, { x, y }) > tam) continue;
+      const a = Math.atan2(y - origem.y, x - origem.x) - ang;
+      const diff = Math.abs(a - 2 * Math.PI * Math.round(a / (2 * Math.PI)));
+      if (diff <= Math.PI / 4 + 1e-9 && linhaDeVisao(m, origem, { x, y })) r.push({ x, y });
+    }
+  return r;
+}
+
+/** null = pode mirar aqui; texto = motivo de não poder. */
+export function validarMira(m: Mapa, s: FormaSkill, origem: Pos, alvo: Pos): string | null {
+  if (!dentro(m, alvo.x, alvo.y)) return "Fora do tabuleiro.";
+  if (s.formato === "Linha" || s.formato === "Cone") return origem.x === alvo.x && origem.y === alvo.y ? "Escolha uma direção." : null;
+  const d = distancia(origem, alvo);
+  if (d > s.alcance) return `Fora de alcance (${d}/${s.alcance} casas).`;
+  if (!linhaDeVisao(m, origem, alvo)) return "Algo bloqueia a visão.";
+  return null;
+}

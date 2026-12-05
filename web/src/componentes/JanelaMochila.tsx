@@ -1,0 +1,128 @@
+import { useState } from "react";
+import type { Consumivel, Equipamento, ItemInventario, Mesa, Personagem, Skill } from "../tipos";
+import { ICONE_ITEM, resumoItem } from "../jogo/itens";
+
+type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
+
+export function resumoConsumivel(c: Consumivel, skills?: Skill[]) {
+  if (c.efeito === "Livro") {
+    const s = skills?.find((x) => x.id === c.skillId);
+    return s ? `ensina [${s.nome}] · ler fora do combate` : "livro em branco: escolha a skill";
+  }
+  const alvo = c.alcance === 0 ? "em si" : c.raio > 0 ? `explosão de raio ${c.raio}, a ${c.alcance}` : `alvo a ${c.alcance}`;
+  const efeito = c.efeito === "Buff" ? `${c.valor > 0 ? "+" : ""}${c.valor} ${c.atributo.toUpperCase()} por ${c.duracao}t`
+    : c.efeito === "Remedio" ? "tira condições ruins" : `${c.efeito === "Cura" ? "cura" : "dano"} ${c.quantidade}d${c.faces}`;
+  return `${efeito} · ${alvo} · ${c.custoPa} PA`;
+}
+
+/** Mochila do personagem: equipados, itens guardados, ouro e XP (fica dentro da ficha). */
+export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar, aoFechar }: {
+  mesa: Mesa;
+  p: Personagem;
+  mestre: boolean;
+  podeMexer: boolean;
+  emCombate: boolean;
+  chamar: Chamar;
+  /** Consumível com alvo: a tela fecha a mochila e espera o clique no tabuleiro. */
+  aoUsar: (item: ItemInventario, c: Consumivel) => void;
+  aoFechar: () => void;
+}) {
+  const [darTipo, setDarTipo] = useState<"consumivel" | "equipamento">("consumivel");
+  const [darId, setDarId] = useState<number | "">("");
+  const [darQtd, setDarQtd] = useState(1);
+  const herois = mesa.personagens.filter((o) => !o.npc && o.id !== p.id);
+  const eq = (id: number | null) => mesa.equipamentos.find((e) => e.id === id);
+  const cons = (id: number) => mesa.consumiveis.find((c) => c.id === id);
+  const equipados: [string, string, Equipamento | undefined][] = [
+    ["arma", "Arma", eq(p.armaId)], ["armadura", "Armadura", eq(p.armaduraId)], ["amuleto", "Amuleto", eq(p.amuletoId)],
+  ];
+
+  return (
+      <div className="mochila">
+        <div className="mochila-topo">
+          <span className="ouro">🪙 {p.ouro} de ouro</span>
+          {mestre && (
+            <span className="mochila-mestre">
+              <button className="botao" onClick={() => { const v = prompt("Quanto de ouro? (negativo para tirar)", "10"); if (v && !isNaN(+v)) chamar("POST", `/personagens/${p.id}/ouro`, { quantidade: +v }); }}>± Ouro</button>
+              {!p.npc && <button className="botao" onClick={() => { const v = prompt("Quanto de XP?", "50"); if (v && !isNaN(+v)) chamar("POST", `/personagens/${p.id}/xp`, { quantidade: +v }); }}>+ XP</button>}
+            </span>
+          )}
+        </div>
+
+        <h3>Equipado</h3>
+        <ul className="mochila-lista">
+          {equipados.map(([slot, nome, e]) => (
+            <li key={slot}>
+              <span className="mochila-icone">{ICONE_ITEM[nome]}</span>
+              <span className="mochila-texto"><strong>{e?.nome ?? `Sem ${nome.toLowerCase()}`}</strong>{e && <em>{resumoItem(e)}</em>}</span>
+              {e && podeMexer && !emCombate && <button className="botao" onClick={() => chamar("POST", `/personagens/${p.id}/desequipar`, { slot })}>Guardar</button>}
+            </li>
+          ))}
+        </ul>
+
+        <h3>Guardado</h3>
+        {p.inventario.length === 0 && <p className="sutil">A mochila está vazia.</p>}
+        <ul className="mochila-lista">
+          {p.inventario.map((i) => {
+            const e = i.tipo === "equipamento" ? eq(i.refId) : undefined;
+            const c = i.tipo === "consumivel" ? cons(i.refId) : undefined;
+            if (!e && !c) return null;
+            return (
+              <li key={i.id}>
+                <span className="mochila-icone">{e ? ICONE_ITEM[e.tipo] : c!.efeito === "Livro" ? "📖" : "🧪"}</span>
+                <span className="mochila-texto">
+                  <strong>{i.quantidade > 1 ? `${i.quantidade}× ` : ""}{e?.nome ?? c!.nome}</strong>
+                  <em>{e ? resumoItem(e) : resumoConsumivel(c!, mesa.skills)}</em>
+                  {(e?.descricao || c?.descricao) && <small>{e?.descricao || c?.descricao}</small>}
+                </span>
+                {podeMexer && (
+                  <span className="mochila-botoes">
+                    {c && c.efeito === "Livro" && (
+                      <button className="botao principal" disabled={emCombate || p.skillIds.includes(c.skillId ?? -1)}
+                        title={emCombate ? "Leia depois do combate" : p.skillIds.includes(c.skillId ?? -1) ? `${p.nome} já sabe essa skill` : "Aprender a skill (o livro some)"}
+                        onClick={() => chamar("POST", "/usar-item", { personagemId: p.id, itemId: i.id }, "Skill aprendida")}>Estudar</button>
+                    )}
+                    {c && c.efeito !== "Livro" && <button className="botao principal" onClick={() => {
+                      if (c.alcance > 0 && emCombate) { aoUsar(i, c); aoFechar(); }
+                      else chamar("POST", "/usar-item", { personagemId: p.id, itemId: i.id }, `${c.nome} usado`);
+                    }}>Usar</button>}
+                    {e && !emCombate && <button className="botao principal" onClick={() => chamar("POST", `/personagens/${p.id}/inventario/${i.id}/equipar`, undefined, `${e.nome} equipado`)}>Equipar</button>}
+                    {!emCombate && herois.length > 0 && (
+                      <select defaultValue="" aria-label="Entregar para" onChange={(ev) => {
+                        const para = Number(ev.target.value);
+                        if (para) chamar("POST", `/personagens/${p.id}/inventario/${i.id}/entregar`, { paraPersonagemId: para, quantidade: 1 }, "Entregue");
+                        ev.target.value = "";
+                      }}>
+                        <option value="">Entregar para…</option>
+                        {herois.map((h) => <option key={h.id} value={h.id}>{h.nome}</option>)}
+                      </select>
+                    )}
+                    <button className="botao" title="Jogar fora um" onClick={() => confirm(`Jogar fora 1× ${e?.nome ?? c!.nome}?`) && chamar("POST", `/personagens/${p.id}/inventario/${i.id}/descartar`)}>🗑</button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {mestre && (
+          <div className="mochila-dar">
+            <h3>Dar item</h3>
+            <div className="linha">
+              <select value={darTipo} onChange={(e) => { setDarTipo(e.target.value as "consumivel" | "equipamento"); setDarId(""); }} aria-label="Tipo de item">
+                <option value="consumivel">Consumível</option>
+                <option value="equipamento">Equipamento</option>
+              </select>
+              <select value={darId} onChange={(e) => setDarId(e.target.value ? Number(e.target.value) : "")} aria-label="Item">
+                <option value="">Escolha…</option>
+                {(darTipo === "consumivel" ? mesa.consumiveis : mesa.equipamentos).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select>
+              <input type="number" min={1} max={99} value={darQtd} onChange={(e) => setDarQtd(Number(e.target.value))} aria-label="Quantidade" />
+              <button className="botao principal" disabled={darId === ""} onClick={() => chamar("POST", `/personagens/${p.id}/inventario`, { tipo: darTipo, refId: darId, quantidade: darQtd }, "Item entregue")}>Dar</button>
+            </div>
+          </div>
+        )}
+
+      </div>
+  );
+}

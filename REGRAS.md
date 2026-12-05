@@ -1,0 +1,236 @@
+# Regras do RPG Tabuleiro
+
+Este é o manual das regras. Todos os números ficam em um lugar só, o arquivo
+`server/Dominio/Regras.cs`. Para balancear, mude lá e rode os testes (`tests/`).
+
+A ideia continua a mesma do RpgCombatLog: **o dado decide, o atributo garante**.
+A sorte importa, mas um personagem bem montado sente que a montagem valeu.
+
+---
+
+## Atributos
+
+| Atributo | O que faz |
+|---|---|
+| **FOR** (força) | Dano das armas pesadas, um pouco de vida |
+| **DES** (destreza) | Iniciativa, movimento, regeneração de PA, armas leves e arcos |
+| **CON** (constituição) | Vida, PA máximo, armadura e **aparo** |
+| **INT** (inteligência) | Magia, cura, PA máximo e regeneração |
+
+Equipamentos podem somar ou tirar pontos (as Placas Antigas tiram 1 de DES, por exemplo).
+Buffs somam enquanto duram.
+
+## Limites (para ninguém virar deus)
+
+| | Limite |
+|---|---|
+| Nível | 1 a 20. O mestre sobe o nível com o botão **+ Nível** (recupera vida e PA) |
+| Pontos de atributo de um herói | 16 no nível 1; +1 por nível e mais +1 a cada 2 níveis (nível 20: 45) |
+| Máximo num atributo (herói) | 7 no nível 1; +1 a cada 2 níveis (nível 20: 16) |
+| NPC | pode passar do orçamento (é o chefão!), mas cada atributo vai até 20. O formulário mostra "equivale a um herói de nível X" |
+| Itens | bônus de ±3 por atributo e no máximo +4 somando tudo; armadura até 6; arma até 4 dados de até d12, alcance até 8 |
+| Skills | até 6 dados de até d12; alcance até 10; explosão de raio até 3; cone até 5; buff de ±4 por até 5 turnos; recarga até 6 |
+
+Quando sobra ponto, a própria ficha mostra **+** ao lado de cada atributo: o jogador
+distribui os pontos do seu herói, fora do combate. Os números ficam em `Regras.cs`
+(procure "Limites").
+
+## Números derivados
+
+| | Conta |
+|---|---|
+| Vida máxima | 18 + CON×3 + FOR + 1,5×nível |
+| PA máximo | 1 + CON/2 + INT/3 (arredondando pra cima) |
+| PA por turno | DES/2 + INT/3 (arredondando pra cima), sem passar do máximo |
+| Movimento grátis | 3 + DES/3 casas por turno |
+| Skills por turno | 1 + INT/6 + DES/6 |
+| Iniciativa | 1d6 + DES, rolada uma vez no começo do combate |
+
+## O tabuleiro
+
+- **Distância com diagonal alternada:** a 1ª diagonal custa 1 casa, a 2ª custa 2,
+  a 3ª custa 1 de novo... Na prática, distância = lado maior + metade do menor.
+  Assim andar na diagonal não fica barato demais, e não precisa de regra de xadrez.
+- **Não dá para cortar quina** de obstáculo na diagonal.
+- **Aliados podem ser atravessados**; inimigos bloqueiam a passagem. Ninguém para em cima de ninguém.
+- **Obstáculos bloqueiam a visão.** Personagens não bloqueiam.
+- **Movimento extra:** depois do movimento grátis, cada **1 PA compra 2 casas**.
+
+## Atacar com a arma
+
+Custa **2 PA**. O alcance é o da arma: 1 para armas corpo a corpo, mais para arcos e fundas.
+
+```
+dano = dados da arma (com piso) + bônus do atributo − armadura do alvo − aparo
+```
+
+### Bônus do atributo (curva suavizada)
+Até 7, o atributo soma inteiro. Depois disso, cada ponto vale 0,6
+(FOR 10 → +8, FOR 17 → +13). Assim ninguém fica absurdo só empilhando um atributo.
+
+### Piso do dado (a principal mudança)
+O atributo garante um **valor mínimo em cada dado**: `1 + atributo/4`, nunca mais
+que a metade do dado. Com DES 8 num d6, nenhum dado vale menos que 3.
+No log, um dado que subiu aparece como `1↑3`, e na tela ele ganha um ▲.
+
+### Dados pequenos em vez de um dado grande
+3d4 e 1d12 têm o mesmo máximo, mas o 3d4 quase sempre cai no meio.
+Para uma arma confiável, use vários dados pequenos. Para uma arma de sorte
+(o Machado de Guerra, 1d10), use um dado grande.
+
+### Crítico
+Se **todos os dados** saírem no máximo, o golpe faz ×1,5. Com 1 dado acontece
+bastante; com 3 dados, é raro e memorável.
+
+### Defesa: armadura fixa + aparo
+- **Armadura** = 2/3 da CON + armadura do equipamento. É fixa, não rola dado.
+  No sistema antigo o ataque *e* a defesa rolavam dado, e a variação dobrava.
+- **Aparo**, o momento do tanque: com CON ≥ 6, há chance de aparar
+  (35% + 5% por ponto acima de 6, no máximo 80%).
+  - CON 6–9: **◈ Aparo Parcial**, +1d4 de defesa.
+  - CON 10+: **⛨ Aparo Perfeito**, +1d4 + 40% da CON.
+- Todo golpe que acerta tira **pelo menos 1** de vida (aparece no log como "de raspão").
+
+## Skills
+
+O mestre cria as skills: uma **historinha**, o que ela faz, o formato e o dado.
+
+| O que faz | Efeito |
+|---|---|
+| **Dano** | Rola os dados uma vez; cada alvo na área se defende com a própria armadura e aparo |
+| **Cura** | Rola os dados e cura todo mundo na área que ela pode atingir |
+| **Buff** | Soma (ou tira, se for negativo) pontos de um atributo por alguns turnos |
+| **Teleporte** | Leva o personagem até uma casa livre ao alcance |
+
+| Formato | Como mira |
+|---|---|
+| **Um alvo** | Uma casa ao alcance e com visão |
+| **Explosão** | Uma casa ao alcance; atinge o raio em volta (paredes protegem) |
+| **Linha** | Uma direção; atravessa todos até o fim do alcance ou até uma parede |
+| **Cone** | Uma direção; leque de 90° à frente |
+
+- **Atinge:** só inimigos, só aliados ou **todo mundo** na área. A Bola de Fogo
+  de exemplo atinge todo mundo; cuidado com o fogo amigo.
+- **Recarga:** depois de usar, a skill fica N turnos do personagem sem poder ser usada.
+- **Custo em PA calculado sozinho**, pelo dado máximo, pela área e pelo alcance.
+  O mestre não precisa balancear na mão (a fórmula está em `Regras.CustoSkill`).
+  Recarga de 3 ou mais deixa a skill 1 PA mais barata.
+
+## Cenário
+
+| Objeto | Anda? | Vê / mira através? |
+|---|---|---|
+| 🪨 Pedra, 🌳 Árvore, 🧱 Muro | não | não |
+| 🛢️ Barril, 🚧 Cerca, 🕳️ Buraco, 🌊 Lago | não | sim |
+| 🌿 Arbusto | sim | não (esconde quem está atrás) |
+
+Fogo queima arbusto (vira chão em chamas). Gelo congela o lago, que vira gelo e dá para andar por cima.
+
+## Skills em linha
+
+A linha sempre vai reta: para frente, para o lado ou na diagonal. Se o jogador mira "torto",
+ela segue a direção mais próxima dessas 8 — nunca faz curva. Para na primeira coisa sólida
+(e no primeiro arbusto, acertando quem está nele). Bola de fogo, cone e alvo único não mudam.
+
+## Alerta (ataque de oportunidade)
+
+No fim do turno, quem ainda tem **1 PA** pode ficar **em alerta** (botão 🛡️ ou tecla L). Isso gasta o PA e encerra o turno.
+Até a próxima vez dele, ataca uma vez, com a arma, o primeiro inimigo que:
+- **corpo a corpo** (arma de alcance 1): sair de uma casa ao lado dele;
+- **à distância** (arco, funda, cajado de mago): se mexer dentro do alcance e da visão dele.
+
+O inimigo continua andando, a não ser que caia. Magos atacam com o cajado: o alerta é a arma, não as skills.
+Teleporte não dispara alerta.
+
+## Saque
+
+O que estiver na **mochila de um inimigo** (ouro e itens) cai num saquinho 💰 na casa dele quando ele é derrubado.
+Quem parar em cima pega tudo. Para montar o saque, o mestre põe os itens na mochila do NPC
+(ou do modelo do bestiário: cada cópia invocada leva o mesmo saque).
+
+## Resumo do combate
+
+Quando o combate termina aparece um quadro com o dano causado, o dano recebido, a cura, os inimigos derrubados,
+o XP de cada herói e o destaque da luta. O mestre pode guardar esse quadro no diário da sessão.
+O dano conta só a vida que o alvo realmente perdeu; dano em aliado não conta; as criaturas invocadas contam para quem chamou.
+
+## Desfazer
+
+O mestre pode desfazer as últimas 10 ações de combate (mover, atacar, skill, item, alerta, passar, iniciar e encerrar),
+pelo botão ↩️ no canto do tabuleiro ou Ctrl+Z. Se o mestre mexer no tabuleiro de outro jeito (editar ficha, pincel...),
+a lista de desfazer recomeça.
+
+## Invocação
+
+Skill que chama criaturas do **bestiário** (salve um NPC como modelo para ele aparecer na lista).
+- Até 3 criaturas por uso; custo: 3 PA para uma, +2 por criatura a mais, +1 se ficar mais de 3 turnos.
+- A criatura entra na casa escolhida (e nas vizinhas livres), fica do lado de quem chamou,
+  é controlada pelo mesmo jogador e joga logo depois dele na iniciativa.
+- Some quando os turnos acabam (0 = até o fim do combate), quando cai, quando quem chamou cai
+  ou quando o combate termina. Não dá XP e não conta para a vitória.
+
+## Condições
+
+Ficam no personagem por alguns turnos e aparecem em cima do bonequinho.
+
+| Condição | Efeito | Dura |
+|---|---|---|
+| 🤢 Envenenado | −1d4 de vida no começo de cada turno | 3 |
+| 🔥 Queimando | −1d6 de vida no começo de cada turno | 2 |
+| 🩸 Sangrando | −1d3 de vida no começo de cada turno | 3 |
+| 💫 Atordoado | perde a vez | 1 |
+| 🐌 Lento | anda só metade do movimento grátis | 2 |
+| 🧊 Congelado | não anda de graça | 1 |
+| 🌿 Regenerando | +1d4 de vida no começo de cada turno | 3 |
+
+Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins.
+
+## Superfícies
+
+Ficam nas casas do tabuleiro. Quem pisa ou começa o turno nelas sofre o efeito.
+
+| Superfície | Efeito |
+|---|---|
+| 🔥 Fogo | queimando; some depois de algumas rodadas |
+| 🛢️ Óleo | lento |
+| 💧 Água | nada sozinha... |
+| ❄️ Gelo | lento |
+| ☠️ Veneno | envenenado |
+
+Uma skill que deixa superfície pode dizer quantas **rodadas** ela fica (até 10). Sem isso, vale o padrão:
+fogo some em 3 rodadas, o resto fica até alguém apagar.
+
+**Reações** (pelo elemento da skill — fogo, gelo ou raio — ou pela superfície que ela deixa):
+fogo + óleo/veneno = **explosão** (1d6 em quem está em cima, e vira fogo) ·
+fogo + água = vapor · fogo + gelo = água · gelo + água = gelo e congela quem está nela ·
+gelo + fogo = apaga · raio + água = atordoa quem está molhado.
+
+## Teste de atributo
+
+Fora (ou dentro) do combate, o mestre pede: "teste de DES, dificuldade 13".
+O jogador rola **2d6 + atributo** e passa se tirar a dificuldade ou mais.
+Dois 6 sempre passam; dois 1 sempre falham.
+Dificuldades: 10 fácil · 13 média · 16 difícil · 19 heroica.
+
+## XP e nível
+
+Cada NPC derrubado dá XP a todos os heróis vivos no combate (mais forte o NPC, mais XP).
+Para passar do nível N para o N+1 são precisos 100 × N de XP; o nível sobe sozinho e traz
+pontos novos para distribuir. O mestre também pode dar XP pela mochila do personagem.
+
+## Turnos
+
+1. O mestre coloca os personagens no tabuleiro e clica em **Iniciar combate**.
+2. Todo mundo rola iniciativa; a ordem vale para o combate inteiro.
+3. No começo do seu turno: ganha PA, o movimento grátis volta e as recargas diminuem.
+4. Dá para fazer quantas ações o PA permitir, em qualquer ordem (andar, atacar, andar de novo).
+5. **Passar turno** encerra; os seus buffs perdem 1 turno de duração.
+6. Quando um lado inteiro cai, o combate acaba sozinho com vitória ou derrota.
+   O mestre também pode encerrar quando quiser.
+
+## O que o mestre pode fazer a qualquer momento
+- Jogar pelos NPCs na vez deles (e por qualquer personagem, se precisar).
+- Mudar a vida de alguém na hora ("o teto desabou: −5").
+- Mover peças, criar e editar tudo, trocar o fundo, desenhar obstáculos.
+- Narrar na crônica e rolar dados livres.
+- Fazer o grupo descansar fora do combate (vida e PA cheios).

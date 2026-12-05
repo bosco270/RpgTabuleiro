@@ -1,0 +1,648 @@
+using RpgTabuleiro.Dominio;
+using RpgTabuleiro.Infra;
+
+namespace RpgTabuleiro.Api;
+
+public record CriarMesaDto(string Nome);
+public record EntrarDto(string Nome, string? Cor, string? Skin);
+public record EuDto(string? Nome, string? Cor, string? Skin);
+public record PosicaoDto(int? X, int? Y);
+public record AjusteDto(int? Vida, int? Pa);
+public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId);
+public record PassarDto(int PersonagemId);
+public record TextoDto(string Texto, int? ComoPersonagemId = null, int? ParaJogadorId = null, bool ParaMestre = false);
+public record RolarDto(string Expressao, string? Motivo, int? PersonagemId, bool Secreto = false);
+public record MapaDto(int Largura, int Altura, string? ImagemFundo);
+public record CelulaDto(int X, int Y);
+public record ObjetosDto(List<Pos> Casas, string? Tipo);
+public record AtributoDto(Atributo Atributo);
+public record CenaDto(string Cena);
+public record JornadaDto(bool MostrarRastro);
+public record MarcadorDto(string? Tipo, string? Nome);
+public record MoverMarcadorDto(double X, double Y, bool Final);
+
+/// <summary>Quem está fazendo o pedido: o mestre, um jogador ou um visitante.</summary>
+public record Quem(bool Mestre, Jogador? Jogador)
+{
+    public bool PodeControlar(Personagem p) => Mestre || (Jogador != null && p.JogadorId == Jogador.Id);
+    public void ExigirMestre() { if (!Mestre) throw new UnauthorizedAccessException("Só o mestre pode fazer isso."); }
+}
+
+public static class Endpoints
+{
+    public static void Mapear(WebApplication app)
+    {
+        var api = app.MapGroup("/api");
+
+        // ----------------------------------------------------------------- mesas
+        api.MapPost("/mesas", async (CriarMesaDto dto, MesaStore store) =>
+        {
+            var m = await store.Criar(dto.Nome);
+            return Results.Ok(new { m.Id, m.CodigoMestre });
+        });
+
+        var mesa = api.MapGroup("/mesas/{id}");
+
+        mesa.MapGet("", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
+            Results.Ok(await store.Ler(id, m => { var q = Identificar(m, ctx); return Visao.Para(m, q.Mestre, q.Jogador?.Id); }))));
+
+        mesa.MapGet("/eu", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
+            Results.Ok(await store.Ler(id, m =>
+            {
+                var q = Identificar(m, ctx);
+                return new { Papel = q.Mestre ? "mestre" : q.Jogador != null ? "jogador" : "visitante", JogadorId = q.Jogador?.Id };
+            }))));
+
+        mesa.MapPost("/entrar", (string id, EntrarDto dto, MesaStore store) => Tratar(async () =>
+        {
+            if (string.IsNullOrWhiteSpace(dto.Nome)) throw new RegraException("Escolha um nome.");
+            var r = await store.Mutar(id, m =>
+            {
+                var j = new Jogador
+                {
+                    Id = m.NovoId(), Nome = Limitar(dto.Nome, 30), Cor = dto.Cor ?? "#3fa34d",
+                    Skin = dto.Skin ?? "esmeralda", Token = Guid.NewGuid().ToString("N")
+                };
+                m.Jogadores.Add(j);
+                MotorCombate.Registrar(m, "sistema", $"🚪 {j.Nome} sentou-se à mesa.");
+                return new { JogadorId = j.Id, j.Token };
+            });
+            return Results.Ok(r);
+        }));
+
+        mesa.MapPut("/eu", (string id, EuDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            if (q.Mestre && q.Jogador == null) { if (dto.Skin != null) m.SkinMestre = dto.Skin; return; }
+            var j = q.Jogador ?? throw new UnauthorizedAccessException("Entre na mesa primeiro.");
+            if (!string.IsNullOrWhiteSpace(dto.Nome)) j.Nome = Limitar(dto.Nome, 30);
+            if (dto.Cor != null) j.Cor = dto.Cor;
+            if (dto.Skin != null) j.Skin = dto.Skin;
+        }));
+
+        // ----------------------------------------------------------- personagens
+        mesa.MapPost("/personagens", (string id, Personagem dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = new Personagem { Id = m.NovoId() };
+            CopiarPersonagem(dto, p, m);
+            p.VidaAtual = Regras.VidaMax(p, m);
+            p.PaAtual = Regras.PaMax(p, m);
+            m.Personagens.Add(p);
+        }));
+
+        mesa.MapPut("/personagens/{pid:int}", (string id, int pid, Personagem dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            CopiarPersonagem(dto, p, m);
+            p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
+            p.PaAtual = Math.Min(p.PaAtual, Regras.PaMax(p, m));
+        }));
+
+        mesa.MapDelete("/personagens/{pid:int}", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Combate?.Ativo == true && m.Combate.Ordem.Contains(pid))
+                throw new RegraException("Esse personagem está no combate. Encerre o combate antes.");
+            m.Personagens.RemoveAll(p => p.Id == pid);
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/assumir", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var j = q.Jogador ?? throw new UnauthorizedAccessException("Entre na mesa primeiro.");
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (p.Npc) throw new RegraException("NPCs são do mestre.");
+            if (p.JogadorId != null && p.JogadorId != j.Id) throw new RegraException("Esse personagem já tem dono.");
+            p.JogadorId = j.Id;
+            MotorCombate.Registrar(m, "sistema", $"🎭 {j.Nome} agora joga com {p.Nome}.");
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/soltar", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
+            p.JogadorId = null;
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/posicao", (string id, int pid, PosicaoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
+            if (!q.Mestre && m.Combate?.Ativo == true) throw new RegraException("Durante o combate, use o movimento.");
+            if (dto.X == null || dto.Y == null)
+            {
+                if (m.Combate?.Ativo == true && m.Combate.Ordem.Contains(pid)) throw new RegraException("Está em combate.");
+                p.X = p.Y = null; return;
+            }
+            int x = dto.X.Value, y = dto.Y.Value;
+            if (!m.Mapa.Dentro(x, y) || m.Mapa.Bloqueado(x, y)) throw new RegraException("Não dá pra ficar aí.");
+            var ocupante = m.Personagens.FirstOrDefault(o => o.Id != pid && o.X == x && o.Y == y && o.Vivo);
+            if (ocupante != null) throw new RegraException($"{ocupante.Nome} já está nessa casa.");
+            p.X = x; p.Y = y;
+            if (!p.Npc && MotorCombate.PegarSaque(m, p) is { } pegou) MotorCombate.Registrar(m, "efeito", pegou, autor: p).Som = "moeda";
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/ajustar", (string id, int pid, AjusteDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (dto.Vida != null)
+            {
+                int antes = p.VidaAtual;
+                p.VidaAtual = Math.Clamp(dto.Vida.Value, 0, Regras.VidaMax(p, m));
+                MotorCombate.Registrar(m, "narracao", $"🖐️ O mestre mudou a vida de {p.Nome}: {antes} → {p.VidaAtual}.", autor: p);
+            }
+            if (dto.Pa != null) p.PaAtual = Math.Clamp(dto.Pa.Value, 0, Regras.PaMax(p, m));
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/nivel", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (p.Level >= Regras.NivelMaximo) throw new RegraException($"{p.Nome} já está no nível máximo ({Regras.NivelMaximo}).");
+            p.Level++;
+            p.VidaAtual = Regras.VidaMax(p, m);
+            p.PaAtual = Regras.PaMax(p, m);
+            int livres = p.Npc ? 0 : Regras.PontosDeAtributo(p.Level) - Regras.PontosUsados(p);
+            MotorCombate.Registrar(m, "narracao",
+                $"⭐ {p.Nome} subiu para o nível {p.Level}!" + (livres > 0 ? $" ({livres} ponto{(livres > 1 ? "s" : "")} para distribuir)" : ""),
+                autor: p).Som = "buff";
+        }));
+
+        mesa.MapPost("/personagens/{pid:int}/atributo", (string id, int pid, AtributoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
+            if (m.Combate?.Ativo == true && m.Combate.Ordem.Contains(pid)) throw new RegraException("Distribua os pontos fora do combate.");
+            if (p.Npc && !q.Mestre) throw new UnauthorizedAccessException("NPCs são do mestre.");
+            int vidaAntes = Regras.VidaMax(p, m);
+            switch (dto.Atributo) { case Atributo.For: p.For++; break; case Atributo.Des: p.Des++; break; case Atributo.Con: p.Con++; break; default: p.Int++; break; }
+            if (Regras.ValidarFicha(p) is { } erro) throw new RegraException(erro);
+            MotorCombate.Registrar(m, "sistema", $"📈 {p.Nome} aumentou {Regras.Sigla(dto.Atributo)}.", autor: p);
+            p.VidaAtual = Math.Min(Regras.VidaMax(p, m), p.VidaAtual + Math.Max(0, Regras.VidaMax(p, m) - vidaAntes));
+        }));
+
+        mesa.MapPost("/descansar", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Combate?.Ativo == true) throw new RegraException("Não dá pra descansar no meio do combate.");
+            foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+            MotorCombate.Registrar(m, "narracao", "🔥 O grupo descansou ao redor da fogueira. Vida e PA restaurados.");
+        }));
+
+        // ---------------------------------------------------------------- skills
+        mesa.MapPost("/skills", (string id, Skill dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var s = new Skill { Id = m.NovoId() };
+            CopiarSkill(dto, s);
+            m.Skills.Add(s);
+        }));
+
+        mesa.MapPut("/skills/{sid:int}", (string id, int sid, Skill dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            CopiarSkill(dto, m.Skill(sid) ?? throw new RegraException("Skill não encontrada."));
+        }));
+
+        mesa.MapDelete("/skills/{sid:int}", (string id, int sid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Skills.RemoveAll(s => s.Id == sid);
+            foreach (var p in m.Personagens) p.SkillIds.Remove(sid);
+        }));
+
+        // ---------------------------------------------------------- equipamentos
+        mesa.MapPost("/equipamentos", (string id, Equipamento dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var e = new Equipamento { Id = m.NovoId() };
+            CopiarEquipamento(dto, e);
+            m.Equipamentos.Add(e);
+        }));
+
+        mesa.MapPut("/equipamentos/{eid:int}", (string id, int eid, Equipamento dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var e = m.Equipamento(eid) ?? throw new RegraException("Equipamento não encontrado.");
+            var tipoAntes = e.Tipo;
+            CopiarEquipamento(dto, e);
+            if (e.Tipo != tipoAntes) Desequipar(m, eid);
+            foreach (var p in m.Personagens) p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
+        }));
+
+        mesa.MapDelete("/equipamentos/{eid:int}", (string id, int eid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            Desequipar(m, eid);
+            m.Equipamentos.RemoveAll(e => e.Id == eid);
+        }));
+
+        // ------------------------------------------------------------------ mapa
+        mesa.MapPut("/mapa", (string id, MapaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Mapa.Largura = Math.Clamp(dto.Largura, 4, 40);
+            m.Mapa.Altura = Math.Clamp(dto.Altura, 4, 40);
+            m.Mapa.ImagemFundo = dto.ImagemFundo;
+            m.Mapa.Obstaculos.RemoveAll(o => !m.Mapa.Dentro(o.X, o.Y));
+            foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && !m.Mapa.Dentro(p.X!.Value, p.Y!.Value)))
+                p.X = p.Y = null;
+        }));
+
+        // pincel do mestre: pinta um tipo de objeto nas casas arrastadas ("" apaga)
+        mesa.MapPost("/mapa/objetos", (string id, ObjetosDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            bool apagar = string.IsNullOrEmpty(dto.Tipo);
+            if (!apagar && !ObjetosMapa.Valido(dto.Tipo)) throw new RegraException("Objeto desconhecido.");
+            int pulou = 0;
+            foreach (var c in dto.Casas.Take(2000))
+            {
+                if (!m.Mapa.Dentro(c.X, c.Y)) continue;
+                if (!apagar && ObjetosMapa.De(dto.Tipo).BloqueiaPasso && m.Personagens.Any(p => p.Vivo && p.X == c.X && p.Y == c.Y)) { pulou++; continue; }
+                m.Mapa.Obstaculos.RemoveAll(o => o.X == c.X && o.Y == c.Y);
+                if (!apagar) m.Mapa.Obstaculos.Add(new ObjetoMapa(c.X, c.Y, dto.Tipo!));
+            }
+            if (pulou > 0 && pulou == dto.Casas.Count) throw new RegraException("Tem alguém nessa casa.");
+        }));
+
+        mesa.MapDelete("/mapa/obstaculos", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Mapa.Obstaculos.Clear();
+        }));
+
+        mesa.MapPost("/mapa/fundo", async (string id, HttpContext ctx, MesaStore store) =>
+        {
+            var m = store.Obter(id);
+            if (m == null) return Results.NotFound();
+            if (!Identificar(m, ctx).Mestre) return Results.Json(new { mensagem = "Só o mestre pode fazer isso." }, statusCode: 403);
+            var form = await ctx.Request.ReadFormAsync();
+            var arq = form.Files.FirstOrDefault();
+            if (arq == null || arq.Length == 0) return Results.BadRequest(new { mensagem = "Nenhuma imagem enviada." });
+            if (arq.Length > 15 * 1024 * 1024) return Results.BadRequest(new { mensagem = "Imagem maior que 15 MB." });
+            var ext = Path.GetExtension(arq.FileName).ToLowerInvariant();
+            if (ext is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".gif"))
+                return Results.BadRequest(new { mensagem = "Use PNG, JPG, WEBP ou GIF." });
+
+            var pasta = Path.Combine(store.PastaUploads, id);
+            Directory.CreateDirectory(pasta);
+            var nome = $"{Guid.NewGuid():N}{ext}";
+            await using (var fs = File.Create(Path.Combine(pasta, nome))) await arq.CopyToAsync(fs);
+            var url = $"/uploads/{id}/{nome}";
+            await store.Mutar(id, mm => { mm.Mapa.ImagemFundo = url; });
+            return Results.Ok(new { url });
+        }).DisableAntiforgery();
+
+        // ------------------------------------------------- imagem do bonequinho
+        // A tela já manda a imagem convertida (fundo removido, recortada, 256x320).
+        mesa.MapPost("/personagens/{pid:int}/imagem", async (string id, int pid, HttpContext ctx, MesaStore store) =>
+        {
+            var m = store.Obter(id);
+            if (m == null) return Results.NotFound();
+            var p = m.Personagem(pid);
+            if (p == null) return Results.NotFound(new { mensagem = "Personagem não encontrado." });
+            if (!Identificar(m, ctx).PodeControlar(p)) return Results.Json(new { mensagem = "Esse personagem não é seu." }, statusCode: 403);
+            var form = await ctx.Request.ReadFormAsync();
+            var arq = form.Files.FirstOrDefault();
+            if (arq == null || arq.Length == 0) return Results.BadRequest(new { mensagem = "Nenhuma imagem enviada." });
+            if (arq.Length > 3 * 1024 * 1024) return Results.BadRequest(new { mensagem = "Imagem maior que 3 MB." });
+            var ext = Path.GetExtension(arq.FileName).ToLowerInvariant();
+            if (ext is not (".png" or ".webp")) return Results.BadRequest(new { mensagem = "A imagem convertida deve ser PNG ou WEBP." });
+
+            var pasta = Path.Combine(store.PastaUploads, id, "bonecos");
+            Directory.CreateDirectory(pasta);
+            var nome = $"{pid}-{Guid.NewGuid():N}{ext}";
+            await using (var fs = File.Create(Path.Combine(pasta, nome))) await arq.CopyToAsync(fs);
+            var url = $"/uploads/{id}/bonecos/{nome}";
+            return await Tratar(async () =>
+            {
+                await store.Mutar(id, mm =>
+                {
+                    var pp = mm.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+                    pp.Imagem = url;
+                    MotorCombate.Registrar(mm, "sistema", $"🖼️ {pp.Nome} ganhou um bonequinho novo.", autor: pp);
+                });
+                return Results.Ok(new { url });
+            });
+        }).DisableAntiforgery();
+
+        mesa.MapDelete("/personagens/{pid:int}/imagem", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
+            p.Imagem = null;
+        }));
+
+        // --------------------------------------------------------------- jornada
+        var tiposMarcador = new[] { "grupo", "carruagem", "navio", "acampamento", "cidade", "perigo", "tesouro", "bandeira" };
+
+        mesa.MapPut("/cena", (string id, CenaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Cena = dto.Cena == "jornada" ? "jornada" : "tabuleiro";
+        }));
+
+        mesa.MapPut("/jornada", (string id, JornadaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Jornada.MostrarRastro = dto.MostrarRastro;
+        }));
+
+        mesa.MapPost("/jornada/mapa", async (string id, HttpContext ctx, MesaStore store) =>
+        {
+            var m = store.Obter(id);
+            if (m == null) return Results.NotFound();
+            if (!Identificar(m, ctx).Mestre) return Results.Json(new { mensagem = "Só o mestre pode fazer isso." }, statusCode: 403);
+            var form = await ctx.Request.ReadFormAsync();
+            var arq = form.Files.FirstOrDefault();
+            if (arq == null || arq.Length == 0) return Results.BadRequest(new { mensagem = "Nenhuma imagem enviada." });
+            if (arq.Length > 20 * 1024 * 1024) return Results.BadRequest(new { mensagem = "Imagem maior que 20 MB." });
+            var ext = Path.GetExtension(arq.FileName).ToLowerInvariant();
+            if (ext is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".gif"))
+                return Results.BadRequest(new { mensagem = "Use PNG, JPG, WEBP ou GIF." });
+            var pasta = Path.Combine(store.PastaUploads, id);
+            Directory.CreateDirectory(pasta);
+            var nome = $"mapa-{Guid.NewGuid():N}{ext}";
+            await using (var fs = File.Create(Path.Combine(pasta, nome))) await arq.CopyToAsync(fs);
+            var url = $"/uploads/{id}/{nome}";
+            await store.Mutar(id, mm =>
+            {
+                mm.Jornada.ImagemMapa = url;
+                MotorCombate.Registrar(mm, "narracao", "🗺️ O mestre abriu um novo mapa.").Som = "pagina";
+            });
+            return Results.Ok(new { url });
+        }).DisableAntiforgery();
+
+        mesa.MapPost("/jornada/marcadores", (string id, MarcadorDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var tipo = tiposMarcador.Contains(dto.Tipo) ? dto.Tipo! : "grupo";
+            var mk = new Marcador
+            {
+                Id = m.NovoId(), Tipo = tipo, Nome = Limitar(string.IsNullOrWhiteSpace(dto.Nome) ? "Marcador" : dto.Nome.Trim(), 40),
+                X = 0.5, Y = 0.5
+            };
+            mk.Rastro.Add(new PosMapa(mk.X, mk.Y));
+            m.Jornada.Marcadores.Add(mk);
+        }));
+
+        mesa.MapPut("/jornada/marcadores/{mid:int}", (string id, int mid, MarcadorDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            if (tiposMarcador.Contains(dto.Tipo)) mk.Tipo = dto.Tipo!;
+            if (!string.IsNullOrWhiteSpace(dto.Nome)) mk.Nome = Limitar(dto.Nome.Trim(), 40);
+        }));
+
+        mesa.MapDelete("/jornada/marcadores/{mid:int}", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Jornada.Marcadores.RemoveAll(x => x.Id == mid);
+        }));
+
+        // chamado várias vezes enquanto o mestre arrasta (Final = false) e uma vez ao soltar (Final = true)
+        mesa.MapPost("/jornada/marcadores/{mid:int}/mover", (string id, int mid, MoverMarcadorDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            mk.X = Math.Clamp(dto.X, 0, 1);
+            mk.Y = Math.Clamp(dto.Y, 0, 1);
+            if (dto.Final)
+            {
+                var ultimo = mk.Rastro.LastOrDefault();
+                if (ultimo == null || Math.Abs(ultimo.X - mk.X) + Math.Abs(ultimo.Y - mk.Y) > 0.008)
+                    mk.Rastro.Add(new PosMapa(mk.X, mk.Y));
+                if (mk.Rastro.Count > 400) mk.Rastro.RemoveRange(0, mk.Rastro.Count - 400);
+            }
+        }));
+
+        mesa.MapPost("/jornada/marcadores/{mid:int}/limpar-rastro", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            mk.Rastro = new() { new PosMapa(mk.X, mk.Y) };
+        }));
+
+        // --------------------------------------------------------------- combate
+        mesa.MapPost("/combate/iniciar", (string id, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { q.ExigirMestre(); motor.Iniciar(m); }));
+
+        mesa.MapPost("/combate/encerrar", (string id, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { q.ExigirMestre(); motor.Encerrar(m); }));
+
+        mesa.MapPost("/combate/mover", (string id, AcaoDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Mover(m, dto.PersonagemId, new Pos(dto.X, dto.Y)); }));
+
+        mesa.MapPost("/combate/atacar", (string id, AcaoDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Atacar(m, dto.PersonagemId, new Pos(dto.X, dto.Y)); }));
+
+        mesa.MapPost("/combate/skill", (string id, AcaoDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) =>
+            {
+                Controla(m, q, dto.PersonagemId);
+                motor.UsarSkill(m, dto.PersonagemId, dto.SkillId ?? throw new RegraException("Escolha a skill."), new Pos(dto.X, dto.Y));
+            }));
+
+        mesa.MapPost("/combate/alerta", (string id, PassarDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Alerta(m, dto.PersonagemId); }));
+
+        mesa.MapPost("/combate/passar", (string id, PassarDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Passar(m, dto.PersonagemId); }));
+
+        // ------------------------------------------------------------- resumo e saque
+        mesa.MapPost("/resumo/diario", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var r = m.Resumo ?? throw new RegraException("Ainda não terminou nenhum combate.");
+            var pagina = m.Diario.Where(x => !x.Arquivada).OrderByDescending(x => x.Data).FirstOrDefault();
+            if (pagina == null) m.Diario.Add(pagina = new PaginaDiario { Id = m.NovoId(), Titulo = $"Sessão {m.Diario.Count + 1}" });
+            var texto = MotorCombate.ResumoEmTexto(r);
+            if (!pagina.Destaques.Contains(texto)) pagina.Destaques.Add(texto);
+        }));
+        mesa.MapDelete("/mapa/saques", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Mapa.Saques.Clear();
+        }));
+
+        mesa.MapPost("/desfazer", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
+        {
+            var m = store.Obter(id) ?? throw new KeyNotFoundException();
+            if (!Identificar(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode desfazer.");
+            var desc = await store.Desfazer(id);
+            return Results.Ok(new { desfeito = desc });
+        }));
+
+        // ------------------------------------------------------------------- log
+        mesa.MapDelete("/log", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Log.Clear();
+            MotorCombate.Registrar(m, "sistema", "🧹 O mestre limpou a crônica.");
+        }));
+
+        mesa.MapPost("/log/narrar", (string id, TextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (string.IsNullOrWhiteSpace(dto.Texto)) return;
+            MotorCombate.Registrar(m, "narracao", $"📜 {Limitar(dto.Texto, 1000)}").Som = "pagina";
+        }));
+
+        mesa.MapPost("/log/falar", (string id, TextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            if (string.IsNullOrWhiteSpace(dto.Texto)) return;
+            var nome = q.Jogador?.Nome ?? (q.Mestre ? "Mestre" : throw new UnauthorizedAccessException("Entre na mesa primeiro."));
+            string? cor = q.Jogador?.Cor;
+            int? pid = null;
+            // o mestre pode falar como um NPC (ou qualquer personagem)
+            if (q.Mestre && dto.ComoPersonagemId is int como && m.Personagem(como) is { } npc) { nome = npc.Nome; cor = npc.Cor; pid = npc.Id; }
+            bool sussurro = dto.ParaMestre || dto.ParaJogadorId != null;
+            string para = dto.ParaJogadorId is int pj && m.Jogadores.FirstOrDefault(j => j.Id == pj) is { } jd ? jd.Nome : "o mestre";
+            var e = MotorCombate.Registrar(m, "fala", sussurro
+                ? $"🤫 {nome} → {para}: {Limitar(dto.Texto, 400)}"
+                : $"💬 {nome}: {Limitar(dto.Texto, 400)}");
+            e.Autor = nome; e.Cor = cor; e.Som = "fala"; e.PersonagemId = pid;
+            if (sussurro)
+            {
+                e.Privado = true;
+                if (q.Jogador != null) e.Jogadores.Add(q.Jogador.Id);
+                if (dto.ParaJogadorId is int alvoJ) e.Jogadores.Add(alvoJ);
+            }
+        }));
+
+        mesa.MapPost("/rolar", (string id, RolarDto dto, HttpContext ctx, MesaStore store, Dados dados) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            if (!q.Mestre && q.Jogador == null) throw new UnauthorizedAccessException("Entre na mesa primeiro.");
+            var expr = Dados.Interpretar(dto.Expressao ?? "") ?? throw new RegraException("Não entendi o dado. Exemplos: d20, 2d6+3, 3d4-1.");
+            string nome = q.Jogador?.Nome ?? "Mestre";
+            string skin = q.Jogador?.Skin ?? m.SkinMestre;
+            if (dto.PersonagemId is int pid && m.Personagem(pid) is { } p && q.PodeControlar(p))
+            { nome = p.Nome; skin = MotorCombate.SkinDe(m, p); }
+            var r = dados.Rolar(expr.qtd, expr.faces, expr.bonus, rotulo: nome, skin: skin);
+            var e = MotorCombate.Registrar(m, "rolagem", Narrador.RolagemLivre(nome, r, dto.Motivo == null ? null : Limitar(dto.Motivo, 80))
+                + (dto.Secreto && q.Mestre ? "  🔒 (só o mestre vê)" : ""), new() { r });
+            e.Autor = nome; e.Cor = q.Jogador?.Cor;
+            if (dto.Secreto && q.Mestre) e.Privado = true;
+        }));
+    }
+
+    // ================================================================= ajudantes
+
+    public static Quem Identificar(Mesa m, HttpContext ctx)
+    {
+        var mestre = ctx.Request.Headers["X-Mestre"].ToString();
+        var token = ctx.Request.Headers["X-Jogador"].ToString();
+        var j = string.IsNullOrEmpty(token) ? null : m.Jogadores.FirstOrDefault(j => j.Token == token);
+        return new Quem(!string.IsNullOrEmpty(mestre) && mestre == m.CodigoMestre, j);
+    }
+
+    internal static void Controla(Mesa m, Quem q, int personagemId)
+    {
+        var p = m.Personagem(personagemId) ?? throw new RegraException("Personagem não encontrado.");
+        if (!q.PodeControlar(p)) throw new UnauthorizedAccessException($"Você não controla {p.Nome}.");
+    }
+
+    internal static Task<IResult> Mutacao(MesaStore store, string id, HttpContext ctx, Action<Mesa, Quem> acao) =>
+        Mutacao(store, id, ctx, false, acao);
+
+    /// <param name="desfazivel">Ação de combate: o mestre pode desfazer depois.</param>
+    internal static Task<IResult> Mutacao(MesaStore store, string id, HttpContext ctx, bool desfazivel, Action<Mesa, Quem> acao) =>
+        Tratar(async () =>
+        {
+            await store.Mutar(id, m => { acao(m, Identificar(m, ctx)); return true; }, desfazivel);
+            return Results.Ok(new { ok = true });
+        });
+
+    internal static async Task<IResult> Tratar(Func<Task<IResult>> f)
+    {
+        try { return await f(); }
+        catch (RegraException ex) { return Results.BadRequest(new { mensagem = ex.Message }); }
+        catch (UnauthorizedAccessException ex) { return Results.Json(new { mensagem = ex.Message }, statusCode: 403); }
+        catch (KeyNotFoundException) { return Results.NotFound(new { mensagem = "Mesa não encontrada." }); }
+    }
+
+    private static void CopiarPersonagem(Personagem d, Personagem p, Mesa m)
+    {
+        p.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Sem nome" : d.Nome, 40);
+        p.Classe = Limitar(d.Classe ?? "guerreiro", 20);
+        p.Cor = d.Cor ?? "#c0392b";
+        p.Npc = d.Npc;
+        p.JogadorId = !p.Npc && m.Jogadores.Any(j => j.Id == d.JogadorId) ? d.JogadorId : null;
+        p.Historia = Limitar(d.Historia ?? "", 1000);
+        p.Level = d.Level;
+        p.For = d.For; p.Des = d.Des; p.Con = d.Con; p.Int = d.Int;
+        if (Regras.ValidarFicha(p) is { } erro) throw new RegraException(erro);
+        p.ArmaId = Tipo(m, d.ArmaId, TipoEquipamento.Arma);
+        p.ArmaduraId = Tipo(m, d.ArmaduraId, TipoEquipamento.Armadura);
+        p.AmuletoId = Tipo(m, d.AmuletoId, TipoEquipamento.Amuleto);
+        p.SkillIds = (d.SkillIds ?? new()).Where(id => m.Skill(id) != null).Distinct().ToList();
+    }
+
+    private static int? Tipo(Mesa m, int? id, TipoEquipamento t) => m.Equipamento(id)?.Tipo == t ? id : null;
+
+    private static void CopiarSkill(Skill d, Skill s)
+    {
+        s.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Skill sem nome" : d.Nome, 40);
+        s.Historia = Limitar(d.Historia ?? "", 1000);
+        s.Categoria = d.Categoria;
+        s.Formato = d.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : d.Formato;
+        s.Alcance = Math.Clamp(d.Alcance, 0, Regras.SkillAlcanceMax);
+        s.TamanhoArea = Math.Clamp(d.TamanhoArea, 0, s.Formato == FormatoArea.Cone ? Regras.SkillConeMax : Regras.SkillRaioMax);
+        s.Quantidade = d.Categoria == CategoriaSkill.Buff
+            ? Math.Clamp(d.Quantidade, -Regras.BuffValorMax, Regras.BuffValorMax)
+            : Math.Clamp(d.Quantidade, 1, Regras.SkillDadosMax);
+        s.Faces = d.Categoria == CategoriaSkill.Buff ? 1 : Math.Clamp(d.Faces, 2, Regras.SkillFacesMax);
+        s.Atributo = d.Atributo;
+        s.Afeta = d.Afeta;
+        s.DuracaoBuff = Math.Clamp(d.DuracaoBuff, 1, Regras.BuffDuracaoMax);
+        s.Recarga = Math.Clamp(d.Recarga, 0, Regras.SkillRecargaMax);
+        s.Som = MotorCombate.SonsDeSkill.Contains(d.Som ?? "") ? d.Som! : "";
+        s.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
+        s.Superficie = d.Categoria is CategoriaSkill.Dano or CategoriaSkill.Cura && Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
+        s.DuracaoSuperficie = s.Superficie != "" ? Math.Clamp(d.DuracaoSuperficie, 0, Regras.SuperficieDuracaoMax) : 0;
+        s.ModeloId = null;
+        if (d.Categoria == CategoriaSkill.Invocacao)
+        {
+            s.Quantidade = Math.Clamp(d.Quantidade, 1, Regras.InvocacaoMax);
+            s.Faces = 1;
+            s.TamanhoArea = 0;
+            s.DuracaoBuff = Math.Clamp(d.DuracaoBuff, 0, Regras.BuffDuracaoMax); // 0 = até o fim do combate
+            s.ModeloId = d.ModeloId;
+            s.Condicao = "";
+        }
+    }
+
+    private static void CopiarEquipamento(Equipamento d, Equipamento e)
+    {
+        e.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Item sem nome" : d.Nome, 40);
+        e.Descricao = Limitar(d.Descricao ?? "", 500);
+        e.Tipo = d.Tipo;
+        e.Quantidade = Math.Clamp(d.Quantidade, 1, Regras.ArmaDadosMax);
+        e.Faces = Math.Clamp(d.Faces, 2, Regras.ArmaFacesMax);
+        e.Alcance = Math.Clamp(d.Alcance, 1, Regras.ArmaAlcanceMax);
+        e.Atributo = d.Atributo;
+        e.Armadura = e.Tipo == TipoEquipamento.Armadura ? Math.Clamp(d.Armadura, 0, Regras.ArmaduraMax) : 0;
+        int b = Regras.ItemBonusMax;
+        e.BonusFor = Math.Clamp(d.BonusFor, -b, b);
+        e.BonusDes = Math.Clamp(d.BonusDes, -b, b);
+        e.BonusCon = Math.Clamp(d.BonusCon, -b, b);
+        e.BonusInt = Math.Clamp(d.BonusInt, -b, b);
+        int positivos = new[] { e.BonusFor, e.BonusDes, e.BonusCon, e.BonusInt }.Where(v => v > 0).Sum();
+        if (positivos > Regras.ItemBonusTotalMax)
+            throw new RegraException($"Um item pode dar no máximo +{Regras.ItemBonusTotalMax} em atributos somados (este dá +{positivos}).");
+    }
+
+    private static void Desequipar(Mesa m, int eid)
+    {
+        foreach (var p in m.Personagens)
+        {
+            if (p.ArmaId == eid) p.ArmaId = null;
+            if (p.ArmaduraId == eid) p.ArmaduraId = null;
+            if (p.AmuletoId == eid) p.AmuletoId = null;
+        }
+    }
+
+    internal static string Limitar(string s, int max) => s.Length > max ? s[..max] : s;
+}

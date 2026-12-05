@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgTabuleiro.Server", "server\RpgTabuleiro.Server.csproj", "{912EB396-AF1B-4708-AB03-F917965E7A1A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgTabuleiro.Tests", "tests\RpgTabuleiro.Tests.csproj", "{BFED6CF1-81B1-4C7D-B4A0-0CA7BE9C6011}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{912EB396-AF1B-4708-AB03-F917965E7A1A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{912EB396-AF1B-4708-AB03-F917965E7A1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{912EB396-AF1B-4708-AB03-F917965E7A1A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{912EB396-AF1B-4708-AB03-F917965E7A1A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFED6CF1-81B1-4C7D-B4A0-0CA7BE9C6011}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFED6CF1-81B1-4C7D-B4A0-0CA7BE9C6011}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFED6CF1-81B1-4C7D-B4A0-0CA7BE9C6011}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFED6CF1-81B1-4C7D-B4A0-0CA7BE9C6011}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

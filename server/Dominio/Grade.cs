@@ -1,0 +1,228 @@
+namespace RpgTabuleiro.Dominio;
+
+/// <summary>
+/// Geometria do tabuleiro: distância, caminho, linha de visão e áreas.
+/// O arquivo web/src/jogo/grade.ts faz exatamente as mesmas contas
+/// para a tela mostrar a prévia (se mudar aqui, mude lá também).
+/// </summary>
+public static class Grade
+{
+    /// <summary>
+    /// Distância em casas com a regra da "diagonal alternada":
+    /// a 1ª diagonal custa 1, a 2ª custa 2, a 3ª custa 1...
+    /// Fica igual a: maior lado + metade do menor.
+    /// </summary>
+    public static int Distancia(int x1, int y1, int x2, int y2)
+    {
+        int dx = Math.Abs(x1 - x2), dy = Math.Abs(y1 - y2);
+        return Math.Max(dx, dy) + Math.Min(dx, dy) / 2;
+    }
+
+    public static int Distancia(Pos a, Pos b) => Distancia(a.X, a.Y, b.X, b.Y);
+
+    // ---------------------- Caminho ----------------------
+
+    public record Caminho(List<Pos> Passos, int Custo);
+
+    /// <summary>
+    /// Menor caminho (Dijkstra). Não atravessa obstáculos nem casas
+    /// ocupadas por inimigos; aliados podem ser atravessados, mas não
+    /// dá para parar em cima deles. Não corta quina de obstáculo.
+    /// </summary>
+    public static Caminho? MenorCaminho(Mapa mapa, Pos origem, Pos destino,
+        ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas)
+    {
+        if (!mapa.Dentro(destino.X, destino.Y) || mapa.Bloqueado(destino.X, destino.Y)) return null;
+        if (bloqueiosInimigos.Contains(destino) || (ocupadas.Contains(destino) && destino != origem)) return null;
+        if (origem == destino) return new Caminho(new List<Pos> { origem }, 0);
+
+        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out var anterior);
+        // melhor paridade que chega no destino
+        (int x, int y, int p) melhor = (-1, -1, -1);
+        int melhorCusto = int.MaxValue;
+        for (int p = 0; p < 2; p++)
+            if (custos.TryGetValue((destino.X, destino.Y, p), out var c) && c < melhorCusto)
+            { melhorCusto = c; melhor = (destino.X, destino.Y, p); }
+        if (melhor.p < 0) return null;
+
+        var passos = new List<Pos>();
+        var atual = melhor;
+        while (true)
+        {
+            passos.Add(new Pos(atual.x, atual.y));
+            if (!anterior.TryGetValue(atual, out var ant)) break;
+            atual = ant;
+        }
+        passos.Reverse();
+        return new Caminho(passos, melhorCusto);
+    }
+
+    /// <summary>Custo mínimo para chegar em cada casa (para mostrar onde dá pra andar).</summary>
+    public static Dictionary<Pos, int> Alcancaveis(Mapa mapa, Pos origem, ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas, int custoMaximo)
+    {
+        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out _);
+        var r = new Dictionary<Pos, int>();
+        foreach (var ((x, y, _), c) in custos)
+        {
+            var pos = new Pos(x, y);
+            if (c > custoMaximo || (ocupadas.Contains(pos) && pos != origem)) continue;
+            if (!r.TryGetValue(pos, out var atual) || c < atual) r[pos] = c;
+        }
+        return r;
+    }
+
+    private static Dictionary<(int, int, int), int> CustosAPartirDe(Mapa mapa, Pos origem,
+        ISet<Pos> bloqueios, out Dictionary<(int x, int y, int p), (int x, int y, int p)> anterior)
+    {
+        var dist = new Dictionary<(int, int, int), int>();
+        anterior = new();
+        var fila = new PriorityQueue<(int x, int y, int p), int>();
+        dist[(origem.X, origem.Y, 0)] = 0;
+        fila.Enqueue((origem.X, origem.Y, 0), 0);
+
+        while (fila.TryDequeue(out var u, out var du))
+        {
+            if (dist[u] < du) continue;
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int nx = u.x + dx, ny = u.y + dy;
+                if (!mapa.Dentro(nx, ny) || mapa.Bloqueado(nx, ny)) continue;
+                if (bloqueios.Contains(new Pos(nx, ny))) continue;
+
+                bool diagonal = dx != 0 && dy != 0;
+                if (diagonal && (mapa.Bloqueado(u.x + dx, u.y) || mapa.Bloqueado(u.x, u.y + dy))) continue;
+
+                int passo = diagonal ? (u.p == 0 ? 1 : 2) : 1;
+                int np = diagonal ? 1 - u.p : u.p;
+                var v = (nx, ny, np);
+                int dv = du + passo;
+                if (!dist.TryGetValue(v, out var atual) || dv < atual)
+                {
+                    dist[v] = dv;
+                    anterior[v] = u;
+                    fila.Enqueue(v, dv);
+                }
+            }
+        }
+        return dist;
+    }
+
+    // ------------------- Linha de visão -------------------
+
+    /// <summary>Casas na reta entre a e b (Bresenham), incluindo as pontas.</summary>
+    public static List<Pos> Reta(Pos a, Pos b)
+    {
+        var r = new List<Pos>();
+        int x0 = a.X, y0 = a.Y, x1 = b.X, y1 = b.Y;
+        int dx = Math.Abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        int dy = -Math.Abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        int err = dx + dy;
+        while (true)
+        {
+            r.Add(new Pos(x0, y0));
+            if (x0 == x1 && y0 == y1) break;
+            int e2 = 2 * err;
+            if (e2 >= dy) { err += dy; x0 += sx; }
+            if (e2 <= dx) { err += dx; y0 += sy; }
+        }
+        return r;
+    }
+
+    /// <summary>Objetos altos no meio do caminho bloqueiam a visão (personagens, cercas e buracos não).</summary>
+    public static bool LinhaDeVisao(Mapa mapa, Pos a, Pos b)
+    {
+        var reta = Reta(a, b);
+        for (int i = 1; i < reta.Count - 1; i++)
+            if (mapa.BloqueiaVisao(reta[i].X, reta[i].Y)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Uma das 8 direções (reto ou diagonal) mais perto de onde o jogador mirou.
+    /// A linha nunca "entorta": sempre anda o mesmo passo.
+    /// </summary>
+    public static (int dx, int dy) Direcao8(Pos origem, Pos alvo)
+    {
+        double ang = Math.Atan2(alvo.Y - origem.Y, alvo.X - origem.X);
+        double passo = Math.Round(ang / (Math.PI / 4)) * (Math.PI / 4);
+        return ((int)Math.Round(Math.Cos(passo)), (int)Math.Round(Math.Sin(passo)));
+    }
+
+    // ------------------------ Áreas ------------------------
+
+    /// <summary>Casas atingidas por uma skill lançada de <paramref name="origem"/> mirando <paramref name="alvo"/>.</summary>
+    public static List<Pos> Area(Mapa mapa, Skill s, Pos origem, Pos alvo)
+    {
+        var r = new List<Pos>();
+        switch (s.Formato)
+        {
+            case FormatoArea.Alvo:
+                r.Add(alvo);
+                break;
+
+            case FormatoArea.Raio:
+                int raio = Math.Max(0, s.TamanhoArea);
+                for (int x = alvo.X - raio; x <= alvo.X + raio; x++)
+                for (int y = alvo.Y - raio; y <= alvo.Y + raio; y++)
+                {
+                    var c = new Pos(x, y);
+                    if (!mapa.Dentro(x, y) || mapa.Solido(x, y)) continue;
+                    if (Distancia(alvo, c) <= raio && LinhaDeVisao(mapa, alvo, c)) r.Add(c);
+                }
+                break;
+
+            case FormatoArea.Linha:
+            {
+                if (alvo == origem) break;
+                var (dx, dy) = Direcao8(origem, alvo);
+                int comprimento = Math.Max(1, s.Alcance);
+                for (int i = 1; ; i++)
+                {
+                    var c = new Pos(origem.X + dx * i, origem.Y + dy * i);
+                    if (!mapa.Dentro(c.X, c.Y) || mapa.Solido(c.X, c.Y)) break;
+                    if (Distancia(origem, c) > comprimento) break;
+                    // na diagonal, não passa espremida entre duas coisas sólidas
+                    if (dx != 0 && dy != 0 && mapa.Solido(c.X - dx, c.Y) && mapa.Solido(c.X, c.Y - dy)) break;
+                    r.Add(c);
+                    if (mapa.BloqueiaVisao(c.X, c.Y)) break; // arbusto: pega quem está nele e para
+                }
+                break;
+            }
+
+            case FormatoArea.Cone:
+            {
+                int dx = alvo.X - origem.X, dy = alvo.Y - origem.Y;
+                if (dx == 0 && dy == 0) break;
+                double angulo = Math.Atan2(dy, dx);
+                int tam = Math.Max(1, s.TamanhoArea);
+                for (int x = origem.X - tam; x <= origem.X + tam; x++)
+                for (int y = origem.Y - tam; y <= origem.Y + tam; y++)
+                {
+                    var c = new Pos(x, y);
+                    if (c == origem || !mapa.Dentro(x, y) || mapa.Solido(x, y)) continue;
+                    if (Distancia(origem, c) > tam) continue;
+                    double a = Math.Atan2(y - origem.Y, x - origem.X);
+                    double diff = Math.Abs(Math.IEEERemainder(a - angulo, 2 * Math.PI));
+                    if (diff <= Math.PI / 4 + 1e-9 && LinhaDeVisao(mapa, origem, c)) r.Add(c);
+                }
+                break;
+            }
+        }
+        return r;
+    }
+
+    /// <summary>A casa escolhida é um alvo válido para essa skill?</summary>
+    public static string? ValidarMira(Mapa mapa, Skill s, Pos origem, Pos alvo)
+    {
+        if (!mapa.Dentro(alvo.X, alvo.Y)) return "Fora do tabuleiro.";
+        if (s.Formato is FormatoArea.Linha or FormatoArea.Cone)
+            return origem == alvo ? "Escolha uma direção." : null;
+
+        int d = Distancia(origem, alvo);
+        if (d > s.Alcance) return $"Fora de alcance ({d}/{s.Alcance} casas).";
+        if (!LinhaDeVisao(mapa, origem, alvo)) return "Algo bloqueia a visão.";
+        return null;
+    }
+}

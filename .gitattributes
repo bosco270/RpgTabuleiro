@@ -1,0 +1,7 @@
+# Mantém LF no repositório (o Docker compila em Linux); o Git no Windows converte só na hora de mostrar.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.bat text eol=crlf

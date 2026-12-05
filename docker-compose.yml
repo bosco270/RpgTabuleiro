@@ -1,0 +1,11 @@
+services:
+  rpg-tabuleiro:
+    build: .
+    container_name: rpg-tabuleiro
+    ports:
+      - "8090:8080"        # abre em http://joaoserv:8090
+    environment:
+      - TZ=America/Sao_Paulo   # horários do log no fuso daqui
+    volumes:
+      - ./data:/data       # mesas (JSON), imagens e erros.log ficam aqui
+    restart: unless-stopped

@@ -1,0 +1,431 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chamar, lembrarMesa, lerIdentidade, salvarIdentidade } from "./api";
+import { useMesa } from "./estado";
+import type { EntradaLog, Personagem, Pos } from "./tipos";
+import { som, tocarAmbiente, tocarEntrada } from "./jogo/som";
+import { Jornada } from "./componentes/Jornada";
+import { JanelaFicha } from "./componentes/JanelaFicha";
+import { Diario, MesaInfo, Wiki } from "./componentes/Lateral";
+import { FaixaPedidos, JanelaRevelacao, Relogio } from "./componentes/Avisos";
+import { Inicio } from "./componentes/Inicio";
+import { Tabuleiro, type Modo } from "./componentes/Tabuleiro";
+import { Log } from "./componentes/Log";
+import { BarraAcoes } from "./componentes/BarraAcoes";
+import { Iniciativa } from "./componentes/Iniciativa";
+import { PainelMestre } from "./componentes/PainelMestre";
+import { Entrar } from "./componentes/Entrar";
+import { RolagemAnimada } from "./componentes/Dados";
+import { JanelaImagem } from "./componentes/JanelaImagem";
+import { AnuncioTurno } from "./componentes/AnuncioTurno";
+import { ResumoDoCombate } from "./componentes/ResumoCombate";
+import { promptBonequinho } from "./jogo/imagem";
+
+export default function App() {
+  const m = location.pathname.match(/^\/mesa\/([a-z0-9]+)/i);
+  if (!m) return <Inicio />;
+  return <MesaTela mesaId={m[1].toLowerCase()} />;
+}
+
+interface Aviso { id: number; texto: string; tipo: "erro" | "ok" }
+
+function MesaTela({ mesaId }: { mesaId: string }) {
+  // link do mestre: /mesa/abc#mestre=CODIGO → guarda e limpa da barra de endereço
+  useState(() => {
+    const h = location.hash.match(/mestre=([a-f0-9]+)/i);
+    if (h) {
+      salvarIdentidade(mesaId, { ...lerIdentidade(mesaId), mestre: h[1] });
+      history.replaceState(null, "", location.pathname);
+    }
+    return null;
+  });
+
+  const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, reentrar, pings, apontar } = useMesa(mesaId);
+  const [somLigado, setSomLigado] = useState(som.ligado);
+  const [volume, setVolume] = useState(som.volume);
+  const [cena, setCena] = useState<"tabuleiro" | "jornada">("tabuleiro");
+  const [abaLateral, setAbaLateral] = useState<"cronica" | "diario" | "wiki" | "mesa">("cronica");
+  const [mochilaDe, setMochilaDe] = useState<number | null>(null);
+  const [ajustes, setAjustes] = useState(false);
+  const [modo, setModo] = useState<Modo>({ tipo: "nada" });
+  const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
+  const [painelAberto, setPainelAberto] = useState(false);
+  const [janelaEntrar, setJanelaEntrar] = useState<boolean | null>(null);
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [imagemDe, setImagemDe] = useState<number | null>(null);
+  const [vista, setVista] = useState<"cima" | "inclinada">(() => (localStorage.getItem("rpg-tabuleiro:vista") === "inclinada" ? "inclinada" : "cima"));
+  const usarVista = (v: "cima" | "inclinada") => {
+    setVista(v);
+    try { localStorage.setItem("rpg-tabuleiro:vista", v); } catch { /* ignora */ }
+  };
+  const trocarVista = () => usarVista(vista === "cima" ? "inclinada" : "cima");
+  // Ctrl+Z: o mestre desfaz a última ação de combate
+  const podeDesfazer = papel === "mestre" && (mesa?.desfazer?.quantos ?? 0) > 0;
+  useEffect(() => {
+    if (!podeDesfazer) return;
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.target instanceof Element && e.target.closest("input, textarea, select"))) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); acao("POST", "/desfazer"); }
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  });
+  // V troca a vista em qualquer momento (fora de campos de texto)
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.target instanceof Element && e.target.closest("input, textarea, select")) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() === "v") setVista((v) => {
+        const nova = v === "cima" ? "inclinada" : "cima";
+        try { localStorage.setItem("rpg-tabuleiro:vista", nova); } catch { /* ignora */ }
+        return nova;
+      });
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
+  const [tema, setTema] = useState(document.documentElement.dataset.tema ?? "noite");
+  const trocarTema = () => {
+    const t = tema === "noite" ? "pergaminho" : "noite";
+    setTema(t);
+    document.documentElement.dataset.tema = t;
+    try { localStorage.setItem("rpg-tabuleiro:tema", t); } catch { /* ignora */ }
+  };
+  const [animar, setAnimar] = useState(() => localStorage.getItem("rpg-tabuleiro:animar") !== "nao");
+
+  const avisar = useCallback((texto: string, tipo: Aviso["tipo"] = "erro") => {
+    const id = Date.now() + Math.random();
+    setAvisos((a) => [...a.slice(-3), { id, texto, tipo }]);
+    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === "erro" ? 4500 : 2200);
+    if (tipo === "erro") som.erro();
+  }, []);
+
+  const acao = useCallback(async (metodo: string, caminho: string, corpo?: unknown, ok?: string) => {
+    try {
+      await chamar(mesaId, metodo, caminho, corpo);
+      if (ok) avisar(ok, "ok");
+      return true;
+    } catch (e) { avisar((e as Error).message); return false; }
+  }, [mesaId, avisar]);
+
+  useEffect(() => { if (mesa) lembrarMesa(mesa.id, mesa.nome, papel === "mestre"); }, [mesa?.id, mesa?.nome, papel]);
+  useEffect(() => { if (papel === "mestre") setPainelAberto(true); }, [papel]);
+  // todo mundo acompanha a cena que o mestre escolheu (dá para espiar a outra)
+  useEffect(() => { if (mesa?.cena) setCena(mesa.cena); }, [mesa?.cena]);
+  // som ambiente escolhido pelo mestre
+  useEffect(() => { tocarAmbiente(somLigado ? mesa?.ambiente ?? "" : ""); }, [mesa?.ambiente, somLigado]);
+  useEffect(() => () => tocarAmbiente(""), []);
+  // um "plim" quando alguém aponta no mapa
+  const qtdPings = useRef(0);
+  useEffect(() => { if (pings.length > qtdPings.current) som.ping(); qtdPings.current = pings.length; }, [pings.length]);
+
+  const atualId = mesa?.combate?.ativo ? mesa.combate.atualId : null;
+  const meus = useMemo(() => mesa?.personagens.filter((p) => papel === "mestre" || (jogadorId !== null && p.jogadorId === jogadorId)) ?? [], [mesa, papel, jogadorId]);
+  const controla = useCallback((p: Personagem) => papel === "mestre" || (jogadorId !== null && p.jogadorId === jogadorId), [papel, jogadorId]);
+
+  // quando muda o turno, a barra passa a mostrar quem está jogando
+  useEffect(() => { setModo({ tipo: "nada" }); setSelecionadoId(null); }, [atualId]);
+
+  // ---------------------------------------------------------------- sons
+  // Entradas sem dado tocam na hora; as que vêm depois de uma rolagem
+  // esperam os dados pararem (para o "morreu" não tocar antes do golpe).
+  const ultimoSom = useRef<number | null>(null);
+  const depoisDaRolagem = useRef(new Map<number, EntradaLog[]>());
+  const nomesMeus = useMemo(() => new Set(papel === "jogador" ? meus.map((p) => p.nome) : []), [meus, papel]);
+  const tocar = useCallback((e: EntradaLog) => tocarEntrada(e, !!e.autor && nomesMeus.has(e.autor)), [nomesMeus]);
+  const tocarEmFila = useCallback((lista: EntradaLog[], inicio = 0) => {
+    lista.forEach((e, i) => setTimeout(() => tocar(e), inicio + i * 260));
+  }, [tocar]);
+
+  useEffect(() => {
+    if (!mesa) return;
+    const log = mesa.log;
+    const ultimo = log.length ? log[log.length - 1].id : 0;
+    if (ultimoSom.current === null) { ultimoSom.current = ultimo; return; }
+    const novas = log.filter((e) => e.id > ultimoSom.current!);
+    ultimoSom.current = ultimo;
+    if (!novas.length) return;
+
+    if (!animar) {
+      // sem animação: chacoalha rapidinho e toca tudo em sequência
+      let t = 0;
+      for (const e of novas) {
+        if (e.rolagens.length) {
+          setTimeout(() => som.chacoalhar(0.25), t);
+          setTimeout(() => som.quicar(e.rolagens.reduce((s, r) => s + r.finais.length, 0)), t + 260);
+          t += 420;
+        }
+        setTimeout(() => tocar(e), t);
+        t += 260;
+      }
+      return;
+    }
+    const agora: EntradaLog[] = [];
+    let ancora: number | null = null;
+    for (const e of novas) {
+      if (e.rolagens.length) { ancora = e.id; depoisDaRolagem.current.set(e.id, []); }
+      else if (ancora !== null) depoisDaRolagem.current.get(ancora)!.push(e);
+      else agora.push(e);
+    }
+    tocarEmFila(agora);
+  }, [mesa?.log, animar, tocar, tocarEmFila]);
+
+  const aoAssentar = useCallback((e: EntradaLog) => {
+    tocar(e);
+    const depois = depoisDaRolagem.current.get(e.id) ?? [];
+    depoisDaRolagem.current.delete(e.id);
+    tocarEmFila(depois, 420);
+  }, [tocar, tocarEmFila]);
+
+  // os dados não animam se a pessoa desligou
+  useEffect(() => { if (!animar && novasRolagens.length) consumirRolagem(); }, [animar, novasRolagens.length, consumirRolagem]);
+
+  if (erro && !mesa) {
+    return <main className="inicio"><h1>Mesa não encontrada</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
+  }
+  if (!mesa) return <main className="carregando"><p>Abrindo a mesa…</p></main>;
+
+  const selecionado = mesa.personagens.find((p) => p.id === selecionadoId) ?? null;
+  const atual = mesa.personagens.find((p) => p.id === atualId) ?? null;
+  const ator = selecionado ?? atual ?? (papel === "jogador" ? meus[0] ?? null : null);
+  const podeAgir = !!ator && ator.id === atualId && controla(ator);
+  const ehMinhaVez = !!atual && controla(atual) && papel === "jogador";
+
+  const corAnel = (p: Personagem) =>
+    p.jogadorId ? mesa.jogadores.find((j) => j.id === p.jogadorId)?.cor ?? p.cor : p.cor;
+
+  const aoClicarCasa = async (pos: Pos, pers: Personagem | null) => {
+    switch (modo.tipo) {
+      case "posicionar":
+        if (await acao("POST", `/personagens/${modo.personagemId}/posicao`, pos)) setModo({ tipo: "nada" });
+        return;
+      case "mover":
+        if (!ator) return;
+        if (await acao("POST", "/combate/mover", { personagemId: ator.id, ...pos })) setModo({ tipo: "nada" });
+        return;
+      case "atacar":
+        if (!ator) return;
+        if (await acao("POST", "/combate/atacar", { personagemId: ator.id, ...pos })) setModo({ tipo: "nada" });
+        return;
+      case "skill":
+        if (!ator) return;
+        if (await acao("POST", "/combate/skill", { personagemId: ator.id, skillId: modo.skill.id, ...pos })) setModo({ tipo: "nada" });
+        return;
+      case "item":
+        if (!ator) return;
+        if (await acao("POST", "/usar-item", { personagemId: ator.id, itemId: modo.item.id, ...pos })) setModo({ tipo: "nada" });
+        return;
+      default:
+        if (pers) setSelecionadoId(pers.id === atualId ? null : pers.id);
+        else setSelecionadoId(null);
+    }
+  };
+
+  const aoPintar = async (casas: Pos[]) => {
+    if (modo.tipo === "nevoa") await acao("POST", "/mapa/revelar", { casas, revelar: modo.revelar });
+    else if (modo.tipo === "superficie") for (const c of casas) await acao("POST", "/mapa/superficie", { ...c, tipo: modo.superficie });
+    else if (modo.tipo === "objeto") {
+      // um clique só numa casa que já tem esse mesmo objeto: tira
+      const so = casas.length === 1 ? mesa.mapa.obstaculos.find((o) => o.x === casas[0].x && o.y === casas[0].y) : undefined;
+      await acao("POST", "/mapa/objetos", { casas, tipo: so && so.tipo === modo.objeto ? "" : modo.objeto });
+    }
+  };
+  const eu = mesa.jogadores.find((j) => j.id === jogadorId);
+  const meuNome = papel === "mestre" ? "Mestre" : eu?.nome ?? "Alguém";
+  const minhaCor = papel === "mestre" ? "#e9b949" : eu?.cor ?? "#ffffff";
+  const trocarCena = (c: "tabuleiro" | "jornada") => {
+    setCena(c);
+    if (papel === "mestre" && mesa.cena !== c) acao("PUT", "/cena", { cena: c });
+  };
+  const mochila = mochilaDe !== null ? mesa.personagens.find((p) => p.id === mochilaDe) : undefined;
+
+  const copiar = async (texto: string, msg: string) => {
+    try { await navigator.clipboard.writeText(texto); avisar(msg, "ok"); }
+    catch { prompt("Copie o link:", texto); }
+  };
+
+  const mostrarEntrar = janelaEntrar ?? papel === "visitante";
+  const rolagemAtual = animar ? novasRolagens[0] : undefined;
+
+  return (
+    <div className={`mesa ${painelAberto && papel === "mestre" ? "com-painel" : ""}`}>
+      <header className="topo">
+        <a href="/" className="topo-marca" title="Início">⬡</a>
+        <h1>{mesa.nome}</h1>
+        <span className={`papel papel-${papel}`}>{papel === "mestre" ? "Mestre" : papel === "jogador" ? mesa.jogadores.find((j) => j.id === jogadorId)?.nome : "Assistindo"}</span>
+        <span className={`conexao ${conectado ? "on" : "off"}`} title={conectado ? "Conectado em tempo real" : "Reconectando…"} />
+        {ehMinhaVez && <span className="sua-vez">Sua vez!</span>}
+        <div className="topo-botoes">
+          <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado")}>Copiar convite</button>
+          <button title="Convite com um texto para gerar o bonequinho numa IA de imagem"
+            onClick={() => copiar(
+              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${location.origin}/mesa/${mesa.id}\n\n` +
+              `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
+              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "🖼 Imagem".\n\n` +
+              promptBonequinho(), "Convite com prompt copiado")}>Convite + prompt</button>
+          {papel === "mestre" && (
+            <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
+              title="Para abrir como mestre em outro aparelho">Link do mestre</button>
+          )}
+          <span className="controle-som">
+            <button onClick={() => { const v = !somLigado; setSomLigado(v); som.configurar(v, volume); if (v) som.sinoSuaVez(); }}
+              aria-pressed={somLigado} title={somLigado ? "Desligar som" : "Ligar som"}>{somLigado ? "🔊" : "🔇"}</button>
+            {somLigado && <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Volume"
+              onChange={(e) => { const v = Number(e.target.value); setVolume(v); som.configurar(true, v); }}
+              onPointerUp={() => som.quicar(2)} />}
+          </span>
+          <span className="menu-ajustes">
+            <button onClick={() => setAjustes((v) => !v)} aria-expanded={ajustes}>⚙ Ajustes</button>
+            {ajustes && (
+              <div className="ajustes-lista" onMouseLeave={() => setAjustes(false)}>
+                <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
+                <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
+                <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
+              </div>
+            )}
+          </span>
+          <button onClick={() => setJanelaEntrar(true)}>{papel === "visitante" ? "Entrar na mesa" : papel === "mestre" ? "Meus dados" : "Meu lugar"}</button>
+          {papel === "mestre" && <button className={painelAberto ? "ligado" : ""} onClick={() => setPainelAberto((v) => !v)}>Mesa do mestre</button>}
+        </div>
+      </header>
+
+      {papel === "mestre" && (
+        <PainelMestre mesa={mesa} chamar={acao} modo={modo} setModo={setModo} aberto={painelAberto} aoFechar={() => setPainelAberto(false)}
+          abrirImagem={setImagemDe} abrirMochila={setMochilaDe} />
+      )}
+
+      <main className="palco">
+        <div className="palco-topo">
+          <nav className="cenas" role="tablist" aria-label="Cena">
+            <button role="tab" aria-selected={cena === "tabuleiro"} className={cena === "tabuleiro" ? "ativa" : ""} onClick={() => trocarCena("tabuleiro")}>⚔️ Tabuleiro</button>
+            <button role="tab" aria-selected={cena === "jornada"} className={cena === "jornada" ? "ativa" : ""} onClick={() => trocarCena("jornada")}>🗺️ Jornada</button>
+          </nav>
+          {cena === "tabuleiro" && <Iniciativa mesa={mesa} corAnel={corAnel} aoSelecionar={(p) => setSelecionadoId(p.id === atualId ? null : p.id)} />}
+          <Relogio mesa={mesa} />
+        </div>
+        <JanelaRevelacao mesa={mesa} papel={papel} chamar={acao} />
+        <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
+        {cena === "tabuleiro" ? (
+          <Tabuleiro vista={vista} mesa={mesa} modo={modo} ator={ator} selecionadoId={selecionadoId} corAnel={corAnel} aoClicarCasa={aoClicarCasa}
+            mestre={papel === "mestre"} pings={pings} aoPintar={aoPintar}
+            aoApontar={(c) => apontar("tabuleiro", c.x, c.y, meuNome, minhaCor)}
+            overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
+              aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
+        ) : (
+          <Jornada mesa={mesa} mestre={papel === "mestre"} chamar={acao} pings={pings}
+            aoApontar={(x, y) => apontar("jornada", x, y, meuNome, minhaCor)}
+            overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
+              aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
+        )}
+        {cena === "tabuleiro" && (
+          <button className={`troca-vista ${vista === "cima" ? "precisao" : ""}`} onClick={trocarVista}
+            title={vista === "cima" ? "Voltar para a vista normal (tecla V)" : "Ver de cima, casa por casa (tecla V)"}>
+            {vista === "cima" ? (
+              <svg viewBox="0 0 20 14" width="20" height="14" aria-hidden><rect x="3" y="1" width="14" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10 1v12M3 7h14" stroke="currentColor" strokeWidth="1" /></svg>
+            ) : (
+              <svg viewBox="0 0 20 14" width="20" height="14" aria-hidden><polygon points="10,1 19,7 10,13 1,7" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+            )}
+            <span>{vista === "cima" ? "Precisão" : "Normal"}</span>
+            <kbd>V</kbd>
+          </button>
+        )}
+        {cena === "tabuleiro" && papel === "mestre" && mesa.desfazer && mesa.desfazer.quantos > 0 && (
+          <button className="botao-desfazer" onClick={() => acao("POST", "/desfazer")}
+            title={`Desfazer: ${mesa.desfazer.ultima}\n(dá para voltar ${mesa.desfazer.quantos} ação${mesa.desfazer.quantos > 1 ? "ões" : ""})`}>
+            ↩️ Desfazer <span>{mesa.desfazer.ultima}</span> <kbd>Ctrl+Z</kbd>
+          </button>
+        )}
+        <ResumoDoCombate mesa={mesa} mestre={papel === "mestre"} chamar={acao} esperar={!!rolagemAtual} />
+        {cena === "tabuleiro" && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual} />}
+        {modo.tipo !== "nada" && (
+          <div className="modo-aviso">
+            {modo.tipo === "mover" && "Escolha para onde andar. Verde é de graça, amarelo gasta PA."}
+            {modo.tipo === "atacar" && "Escolha um inimigo ao alcance."}
+            {modo.tipo === "skill" && `${modo.skill.nome}: escolha ${modo.skill.formato === "Linha" || modo.skill.formato === "Cone" ? "a direção" : "o alvo"}.`}
+            {modo.tipo === "posicionar" && "Clique na casa onde o personagem deve ficar."}
+            {modo.tipo === "objeto" && (modo.objeto
+              ? `${mesa.efeitos.objetos[modo.objeto]?.emoji} Clique ou arraste para pôr ${mesa.efeitos.objetos[modo.objeto]?.nome.toLowerCase()}. Clique de novo para tirar.`
+              : "Arraste para apagar objetos.")}
+            {modo.tipo === "item" && `${modo.consumivel.nome}: escolha o alvo.`}
+            {modo.tipo === "nevoa" && (modo.revelar ? "Arraste para revelar casas." : "Arraste para esconder casas.")}
+            {modo.tipo === "superficie" && (modo.superficie ? `Arraste para pintar ${mesa.efeitos.superficies[modo.superficie]?.nome.toLowerCase()}.` : "Arraste para apagar superfícies.")}
+            <button onClick={() => setModo({ tipo: "nada" })}>Cancelar (Esc)</button>
+          </div>
+        )}
+      </main>
+
+      <aside className="lateral">
+        <nav className="abas-lateral" role="tablist" aria-label="Painel">
+          {([["cronica", "Crônica"], ["diario", "Diário"], ["wiki", "Wiki"], ["mesa", "Mesa"]] as const).map(([id, nome]) => (
+            <button key={id} role="tab" aria-selected={abaLateral === id} className={abaLateral === id ? "ativa" : ""} onClick={() => setAbaLateral(id)}>
+              {nome}{id === "mesa" && (mesa.votacao?.aberta || mesa.testes.length > 0) ? " •" : ""}
+            </button>
+          ))}
+        </nav>
+        {abaLateral === "cronica" && (
+          <Log mesa={mesa} entradas={mesa.log} papel={papel}
+            aoLimpar={papel === "mestre" ? () => {
+              if (confirm("Apagar a crônica para todo mundo? O que foi guardado no diário (📌) continua lá.")) acao("DELETE", "/log", undefined);
+            } : undefined}
+            aoFalar={async (t, o) => { await acao("POST", "/log/falar", { texto: t, ...o }); }}
+            aoNarrar={async (t) => { await acao("POST", "/log/narrar", { texto: t }); }}
+            aoRolar={async (expressao, motivo, secreto) => {
+              await acao("POST", "/rolar", { expressao, motivo, secreto, personagemId: ator && controla(ator) ? ator.id : null });
+            }}
+            aoDestacar={(id) => acao("POST", "/diario/destacar", { entradaId: id }, "Mandado para o diário")} />
+        )}
+        {abaLateral === "diario" && <Diario mesa={mesa} papel={papel} chamar={acao} />}
+        {abaLateral === "wiki" && <Wiki mesa={mesa} papel={papel} chamar={acao} />}
+        {abaLateral === "mesa" && <MesaInfo mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />}
+      </aside>
+
+      <BarraAcoes mesa={mesa} ator={ator} cor={ator ? corAnel(ator) : "#888"}
+        podeAgir={podeAgir} modo={modo} setModo={setModo}
+        aoFicha={ator && (controla(ator) || !ator.npc) ? () => setMochilaDe(ator.id) : undefined}
+        aoPassar={() => ator && acao("POST", "/combate/passar", { personagemId: ator.id })}
+        aoAlerta={() => ator && acao("POST", "/combate/alerta", { personagemId: ator.id })}
+        podePosicionar={!!ator && controla(ator) && !mesa.combate?.ativo}
+        aoPosicionar={() => ator && setModo(modo.tipo === "posicionar" ? { tipo: "nada" } : { tipo: "posicionar", personagemId: ator.id })} />
+
+      {mostrarEntrar && (
+        <Entrar mesa={mesa} papel={papel} jogadorId={jogadorId}
+          aoFechar={() => setJanelaEntrar(false)}
+          aoEntrar={async (nome, cor, skin) => {
+            try {
+              const r = await chamar<{ jogadorId: number; token: string }>(mesaId, "POST", "/entrar", { nome, cor, skin });
+              salvarIdentidade(mesaId, { ...lerIdentidade(mesaId), jogadorToken: r.token, jogadorId: r.jogadorId });
+              await atualizarIdentidade();
+              await reentrar();
+              setJanelaEntrar(true);
+            } catch (e) { avisar((e as Error).message); }
+          }}
+          aoAtualizar={async (d) => { await acao("PUT", "/eu", d, "Salvo"); }}
+          aoAssumir={async (pid) => { if (await acao("POST", `/personagens/${pid}/assumir`)) setJanelaEntrar(false); }}
+          aoSoltar={async (pid) => { await acao("POST", `/personagens/${pid}/soltar`); }} />
+      )}
+
+      {mochila && (
+        <JanelaFicha mesa={mesa} p={mochila} cor={corAnel(mochila)} mestre={papel === "mestre"} podeMexer={controla(mochila)}
+          emCombate={!!mesa.combate?.ativo && mesa.combate.ordem.includes(mochila.id)} chamar={acao}
+          aoImagem={controla(mochila) ? () => setImagemDe(mochila.id) : undefined}
+          aoUsar={(item, c) => { setSelecionadoId(mochila.id === atualId ? null : mochila.id); setModo({ tipo: "item", item, consumivel: c }); }}
+          aoFechar={() => setMochilaDe(null)} />
+      )}
+      {imagemDe !== null && mesa.personagens.some((p) => p.id === imagemDe) && (() => {
+        const p = mesa.personagens.find((x) => x.id === imagemDe)!;
+        return (
+          <JanelaImagem p={p} cor={corAnel(p)} aoFechar={() => setImagemDe(null)}
+            aoEnviar={async (blob) => {
+              const fd = new FormData();
+              fd.append("imagem", blob, "bonequinho.png");
+              return acao("POST", `/personagens/${p.id}/imagem`, fd, "Bonequinho trocado");
+            }}
+            aoRemover={() => acao("DELETE", `/personagens/${p.id}/imagem`, undefined, "Voltou ao bonequinho padrão")} />
+        );
+      })()}
+
+
+      <div className="avisos" aria-live="polite">
+        {avisos.map((a) => <div key={a.id} className={`aviso-toast ${a.tipo}`}>{a.texto}</div>)}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,390 @@
+import { useEffect, useRef, useState } from "react";
+import type { Atributo, Consumivel, Mesa } from "../tipos";
+import type { Modo } from "./Tabuleiro";
+import { chamar as chamarApi, lerIdentidade } from "../api";
+import { AMBIENTES } from "../jogo/som";
+import { resumoConsumivel } from "./JanelaMochila";
+import { Retrato } from "./Token";
+import { abrirResumo } from "./ResumoCombate";
+
+type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
+const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
+
+// ===================================================================== COMBATE
+
+export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const ativo = mesa.combate?.ativo;
+  const noTabuleiro = mesa.personagens.filter((p) => p.x !== null && p.vidaAtual > 0);
+  const herois = mesa.personagens.filter((p) => !p.npc);
+  const [atr, setAtr] = useState<Atributo>("Des");
+  const [dif, setDif] = useState(13);
+  const [motivo, setMotivo] = useState("");
+  const [quem, setQuem] = useState<number[]>([]);
+  const [condAlvo, setCondAlvo] = useState<number | "">("");
+  const [cond, setCond] = useState("envenenado");
+  const lutando = mesa.combate?.ativo ? mesa.combate.ordem.map((id) => mesa.personagens.find((p) => p.id === id)).filter(Boolean) : [];
+
+  return (
+    <div className="aba form">
+      {ativo ? (
+        <>
+          <p>Rodada {mesa.combate!.rodada}. Na vez de um NPC, você joga por ele pela barra de baixo.</p>
+          <button className="botao perigo" onClick={() => chamar("POST", "/combate/encerrar", undefined, "Combate encerrado")}>Encerrar combate</button>
+          <p className="sutil">Errou um clique? <strong>↩️ Desfazer</strong> (canto do tabuleiro ou Ctrl+Z) volta as últimas ações de combate.</p>
+        </>
+      ) : (
+        <>
+          <p>Entram no combate todos os personagens vivos que estão no tabuleiro ({noTabuleiro.length} agora). A iniciativa é rolada na hora.</p>
+          <button className="botao principal" disabled={noTabuleiro.length < 2} onClick={() => chamar("POST", "/combate/iniciar", undefined, "Combate iniciado")}>Iniciar combate</button>
+          <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
+          {mesa.resumo && <button className="botao" onClick={abrirResumo}>📊 Ver resumo do último combate</button>}
+          {(mesa.mapa.saques?.length ?? 0) > 0 && (
+            <button className="botao" onClick={() => confirm("Tirar do mapa todos os saquinhos que ninguém pegou?") && chamar("DELETE", "/mapa/saques", undefined, "Saques removidos")}>
+              💰 Recolher {mesa.mapa.saques!.length} saque{mesa.mapa.saques!.length > 1 ? "s" : ""} do chão
+            </button>
+          )}
+        </>
+      )}
+
+      <h3>Tempo de turno</h3>
+      <div className="linha">
+        <select value={mesa.tempoTurno} onChange={(e) => chamar("PUT", "/tempo-turno", { segundos: Number(e.target.value) })} aria-label="Tempo de turno">
+          <option value={0}>Sem limite</option>
+          {[30, 60, 90, 120, 180, 300].map((s) => <option key={s} value={s}>{s < 60 ? `${s} segundos` : `${s / 60} minuto${s > 60 ? "s" : ""}`}</option>)}
+        </select>
+        <span className="sutil">Quando acaba, a vez passa sozinha.</span>
+      </div>
+
+      <h3>Pedir teste de atributo</h3>
+      <p className="sutil">Rola 2d6 + atributo contra a dificuldade. Duplo 6 sempre passa, duplo 1 sempre falha.</p>
+      <div className="linha">
+        <label>Atributo
+          <select value={atr} onChange={(e) => setAtr(e.target.value as Atributo)}>{ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select>
+        </label>
+        <label>Dificuldade
+          <select value={dif} onChange={(e) => setDif(Number(e.target.value))}>
+            <option value={10}>10 · fácil</option><option value={13}>13 · média</option><option value={16}>16 · difícil</option><option value={19}>19 · heroica</option>
+          </select>
+        </label>
+      </div>
+      <label>Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Pular o abismo" maxLength={120} /></label>
+      <fieldset className="skills-check">
+        <legend>Quem rola <span className="sutil">(nenhum marcado = todos os heróis)</span></legend>
+        {herois.map((h) => (
+          <label key={h.id} className="check"><input type="checkbox" checked={quem.includes(h.id)}
+            onChange={(e) => setQuem(e.target.checked ? [...quem, h.id] : quem.filter((x) => x !== h.id))} />{h.nome}</label>
+        ))}
+      </fieldset>
+      <button className="botao principal" onClick={async () => {
+        if (await chamar("POST", "/testes", { atributo: atr, dificuldade: dif, motivo, personagemIds: quem }, "Teste pedido")) { setMotivo(""); setQuem([]); }
+      }}>Pedir teste</button>
+
+      {ativo && (
+        <>
+          <h3>Aplicar condição</h3>
+          <div className="linha">
+            <select value={condAlvo} onChange={(e) => setCondAlvo(e.target.value ? Number(e.target.value) : "")} aria-label="Em quem">
+              <option value="">Em quem…</option>
+              {lutando.map((p) => <option key={p!.id} value={p!.id}>{p!.nome}</option>)}
+            </select>
+            <select value={cond} onChange={(e) => setCond(e.target.value)} aria-label="Condição">
+              {Object.entries(mesa.efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
+              <option value="nenhuma">🌿 Tirar todas</option>
+            </select>
+            <button className="botao" disabled={condAlvo === ""} onClick={() => chamar("POST", `/personagens/${condAlvo}/condicao`, { tipo: cond })}>Aplicar</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ===================================================================== BESTIÁRIO E ENCONTROS
+
+export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const [qtd, setQtd] = useState<Record<number, number>>({});
+  const [nomeEncontro, setNomeEncontro] = useState("");
+  const modelos = mesa.modelos ?? [];
+  const encontros = mesa.encontros ?? [];
+  return (
+    <div className="aba form">
+      <h3>Bestiário</h3>
+      <p className="sutil">Salve um NPC como modelo (botão "Modelo" na aba Personagens) e invoque quantos quiser.</p>
+      {modelos.length === 0 && <p className="sutil">Nenhum modelo ainda.</p>}
+      <ul className="lista-itens">
+        {modelos.map((m) => (
+          <li key={m.id}>
+            <Retrato p={m} cor={m.cor} tamanho={30} sufixo="b" />
+            <div className="item-texto">
+              <strong>{m.nome}</strong>
+              <span className="sutil">nível {m.level} · {m.calc.vidaMax} HP · FOR {m.for} DES {m.des} CON {m.con} INT {m.int} · {m.calc.xpRecompensa} XP</span>
+            </div>
+            <div className="item-botoes">
+              <input type="number" min={1} max={12} value={qtd[m.id] ?? 1} onChange={(e) => setQtd({ ...qtd, [m.id]: Number(e.target.value) })} aria-label="Quantos" />
+              <button onClick={() => chamar("POST", `/modelos/${m.id}/invocar`, { quantidade: qtd[m.id] ?? 1 }, "Invocados")}>Invocar</button>
+              <button onClick={() => confirm(`Apagar o modelo ${m.nome}?`) && chamar("DELETE", `/modelos/${m.id}`)}>Apagar</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <h3>Encontros salvos</h3>
+      <p className="sutil">Guarda o mapa (tamanho, fundo, pedras, superfícies) e os inimigos que estão no tabuleiro agora. Carregar troca o mapa e os inimigos; os heróis ficam.</p>
+      <div className="linha">
+        <input value={nomeEncontro} onChange={(e) => setNomeEncontro(e.target.value)} placeholder="Emboscada na ponte" maxLength={60} aria-label="Nome do encontro" />
+        <button className="botao principal" onClick={async () => { if (await chamar("POST", "/encontros", { nome: nomeEncontro }, "Encontro salvo")) setNomeEncontro(""); }}>Salvar o atual</button>
+      </div>
+      <ul className="lista-itens">
+        {encontros.map((e) => (
+          <li key={e.id}>
+            <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{e.largura}×{e.altura} · {e.inimigos} inimigo{e.inimigos === 1 ? "" : "s"}</span></div>
+            <div className="item-botoes">
+              <button onClick={() => confirm(`Carregar "${e.nome}"? Os NPCs que estão no tabuleiro saem.`) && chamar("POST", `/encontros/${e.id}/carregar`, undefined, "Encontro carregado")}>Carregar</button>
+              <button onClick={() => confirm(`Apagar "${e.nome}"?`) && chamar("DELETE", `/encontros/${e.id}`)}>Apagar</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ===================================================================== CENA E MESA
+
+export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const [titulo, setTitulo] = useState("");
+  const [texto, setTexto] = useState("");
+  const [imagem, setImagem] = useState<string | null>(null);
+  const [para, setPara] = useState<number[]>([]);
+  const [enviando, setEnviando] = useState(false);
+  const [notas, setNotas] = useState(mesa.notasMestre ?? "");
+  const salvo = useRef(mesa.notasMestre ?? "");
+
+  // anotações salvam sozinhas um pouco depois de parar de digitar
+  useEffect(() => {
+    if (notas === salvo.current) return;
+    const t = setTimeout(() => { salvo.current = notas; chamar("PUT", "/notas", { valor: notas }); }, 900);
+    return () => clearTimeout(t);
+  }, [notas, chamar]);
+
+  const baixar = async (caminho: string, nome: string) => {
+    const id = lerIdentidade(mesa.id);
+    const r = await fetch(`/api/mesas/${mesa.id}${caminho}`, { headers: { "X-Mestre": id.mestre ?? "" } });
+    if (!r.ok) return alert("Não consegui exportar.");
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = nome; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="aba form">
+      <h3>Revelar para a mesa</h3>
+      <p className="sutil">Uma carta, o rosto de um NPC, um lugar... aparece em tela cheia.</p>
+      <label>Título<input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="A carta do barão" maxLength={80} /></label>
+      <label>Texto<textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} /></label>
+      <label className="upload">
+        {enviando ? "Enviando…" : imagem ? "Trocar imagem" : "Imagem (opcional)"}
+        <input type="file" accept="image/*" onChange={async (e) => {
+          const arq = e.target.files?.[0]; if (!arq) return;
+          setEnviando(true);
+          const fd = new FormData(); fd.append("imagem", arq);
+          try { setImagem((await chamarApi<{ url: string }>(mesa.id, "POST", "/upload", fd)).url); } catch { /* aviso já mostrado */ }
+          setEnviando(false);
+        }} />
+      </label>
+      {imagem && <img className="previa-img" src={imagem} alt="" />}
+      {mesa.jogadores.length > 0 && (
+        <fieldset className="skills-check">
+          <legend>Para quem <span className="sutil">(nenhum = todos)</span></legend>
+          {mesa.jogadores.map((j) => (
+            <label key={j.id} className="check"><input type="checkbox" checked={para.includes(j.id)}
+              onChange={(e) => setPara(e.target.checked ? [...para, j.id] : para.filter((x) => x !== j.id))} />{j.nome}</label>
+          ))}
+        </fieldset>
+      )}
+      <div className="linha">
+        <button className="botao principal" disabled={!titulo && !texto && !imagem} onClick={async () => {
+          if (await chamar("POST", "/revelar", { titulo, texto, imagem, para }, "Revelado")) { setTitulo(""); setTexto(""); setImagem(null); setPara([]); }
+        }}>Revelar</button>
+        {mesa.revelacao && <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar a atual</button>}
+      </div>
+
+      <h3>Som ambiente</h3>
+      <div className="ambientes">
+        {AMBIENTES.map(([id, nome]) => (
+          <button key={id} className={`botao ${mesa.ambiente === id ? "principal" : ""}`} onClick={() => chamar("PUT", "/ambiente", { valor: id })}>{nome}</button>
+        ))}
+      </div>
+      <p className="sutil">Toca para todos que estão com o som ligado.</p>
+
+      <h3>Minhas anotações</h3>
+      <textarea className="notas" rows={10} value={notas} onChange={(e) => setNotas(e.target.value)}
+        placeholder="Segredos, ganchos, o roteiro da sessão... Só você vê. Salva sozinho." />
+
+      <h3>Backup e biblioteca</h3>
+      <div className="linha">
+        <button className="botao" onClick={() => baixar("/exportar", `mesa-${mesa.nome}.json`)}>Baixar backup da mesa</button>
+        <button className="botao" onClick={() => baixar("/biblioteca", `biblioteca-${mesa.nome}.json`)}>Baixar biblioteca</button>
+      </div>
+      <label className="upload">
+        Importar biblioteca (skills, itens, consumíveis e monstros de outra mesa)
+        <input type="file" accept="application/json,.json" onChange={async (e) => {
+          const arq = e.target.files?.[0]; if (!arq) return;
+          try { await chamar("POST", "/biblioteca", JSON.parse(await arq.text()), "Biblioteca importada"); }
+          catch { alert("Esse arquivo não é uma biblioteca."); }
+          e.target.value = "";
+        }} />
+      </label>
+      <p className="sutil">O backup da mesa inteira se restaura na tela inicial, em "Restaurar backup".</p>
+    </div>
+  );
+}
+
+// ===================================================================== MAPA: clima, névoa e superfícies
+
+export function ExtrasMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; modo: Modo; setModo: (m: Modo) => void }) {
+  const climas: [string, string][] = [["", "Normal"], ["noite", "Noite"], ["crepusculo", "Entardecer"], ["chuva", "Chuva"], ["neblina", "Neblina"], ["neve", "Neve"]];
+  return (
+    <>
+      <h3>Clima</h3>
+      <div className="ambientes">
+        {climas.map(([id, nome]) => (
+          <button key={id} type="button" className={`botao ${mesa.mapa.clima === id ? "principal" : ""}`} onClick={() => chamar("PUT", "/mapa/clima", { clima: id })}>{nome}</button>
+        ))}
+      </div>
+
+      <h3>Névoa de guerra</h3>
+      <label className="check"><input type="checkbox" checked={mesa.mapa.nevoa} onChange={(e) => chamar("PUT", "/mapa/nevoa", { ativa: e.target.checked })} />
+        Esconder o que os heróis ainda não viram</label>
+      {mesa.mapa.nevoa && (
+        <>
+          <div className="linha">
+            <button type="button" className={`botao ${modo.tipo === "nevoa" && modo.revelar ? "principal" : ""}`}
+              onClick={() => setModo(modo.tipo === "nevoa" && modo.revelar ? { tipo: "nada" } : { tipo: "nevoa", revelar: true })}>Pincel: revelar</button>
+            <button type="button" className={`botao ${modo.tipo === "nevoa" && !modo.revelar ? "principal" : ""}`}
+              onClick={() => setModo(modo.tipo === "nevoa" && !modo.revelar ? { tipo: "nada" } : { tipo: "nevoa", revelar: false })}>Pincel: esconder</button>
+          </div>
+          <div className="linha">
+            <button type="button" className="botao" onClick={() => chamar("POST", "/mapa/revelar-tudo", { ativa: true })}>Revelar tudo</button>
+            <button type="button" className="botao" onClick={() => chamar("POST", "/mapa/revelar-tudo", { ativa: false })}>Esconder tudo</button>
+          </div>
+          <p className="sutil">Arraste no tabuleiro com o pincel. Você vê a névoa transparente; os jogadores, escura (e sem os NPCs que estão nela).</p>
+        </>
+      )}
+
+      <h3>Superfícies</h3>
+      <div className="ambientes">
+        {Object.entries(mesa.efeitos.superficies).map(([id, s]) => (
+          <button key={id} type="button" className={`botao ${modo.tipo === "superficie" && modo.superficie === id ? "principal" : ""}`}
+            onClick={() => setModo(modo.tipo === "superficie" && modo.superficie === id ? { tipo: "nada" } : { tipo: "superficie", superficie: id })}>{s.emoji} {s.nome}</button>
+        ))}
+        <button type="button" className={`botao ${modo.tipo === "superficie" && modo.superficie === "" ? "principal" : ""}`}
+          onClick={() => setModo(modo.tipo === "superficie" && modo.superficie === "" ? { tipo: "nada" } : { tipo: "superficie", superficie: "" })}>Borracha</button>
+      </div>
+      <button type="button" className="botao perigo" onClick={() => confirm("Limpar todas as superfícies?") && chamar("DELETE", "/mapa/superficies", undefined, "Superfícies limpas")}>Limpar superfícies</button>
+      <p className="sutil">Fogo queima, óleo e gelo deixam lento, veneno envenena. Fogo em óleo explode; gelo em água congela; raio em água atordoa.</p>
+    </>
+  );
+}
+
+// ===================================================================== CONSUMÍVEIS
+
+const novoConsumivel = (): Consumivel => ({
+  id: 0, nome: "", descricao: "", efeito: "Cura", quantidade: 2, faces: 4, alcance: 0, raio: 0, atributo: "For", valor: 2, duracao: 2,
+  condicao: "", superficie: "", custoPa: 2,
+});
+
+export function ListaConsumiveis({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const [editando, setEditando] = useState<Consumivel | null>(null);
+  if (editando) return <FormConsumivel mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
+  return (
+    <section>
+      <h3>Consumíveis <button className="link" onClick={() => setEditando(novoConsumivel())}>+ novo</button></h3>
+      <ul className="lista-itens">
+        {mesa.consumiveis.map((c) => (
+          <li key={c.id}>
+            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills)}</span></div>
+            <div className="item-botoes"><button onClick={() => setEditando(c)}>Editar</button></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial: Consumivel; chamar: Chamar; aoFechar: () => void }) {
+  const [c, setC] = useState(inicial);
+  const muda = <K extends keyof Consumivel>(k: K, v: Consumivel[K]) => setC((a) => ({ ...a, [k]: v }));
+  const novo = inicial.id === 0;
+  return (
+    <form className="aba form" onSubmit={async (e) => {
+      e.preventDefault();
+      const ok = novo ? await chamar("POST", "/consumiveis", c, "Criado") : await chamar("PUT", `/consumiveis/${c.id}`, c, "Salvo");
+      if (ok) aoFechar();
+    }}>
+      <h3>{novo ? "Novo consumível" : `Editar ${inicial.nome}`}</h3>
+      <label>Nome<input value={c.nome} onChange={(e) => muda("nome", e.target.value)} required maxLength={40} /></label>
+      <label>Descrição<textarea rows={2} value={c.descricao} onChange={(e) => muda("descricao", e.target.value)} maxLength={500} /></label>
+      <fieldset className="segmentos">
+        <legend>O que faz</legend>
+        {([["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Livro", "Livro de habilidade"]] as const).map(([id, nome]) => (
+          <button type="button" key={id} className={c.efeito === id ? "ativo" : ""} onClick={() => muda("efeito", id)}>{nome}</button>
+        ))}
+      </fieldset>
+      {c.efeito === "Livro" && (
+        <>
+          <label>Ensina a skill
+            <select value={c.skillId ?? ""} onChange={(e) => muda("skillId", e.target.value ? Number(e.target.value) : null)} required>
+              <option value="">Escolha…</option>
+              {mesa.skills.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+            </select>
+          </label>
+          <p className="sutil">O personagem lê fora do combate, aprende a skill e o livro some. Dá para pôr na mochila de um inimigo como saque.</p>
+        </>
+      )}
+      {c.efeito !== "Livro" && <>
+      <div className="linha">
+        {(c.efeito === "Cura" || c.efeito === "Dano") && (
+          <label>Dados
+            <span className="dados-escolha">
+              <input type="number" min={1} max={6} value={c.quantidade} onChange={(e) => muda("quantidade", Number(e.target.value))} aria-label="Quantidade" />
+              <span>d</span>
+              <select value={c.faces} onChange={(e) => muda("faces", Number(e.target.value))} aria-label="Faces">{[2, 3, 4, 6, 8, 10, 12].map((f) => <option key={f} value={f}>{f}</option>)}</select>
+            </span>
+          </label>
+        )}
+        {c.efeito === "Buff" && (
+          <>
+            <label>Atributo<select value={c.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>{ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select></label>
+            <label>Valor<input type="number" min={-4} max={4} value={c.valor} onChange={(e) => muda("valor", Number(e.target.value))} /></label>
+            <label>Turnos<input type="number" min={1} max={5} value={c.duracao} onChange={(e) => muda("duracao", Number(e.target.value))} /></label>
+          </>
+        )}
+        <label>Alcance (0 = em si)<input type="number" min={0} max={8} value={c.alcance} onChange={(e) => muda("alcance", Number(e.target.value))} /></label>
+        <label>Raio<input type="number" min={0} max={2} value={c.raio} onChange={(e) => muda("raio", Number(e.target.value))} /></label>
+        <label>PA<input type="number" min={1} max={6} value={c.custoPa} onChange={(e) => muda("custoPa", Number(e.target.value))} /></label>
+      </div>
+      <div className="linha">
+        <label>Condição
+          <select value={c.condicao} onChange={(e) => muda("condicao", e.target.value)}>
+            <option value="">Nenhuma</option>
+            {Object.entries(mesa.efeitos.condicoes).map(([id, x]) => <option key={id} value={id}>{x.emoji} {x.nome}</option>)}
+          </select>
+        </label>
+        <label>Deixa no chão
+          <select value={c.superficie} onChange={(e) => muda("superficie", e.target.value)}>
+            <option value="">Nada</option>
+            {Object.entries(mesa.efeitos.superficies).map(([id, x]) => <option key={id} value={id}>{x.emoji} {x.nome}</option>)}
+          </select>
+        </label>
+      </div>
+      </>}
+      <p className="previa">{resumoConsumivel(c, mesa.skills)}</p>
+      <div className="form-botoes">
+        <button className="botao principal">{novo ? "Criar" : "Salvar"}</button>
+        <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>
+        {!novo && <button type="button" className="botao perigo" onClick={async () => { if (confirm(`Apagar ${inicial.nome}? Some das mochilas também.`) && await chamar("DELETE", `/consumiveis/${inicial.id}`)) aoFechar(); }}>Apagar</button>}
+      </div>
+    </form>
+  );
+}
