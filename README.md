@@ -1,74 +1,144 @@
 # RPG Tabuleiro
 
-Combate de RPG por turnos num tabuleiro em grade, para jogar com os amigos no navegador.
-É o sucessor do **RpgCombatLog**: as mesmas ideias (atributos, PA, aparo, buffs, o log
-narrado), refeitas do zero com tabuleiro, alcance, áreas e tempo real.
+Mesa de RPG tática em grade para jogar com os amigos pelo navegador. O mestre monta o mundo e
+controla os inimigos; os jogadores entram por um link de convite e jogam ao mesmo tempo, com o
+combate por turnos num tabuleiro e uma crônica que narra cada golpe com os dados rolados.
+Inspirado no combate de *Divinity: Original Sin*.
 
 - O **mestre** cria a mesa, os personagens, os inimigos, os itens, as skills e o mapa, e joga pelos NPCs.
 - Cada **jogador** entra pelo link de convite, escolhe nome, cor e dados, e pega um personagem.
-- Tudo atualiza **na hora** para todo mundo (SignalR), sem apertar F5.
-- A **crônica** (o log) conta cada golpe com os dados, o piso, o aparo e o dano.
-- Os **dados rolam na tela** com os mesmos valores que o servidor tirou, cada um com a sua skin.
-- **Bonequinhos em miniatura**: o mesmo corpo para todo mundo, pintado com a cor do jogador;
-  cada classe muda só o equipamento (elmo e escudo, chapéu e cajado, capuz e arco...).
-- **Som** gerado na hora, sem arquivo de áudio: dados chacoalhando e quicando, corte, flecha,
-  fogo, gelo, cura, passos, aparo metálico, gongo de rodada, sino de "sua vez" e fanfarra.
-  O mestre escolhe o som de cada skill de dano. Liga, desliga e volume ficam no topo da tela.
+- Tudo atualiza **na hora** para todo mundo (SignalR), sem recarregar a página.
+- A **crônica** conta cada golpe com os dados, o piso, o aparo e o dano, e os **dados rolam na tela**
+  com os mesmos valores que o servidor tirou.
+- **Bonequinhos em miniatura** pintados com a cor de cada jogador (o equipamento muda com a classe),
+  ou uma **imagem própria**, que o navegador recorta e ajusta antes de enviar.
+- **Som** gerado na hora, sem arquivos de áudio.
+- Duas vistas: **Normal** (inclinada) e **Precisão** (de cima). Dois temas: **Noite** e **Pergaminho**.
 
-- **Vista inclinada (meio isométrica)** opcional: o botão "Vista" no topo alterna entre ver de cima
-  e ver inclinado, com os bonecos em pé e as pedras com volume.
-- **Bonequinho com imagem própria**: na ficha (botão "🖼 Imagem") o jogador envia uma imagem;
-  o navegador tira o fundo liso, recorta e encaixa no tamanho padrão antes de enviar.
-  O botão **Convite + prompt** copia o link da mesa junto com um texto pronto para gerar
-  o bonequinho no ChatGPT, Gemini etc. O jogador só troca a última linha pelo seu personagem.
+## O que tem
 
-### Ferramentas da mesa
+**Combate**
+- Movimento em grade com diagonal alternada, linha de visão e cenário (pedra, árvore, muro, barril,
+  cerca, arbusto, buraco, lago), cada um bloqueando passagem e/ou visão.
+- Ataques e skills em alvo único, explosão, linha reta e cone; cura, buffs, teleporte e invocação
+  de criaturas.
+- **Condições** (envenenado, queimando, atordoado, lento...) e **superfícies** no chão (fogo, óleo,
+  água, gelo, veneno) que reagem entre si: fogo no óleo explode, gelo na água congela.
+- **Alerta** (ataque de oportunidade), **saque** dos inimigos, **XP** e nível automáticos,
+  **resumo** no fim de cada combate e **desfazer** para o mestre.
 
-**História e imersão**
-- **Jornada** (aba ao lado do Tabuleiro): o mestre envia o mapa do mundo e arrasta a carroça, o grupo ou o navio;
-  todos veem ao vivo, com o rastro do caminho. Quando o mestre troca de cena, todo mundo acompanha.
-- **Crônica** com botão 🧹 para o mestre limpar (o que foi guardado com 📌 no diário fica).
-- **Diário**: uma página por sessão (ao começar uma sessão nova, as anteriores vão para o 📁 Arquivo), comentários dos jogadores e o botão 📌 em qualquer linha da crônica.
-- **Wiki**: pessoas, lugares, facções e itens do mundo, com segredos que só o mestre lê e verbetes escondidos até serem descobertos.
-- **Revelar**: carta, imagem ou bilhete em tela cheia para todos ou só para um jogador.
-- **Falar como NPC** e **sussurrar** (mestre ↔ jogador) direto na crônica.
-- **Som ambiente** (chuva, vento, fogueira, taverna, floresta, masmorra) e **clima** no tabuleiro (noite, entardecer, chuva, neblina, neve).
-- **Névoa de guerra**: o mestre revela o mapa com um pincel; NPCs escondidos na névoa nem chegam na tela dos jogadores.
+**Mesa**
+- **Ficha do personagem** com atributos, skills e mochila; **livros de habilidade** que ensinam skills.
+- **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar skills,
+  itens e monstros para outra mesa; **backup** da mesa inteira.
+- **Diário** de sessões com arquivo, **wiki** do mundo com segredos do mestre e **jornada**
+  (o grupo andando num mapa do mundo).
+- **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
+  rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
-**Tabuleiro**
-- **Trocar a vista** pelo botão no canto do tabuleiro ou pela tecla **V** (inclinada para jogar, de cima para precisão).
-- **Cenário**: pedra, árvore, muro, barril, cerca, arbusto, buraco e lago, pintados com o pincel do mestre (aba Mapa).
-- **Barra de vida** em cima de cada boneco e **aviso grande** no meio da tela quando o turno troca ("Sua vez!").
-
-**Regras**
-- **Teste de atributo** (2d6 + atributo contra a dificuldade) pedido pelo mestre, com botão para o jogador rolar.
-- **Rolagem secreta** do mestre (🔒).
-- **Mochila**: ouro, itens guardados, equipar, entregar para outro herói e **consumíveis** (poção, bomba, óleo, antídoto, elixir).
-- **Condições** (envenenado, queimando, sangrando, atordoado, lento, congelado, regenerando) e **superfícies** (fogo, óleo, água, gelo, veneno), que reagem entre si.
-- **Ficha do personagem** (botão 📜 Ficha ou tecla F): retrato, atributos com os pontos para distribuir, skills, efeitos, história e a mochila com o equipamento. Embaixo fica só nome, nível, vida e PA.
-- **Livros de habilidade**: consumível que ensina uma skill; o personagem estuda fora do combate e o livro some (até 9 skills).
-- **Invocação**: skill que chama criaturas do bestiário para lutar ao lado de quem chamou (o Kael de exemplo chama um lobo).
-- **Alerta**: com 1 PA sobrando, o personagem fica de guarda e ataca o primeiro inimigo que passar.
-- **Saque**: o que está na mochila do inimigo cai no chão quando ele cai; quem parar em cima pega.
-- **Resumo do combate**: quadro com dano, cura, abates, XP e o destaque da luta (dá para guardar no diário).
-- **Desfazer**: o mestre volta as últimas ações de combate (botão ↩️ ou Ctrl+Z).
-- **XP automático**: derrubar inimigos dá XP e o nível sobe sozinho.
-
-**Preparação e mesa**
-- **Bestiário**: salve um NPC como modelo e invoque vários de uma vez.
-- **Encontros salvos**: mapa + inimigos prontos para carregar com um clique.
-- **Anotações do mestre** (só ele vê), **backup** da mesa e **biblioteca** (levar skills, itens e monstros para outra mesa).
-- **Apontar no mapa**: botão direito (ou Alt + clique) faz um sinal piscando para todos.
-- **Votação**, **tempo de turno** e **agenda** da próxima sessão (aba Mesa, no painel da direita).
-
-Tem dois visuais: **Noite** (padrão, preto, com a crônica em estilo terminal) e
-**Pergaminho**. O botão "Tema" fica no topo.
-
-As regras e os limites estão explicados no [REGRAS.md](REGRAS.md).
+As regras e os limites estão no [REGRAS.md](REGRAS.md).
 
 ---
 
-## Como rodar no PC (para mexer no código)
+## Instalar num servidor Ubuntu (Docker)
+
+Testado com Ubuntu 22.04/24.04. Qualquer máquina com Docker serve; o projeto não precisa de banco
+de dados: as mesas são arquivos JSON numa pasta.
+
+### 1. Instalar o Docker
+
+Se o servidor ainda não tem Docker:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   # para usar docker sem sudo (saia e entre de novo na sessão)
+```
+
+Mais opções no [guia oficial](https://docs.docker.com/engine/install/ubuntu/).
+
+### 2. Baixar e subir
+
+```bash
+git clone https://github.com/bosco270/RpgTabuleiro.git
+cd RpgTabuleiro
+docker compose up -d --build
+```
+
+A primeira vez demora alguns minutos (compila a tela e o servidor dentro do Docker).
+Depois abra **http://IP-DO-SERVIDOR:8090** no navegador.
+
+Se o servidor usa o firewall `ufw`, libere a porta:
+
+```bash
+sudo ufw allow 8090/tcp
+```
+
+### 3. Começar a jogar
+
+1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem com
+   heróis, inimigos, itens e skills de exemplo.
+2. Guarde o **link do mestre** (botão "Link do mestre"). É ele que dá acesso de mestre.
+3. Mande para os jogadores o **convite** (botão "Copiar convite").
+
+### Dia a dia
+
+| Para…                         | Comando                                                  |
+|-------------------------------|----------------------------------------------------------|
+| Ver se está rodando           | `docker compose ps`                                      |
+| Ver o que o servidor escreve  | `docker compose logs -f`                                 |
+| Parar / ligar                 | `docker compose stop` / `docker compose start`           |
+| Atualizar para a versão nova  | `git pull && docker compose up -d --build`               |
+
+### Onde ficam os dados
+
+Tudo fica na pasta `data/`, ao lado do `docker-compose.yml`:
+
+```
+data/
+  mesas/       uma mesa por arquivo JSON
+  uploads/     mapas, imagens de fundo e bonequinhos enviados
+  erros.log    erros que aconteceram nas telas dos jogadores (para investigar bugs)
+```
+
+Para fazer **backup**, copie a pasta `data`. Para restaurar, ponha a pasta de volta e rode
+`docker compose up -d`. Atualizar o projeto não mexe nela.
+
+### Mudar a porta ou o fuso
+
+No `docker-compose.yml`, troque `"8090:8080"` por `"OUTRA-PORTA:8080"` e o `TZ` pelo seu fuso
+(lista em `timedatectl list-timezones`). Depois rode `docker compose up -d`.
+
+### Jogar com amigos de fora da sua rede
+
+O jogo não tem login (veja [Segurança](#segurança)), então o mais tranquilo é **não** abrir a porta
+direto para a internet. Duas opções:
+
+- **VPN entre amigos**, como [Tailscale](https://tailscale.com/) ou ZeroTier: todo mundo acessa o
+  servidor como se estivesse na mesma rede.
+- **Domínio com HTTPS** na frente do jogo, com um proxy reverso. Com o [Caddy](https://caddyserver.com/),
+  que já cuida do certificado:
+
+  ```
+  rpg.seudominio.com {
+      reverse_proxy localhost:8090
+  }
+  ```
+
+  Com o Nginx, lembre de repassar o WebSocket (o tempo real depende dele):
+
+  ```nginx
+  location / {
+      proxy_pass http://localhost:8090;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_set_header Host $host;
+  }
+  ```
+
+---
+
+## Rodar no PC (para mexer no código)
 
 Precisa do **.NET 8 SDK** e do **Node.js 20+**.
 
@@ -83,9 +153,10 @@ cd ../server
 dotnet run
 ```
 
-Abra **http://localhost:5080**.
+Abra **http://localhost:5080**. As mesas ficam em `server/data/`.
 
 ### Mexendo na tela com recarga automática
+
 Deixe o `dotnet run` rodando e, em outro terminal:
 
 ```bash
@@ -93,31 +164,17 @@ cd web
 npm run dev
 ```
 
-Abra **http://localhost:5173**. O Vite manda as chamadas para o servidor na 5080.
+Abra **http://localhost:5173**. O Vite repassa as chamadas para o servidor na porta 5080.
 
 ### Testes das regras
+
 ```bash
 cd tests
 dotnet run
 ```
-São 51 testes de distância, caminho, visão, áreas, piso do dado, custo de skill, limites e fluxo de turno.
-Eles não precisam de nenhum pacote extra.
 
----
-
-## Como rodar no joaoserv (Docker)
-
-Copie a pasta para o servidor e, dentro dela:
-
-```bash
-docker compose up -d --build
-```
-
-Fica em **http://joaoserv:8090**. As mesas são salvas como JSON em `./data/mesas`
-e as imagens de fundo em `./data/uploads`. Para backup, basta copiar a pasta `data`.
-
-Para os amigos entrarem de fora de casa, o jeito mais simples é o **Tailscale**
-(todo mundo na mesma rede privada) ou um **Cloudflare Tunnel** apontando para a porta 8090.
+São 66 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
+condições, superfícies, invocação, alerta, saque e resumo. Não precisam de pacote extra.
 
 ---
 
@@ -126,37 +183,26 @@ Para os amigos entrarem de fora de casa, o jeito mais simples é o **Tailscale**
 ```
 server/                     ASP.NET Core 8 (sem pacotes externos)
   Dominio/
-    Regras.cs               ← TODOS os números do jogo
-    Narrador.cs             ← O LOG. Só texto: mude frases, emojis e molduras à vontade
-    MotorCombate.cs         iniciativa, mover, atacar, skills, turnos, vitória
-    MotorCombate.Efeitos.cs condições, superfícies, XP, itens e tempo de turno
+    Regras.cs               todos os números do jogo (limites, custos, fórmulas)
+    Narrador.cs             o texto da crônica: só frases, sem regra nenhuma
+    MotorCombate.cs         iniciativa, mover, atacar, skills, alerta, turnos, vitória
+    MotorCombate.Efeitos.cs condições, superfícies, XP, itens e livros
+    MotorCombate.Resumo.cs  saque e resumo do fim do combate
     Grade.cs                distância, caminho, linha de visão, áreas
     Dados.cs                rolagem com piso
-    Exemplos.cs             heróis, goblins, itens e skills que vêm em toda mesa nova
+    Exemplos.cs             o que vem em toda mesa nova
     Modelos.cs              as classes (Mesa, Personagem, Skill...)
   Infra/
-    MesaStore.cs            guarda as mesas em JSON e avisa todo mundo a cada mudança
-    Visao.cs                o que a tela recebe (sem os códigos secretos)
-  Api/Endpoints.cs          as rotas /api/... do jogo
-  Api/EndpointsMesa.cs      as rotas das ferramentas (diário, wiki, mochila, bestiário...)
-tests/                      testes do motor (dotnet run)
+    MesaStore.cs            guarda as mesas em JSON, desfazer e tempo real
+    Visao.cs                o que cada um recebe (mestre, jogador, visitante)
+  Api/                      as rotas /api/...
+tests/                      testes do motor
 web/                        React + TypeScript + Vite
-  src/componentes/
-    Tabuleiro.tsx           a grade, as prévias de movimento/alcance/área
-    Log.tsx                 o pergaminho da crônica
-    Dados.tsx               skins e animação dos dados
-    BarraAcoes.tsx          ficha do personagem e botões de ação
-    PainelMestre.tsx        criar e editar tudo
-    Miniatura.tsx           os bonequinhos (SVG): corpo igual, equipamento por classe
-    Token.tsx               o bonequinho no tabuleiro
-  src/jogo/grade.ts         as mesmas contas do Grade.cs, para a prévia
-  src/jogo/som.ts           as "receitas" de cada som (osciladores + ruído)
-  src/jogo/imagem.ts        conversão da imagem do bonequinho e o prompt para a IA
+  src/componentes/          telas (tabuleiro, crônica, ficha, painel do mestre...)
+  src/jogo/                 contas da grade (iguais às do servidor), sons, imagens, animação
 ```
 
-### O log é seu
-O `Narrador.cs` não tem regra nenhuma: ele só recebe o que aconteceu e escreve o texto.
-Ficou no mesmo estilo do `GerarLogAtaque` antigo:
+### Exemplo da crônica
 
 ```
 ⚔️ Bram atacou Goblin Batedor com [Espada Longa]!
@@ -169,9 +215,25 @@ Ficou no mesmo estilo do `GerarLogAtaque` antigo:
 🛡️  Goblin Batedor: 18/28 HP
 ```
 
-## Atalhos durante o seu turno
-`M` mover · `A` atacar · `1`–`9` skills · `P` passar turno · `Esc` cancelar
+O `Narrador.cs` só recebe o que aconteceu e escreve o texto: dá para mudar frases, emojis e
+molduras sem mexer nas regras.
+
+## Atalhos
+
+| Tecla        | Faz                                   |
+|--------------|---------------------------------------|
+| `M`          | mover                                 |
+| `A`          | atacar                                |
+| `1`–`9`      | skills                                |
+| `L`          | alerta (ataque de oportunidade)       |
+| `I` / `F`    | ficha e mochila                       |
+| `P`          | passar o turno                        |
+| `V`          | trocar a vista (Normal / Precisão)    |
+| `Ctrl+Z`     | desfazer (mestre)                     |
+| `Esc`        | cancelar / fechar                     |
 
 ## Segurança
-Não tem login: quem tem o **link do mestre** é mestre. Não mande esse link para os
-jogadores; para eles, use o **convite**. É feito para jogar entre amigos, não para a internet aberta.
+
+Não tem login: quem tem o **link do mestre** é mestre, e quem tem o **convite** entra como jogador.
+Não mande o link do mestre para os jogadores. O projeto foi feito para jogar entre amigos; se for
+deixar acessível pela internet, use uma VPN ou um proxy com HTTPS (veja acima) e não divulgue os links.
