@@ -9,40 +9,69 @@ import { area, chave, distancia } from "../jogo/grade";
 import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
-import { AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis } from "./PainelMestreExtras";
+import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
-type Aba = "combate" | "personagens" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
+export type Aba = "combate" | "aovivo" | "personagens" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
+export type ModoMesa = "preparar" | "jogar";
+
+/** As seções de cada modo, na ordem do menu (ícone, nome, para que serve). */
+export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
+  preparar: [
+    ["personagens", "👥", "Personagens", "Heróis e NPCs da mesa"],
+    ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
+    ["skills", "✨", "Skills", "Magias, golpes e habilidades"],
+    ["itens", "🎒", "Itens", "Armas, armaduras, amuletos e consumíveis"],
+    ["mapa", "🗺️", "Mapa", "Tamanho, fundo, cenário, clima e névoa"],
+    ["mesa", "📒", "Mesa", "Anotações, backup e biblioteca"],
+  ],
+  jogar: [
+    ["combate", "⚔️", "Combate", "Iniciativa, tempo, testes e condições"],
+    ["aovivo", "🎭", "Ao vivo", "Revelar, som, clima, névoa e anotações"],
+    ["personagens", "👥", "Personagens", "Fichas, vida e posição"],
+  ],
+};
 
 const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
 const FACES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
-export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, abrirImagem, abrirMochila }: {
+/**
+ * O painel do mestre. Em "preparar" é a tela de montar a aventura (menu lateral + formulário);
+ * em "jogar" é uma gaveta só com o que se usa durante a sessão.
+ */
+export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, abrirImagem, abrirMochila, modoMesa, aba, setAba }: {
   mesa: Mesa; chamar: Chamar; modo: Modo; setModo: (m: Modo) => void; aberto: boolean; aoFechar: () => void;
   abrirImagem: (personagemId: number) => void;
   abrirMochila: (personagemId: number) => void;
+  modoMesa: ModoMesa;
+  aba: Aba;
+  setAba: (a: Aba) => void;
 }) {
-  const [aba, setAba] = useState<Aba>("combate");
-  if (!aberto) return null;
+  const secoes = SECOES[modoMesa];
+  const atual = secoes.find(([id]) => id === aba) ?? secoes[0];
+  if (!aberto && modoMesa === "jogar") return null;
   return (
-    <aside className="painel-mestre" aria-label="Painel do mestre">
-      <header>
-        <h2>Mesa do mestre</h2>
-        <button className="fechar" onClick={aoFechar} aria-label="Fechar painel">✕</button>
-      </header>
-      <nav className="abas" role="tablist">
-        {([["combate", "Combate"], ["personagens", "Personagens"], ["skills", "Skills"], ["itens", "Itens"], ["bestiario", "Bestiário"], ["mapa", "Mapa"], ["mesa", "Mesa"]] as [Aba, string][]).map(([id, nome]) => (
-          <button key={id} role="tab" aria-selected={aba === id} className={aba === id ? "ativa" : ""} onClick={() => setAba(id)}>{nome}</button>
+    <aside className={`painel-mestre painel-${modoMesa}`} aria-label={modoMesa === "preparar" ? "Preparar a aventura" : "Ferramentas do mestre"}>
+      <nav className="abas" role="tablist" aria-orientation={modoMesa === "preparar" ? "vertical" : "horizontal"}>
+        {secoes.map(([id, icone, nome, dica]) => (
+          <button key={id} role="tab" aria-selected={atual[0] === id} className={atual[0] === id ? "ativa" : ""} onClick={() => setAba(id)} title={dica}>
+            <span className="aba-icone" aria-hidden>{icone}</span><span className="aba-nome">{nome}</span>
+          </button>
         ))}
+        {modoMesa === "jogar" && <button className="fechar" onClick={aoFechar} aria-label="Fechar painel" title="Fechar">✕</button>}
       </nav>
       <div className="painel-corpo">
-        {aba === "combate" && <AbaCombate mesa={mesa} chamar={chamar} />}
-        {aba === "personagens" && <AbaPersonagens mesa={mesa} chamar={chamar} setModo={setModo} abrirImagem={abrirImagem} abrirMochila={abrirMochila} />}
-        {aba === "skills" && <AbaSkills mesa={mesa} chamar={chamar} />}
-        {aba === "itens" && <AbaItens mesa={mesa} chamar={chamar} />}
-        {aba === "mapa" && <AbaMapa mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
-        {aba === "bestiario" && <AbaBestiario mesa={mesa} chamar={chamar} />}
-        {aba === "mesa" && <AbaMesa mesa={mesa} chamar={chamar} />}
+        {modoMesa === "preparar" && (
+          <header className="painel-cabeca"><h2>{atual[2]}</h2><p className="sutil">{atual[3]}</p></header>
+        )}
+        {atual[0] === "combate" && <AbaCombate mesa={mesa} chamar={chamar} />}
+        {atual[0] === "aovivo" && <AbaAoVivo mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
+        {atual[0] === "personagens" && <AbaPersonagens mesa={mesa} chamar={chamar} setModo={setModo} abrirImagem={abrirImagem} abrirMochila={abrirMochila} />}
+        {atual[0] === "skills" && <AbaSkills mesa={mesa} chamar={chamar} />}
+        {atual[0] === "itens" && <AbaItens mesa={mesa} chamar={chamar} />}
+        {atual[0] === "mapa" && <AbaMapa mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
+        {atual[0] === "bestiario" && <AbaBestiario mesa={mesa} chamar={chamar} />}
+        {atual[0] === "mesa" && <AbaMesa mesa={mesa} chamar={chamar} />}
       </div>
     </aside>
   );

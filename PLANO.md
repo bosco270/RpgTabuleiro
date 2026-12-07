@@ -3,6 +3,19 @@
 Ideias combinadas para a próxima rodada de trabalho, com a proposta de como fazer cada uma.
 A ordem sugerida está no fim.
 
+## Feito
+
+- **Preparar × Jogar** (itens 1 e 2, primeira versão): seletor no topo para o mestre. Preparar tem menu
+  vertical (Personagens, Bestiário, Skills, Itens, Mapa, Mesa) e esconde crônica, barra de ações e
+  iniciativa; Jogar tem a gaveta "Ferramentas" só com Combate, Ao vivo e Personagens. Se o combate
+  começar durante o Preparar, a tela vai sozinha para Jogar.
+- **Paleta de comandos** (item 3): Ctrl+K ou `/`. Mostra o que cada um pode fazer (ações da vez, skills,
+  fichas, seções do mestre, iniciar/encerrar combate, desfazer, tela, som...).
+- **Hitbox desenhada** nas skills (item 6).
+
+**Ainda falta nos itens 1–3:** separar as listas do Preparar em mestre-detalhe (lista à esquerda,
+formulário à direita), padronizar os formulários e criar "Nova skill"/"Novo personagem" direto pela paleta.
+
 ## 1. Separar o modo Preparação do modo Jogo
 
 **Problema:** o mestre vê tudo ao mesmo tempo (criar skill, editar ficha, pincel de mapa, combate,
@@ -72,10 +85,33 @@ o desenho gira para o lado da mira). Ver REGRAS.md.
 - Casas com **efeitos diferentes** dentro da mesma hitbox (ex.: centro dá dano cheio, bordas metade).
 - Girar em **8 direções** (hoje são 4) para desenhos que fazem sentido na diagonal.
 
+## 7. Som novo, com arquivos gravados
+
+**Decisão:** trocar os sons sintetizados por **áudios gravados de licença livre (CC0)**.
+- Fontes boas: Kenney (packs "RPG Audio", "Impact Sounds", "Interface Sounds"), OpenGameArt (filtrar CC0),
+  Sonniss GDC Bundle (uso livre em jogos).
+- Pasta `web/public/sons/` com `.ogg` curtos (e `.mp3` de reserva), cada evento com 2–4 variações
+  sorteadas para não cansar (ex.: `corte-1.ogg`, `corte-2.ogg`).
+- Eventos: dados (chacoalhar e quicar), corte, impacto, flecha, magia por elemento (fogo, gelo, raio,
+  veneno, sombra, luz), cura, passos (por terreno: grama, pedra, água), aparo, morte, vitória, derrota,
+  sua vez, moeda, página, ambiente em loop (chuva, vento, fogueira, taverna, floresta, masmorra).
+- `som.ts` vira um tocador: carrega os arquivos sob demanda, varia um pouco o tom e o volume, e cai no
+  som sintetizado de hoje se um arquivo faltar.
+- Volume separado para efeitos e ambiente.
+
+## 8. Animações das skills (genéricas)
+
+- Um efeito por **elemento** (o mesmo campo "som" da skill): fogo, gelo, raio, veneno, sombra, luz/cura,
+  corte, impacto, flecha.
+- Três momentos: **conjurar** (brilho em quem usa), **viagem** (projétil do conjurador ao alvo, só para
+  alcance > 1) e **impacto** (nas casas atingidas, respeitando o formato: alvo, explosão, linha, cone, desenho).
+- Feito com partículas em CSS/SVG por cima do tabuleiro, sincronizado com a rolagem dos dados.
+- Respeitar "reduzir animações" do sistema.
+
 ## Ordem sugerida
 
-1. Crônica nova (item 4): muda a sensação do jogo inteiro e é isolada.
-2. Modo Preparar × Jogar + painéis (itens 1 e 2): a maior mudança de layout; fazer de uma vez.
-3. Paleta de comandos (item 3): fica mais fácil depois que os comandos estiverem organizados.
-4. Girar o mapa (item 5).
-5. Extras do construtor de skill (item 6).
+1. Som novo com arquivos gravados (item 7).
+2. Crônica nova (item 4).
+3. Animações das skills (item 8).
+4. Terminar o Preparar (mestre-detalhe, formulários padronizados).
+5. Girar o mapa (item 5) e extras do construtor de skill (item 6).

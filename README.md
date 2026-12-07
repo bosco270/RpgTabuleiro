@@ -28,6 +28,9 @@ Inspirado no combate de *Divinity: Original Sin*.
   **resumo** no fim de cada combate e **desfazer** para o mestre.
 
 **Mesa**
+- O mestre alterna entre **Preparar** (montar personagens, monstros, skills, itens e mapa) e **Jogar**
+  (conduzir a sessão, só com as ferramentas de jogo).
+- **Paleta de comandos** (`Ctrl+K` ou `/`): digite o que quer fazer, como "iniciar combate" ou "ficha lyra".
 - **Ficha do personagem** com atributos, skills e mochila; **livros de habilidade** que ensinam skills.
 - **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar skills,
   itens e monstros para outra mesa; **backup** da mesa inteira.
@@ -230,6 +233,7 @@ molduras sem mexer nas regras.
 | `P`          | passar o turno                        |
 | `V`          | trocar a vista (Normal / Precisão)    |
 | `Ctrl+Z`     | desfazer (mestre)                     |
+| `Ctrl+K`, `/`| paleta de comandos                    |
 | `Esc`        | cancelar / fechar                     |
 
 ## Segurança

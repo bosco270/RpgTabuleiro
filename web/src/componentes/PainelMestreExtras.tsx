@@ -151,33 +151,15 @@ export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
 
 // ===================================================================== CENA E MESA
 
-export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+/** Revelar uma carta, imagem ou bilhete em tela cheia. */
+export function SecaoRevelar({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
   const [imagem, setImagem] = useState<string | null>(null);
   const [para, setPara] = useState<number[]>([]);
   const [enviando, setEnviando] = useState(false);
-  const [notas, setNotas] = useState(mesa.notasMestre ?? "");
-  const salvo = useRef(mesa.notasMestre ?? "");
-
-  // anotações salvam sozinhas um pouco depois de parar de digitar
-  useEffect(() => {
-    if (notas === salvo.current) return;
-    const t = setTimeout(() => { salvo.current = notas; chamar("PUT", "/notas", { valor: notas }); }, 900);
-    return () => clearTimeout(t);
-  }, [notas, chamar]);
-
-  const baixar = async (caminho: string, nome: string) => {
-    const id = lerIdentidade(mesa.id);
-    const r = await fetch(`/api/mesas/${mesa.id}${caminho}`, { headers: { "X-Mestre": id.mestre ?? "" } });
-    if (!r.ok) return alert("Não consegui exportar.");
-    const url = URL.createObjectURL(await r.blob());
-    const a = document.createElement("a"); a.href = url; a.download = nome; a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
-    <div className="aba form">
+    <section className="secao">
       <h3>Revelar para a mesa</h3>
       <p className="sutil">Uma carta, o rosto de um NPC, um lugar... aparece em tela cheia.</p>
       <label>Título<input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="A carta do barão" maxLength={80} /></label>
@@ -208,7 +190,13 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         }}>Revelar</button>
         {mesa.revelacao && <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar a atual</button>}
       </div>
+    </section>
+  );
+}
 
+export function SecaoAmbiente({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  return (
+    <section className="secao">
       <h3>Som ambiente</h3>
       <div className="ambientes">
         {AMBIENTES.map(([id, nome]) => (
@@ -216,11 +204,39 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         ))}
       </div>
       <p className="sutil">Toca para todos que estão com o som ligado.</p>
+    </section>
+  );
+}
 
+/** Anotações do mestre: salvam sozinhas um pouco depois de parar de digitar. */
+export function SecaoNotas({ mesa, chamar, linhas = 10 }: { mesa: Mesa; chamar: Chamar; linhas?: number }) {
+  const [notas, setNotas] = useState(mesa.notasMestre ?? "");
+  const salvo = useRef(mesa.notasMestre ?? "");
+  useEffect(() => {
+    if (notas === salvo.current) return;
+    const t = setTimeout(() => { salvo.current = notas; chamar("PUT", "/notas", { valor: notas }); }, 900);
+    return () => clearTimeout(t);
+  }, [notas, chamar]);
+  return (
+    <section className="secao">
       <h3>Minhas anotações</h3>
-      <textarea className="notas" rows={10} value={notas} onChange={(e) => setNotas(e.target.value)}
+      <textarea className="notas" rows={linhas} value={notas} onChange={(e) => setNotas(e.target.value)}
         placeholder="Segredos, ganchos, o roteiro da sessão... Só você vê. Salva sozinho." />
+    </section>
+  );
+}
 
+export function SecaoBackup({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const baixar = async (caminho: string, nome: string) => {
+    const id = lerIdentidade(mesa.id);
+    const r = await fetch(`/api/mesas/${mesa.id}${caminho}`, { headers: { "X-Mestre": id.mestre ?? "" } });
+    if (!r.ok) return alert("Não consegui exportar.");
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = nome; a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section className="secao">
       <h3>Backup e biblioteca</h3>
       <div className="linha">
         <button className="botao" onClick={() => baixar("/exportar", `mesa-${mesa.nome}.json`)}>Baixar backup da mesa</button>
@@ -236,6 +252,28 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         }} />
       </label>
       <p className="sutil">O backup da mesa inteira se restaura na tela inicial, em "Restaurar backup".</p>
+    </section>
+  );
+}
+
+/** Jogar: o que o mestre mexe durante a sessão, fora do combate em si. */
+export function AbaAoVivo({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; modo: Modo; setModo: (m: Modo) => void }) {
+  return (
+    <div className="aba form">
+      <SecaoRevelar mesa={mesa} chamar={chamar} />
+      <SecaoAmbiente mesa={mesa} chamar={chamar} />
+      <ExtrasMapa mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />
+      <SecaoNotas mesa={mesa} chamar={chamar} linhas={6} />
+    </div>
+  );
+}
+
+/** Preparar: anotações, backup e biblioteca. */
+export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  return (
+    <div className="aba form">
+      <SecaoNotas mesa={mesa} chamar={chamar} linhas={14} />
+      <SecaoBackup mesa={mesa} chamar={chamar} />
     </div>
   );
 }

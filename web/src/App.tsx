@@ -17,7 +17,9 @@ import { Entrar } from "./componentes/Entrar";
 import { RolagemAnimada } from "./componentes/Dados";
 import { JanelaImagem } from "./componentes/JanelaImagem";
 import { AnuncioTurno } from "./componentes/AnuncioTurno";
-import { ResumoDoCombate } from "./componentes/ResumoCombate";
+import { ResumoDoCombate, abrirResumo } from "./componentes/ResumoCombate";
+import { PaletaComandos, type Comando } from "./componentes/PaletaComandos";
+import { SECOES, type Aba, type ModoMesa } from "./componentes/PainelMestre";
 import { promptBonequinho } from "./jogo/imagem";
 
 export default function App() {
@@ -49,6 +51,30 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [modo, setModo] = useState<Modo>({ tipo: "nada" });
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
+  // mestre: Preparar (montar a aventura) × Jogar (sessão). Cada aparelho lembra o seu.
+  const [modoMesa, setModoMesa] = useState<ModoMesa>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "preparar" : "jogar"));
+  const [abaMestre, setAbaMestre] = useState<Aba>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "personagens" : "combate"));
+  const [paleta, setPaleta] = useState(false);
+  // combate começou com o mestre preparando: vai para Jogar
+  const combateAtivo = !!mesa?.combate?.ativo;
+  const combateAntes = useRef(combateAtivo);
+  useEffect(() => {
+    if (combateAtivo && !combateAntes.current && modoMesa === "preparar") {
+      setModoMesa("jogar"); setAbaMestre("combate");
+      try { localStorage.setItem(`rpg-tabuleiro:${mesaId}:modo`, "jogar"); } catch { /* ignora */ }
+    }
+    combateAntes.current = combateAtivo;
+  }, [combateAtivo, modoMesa, mesaId]);
+  // Ctrl+K (ou /) abre a paleta de comandos em qualquer tela
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const emCampo = e.target instanceof Element && e.target.closest("input, textarea, select");
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaleta((v) => !v); }
+      else if (e.key === "/" && !emCampo) { e.preventDefault(); setPaleta(true); }
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
   const [janelaEntrar, setJanelaEntrar] = useState<boolean | null>(null);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [imagemDe, setImagemDe] = useState<number | null>(null);
@@ -242,18 +268,94 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     catch { prompt("Copie o link:", texto); }
   };
 
+  const preparando = papel === "mestre" && modoMesa === "preparar";
+  const usarModoMesa = (m: ModoMesa, aba?: Aba) => {
+    setModoMesa(m);
+    try { localStorage.setItem(`rpg-tabuleiro:${mesa.id}:modo`, m); } catch { /* ignora */ }
+    const destino = aba ?? (SECOES[m].some(([id]) => id === abaMestre) ? abaMestre : SECOES[m][0][0]);
+    setAbaMestre(destino);
+    setModo({ tipo: "nada" });
+    if (m === "jogar" && aba) setPainelAberto(true);
+  };
+
+  /** Tudo o que dá para fazer pela paleta (Ctrl+K), conforme quem está olhando. */
+  const montarComandos = (): Comando[] => {
+    const c: Comando[] = [];
+    const mestre = papel === "mestre";
+    const combate = mesa.combate?.ativo;
+    // sua vez
+    if (podeAgir && ator) {
+      const est = mesa.combate?.estados[String(ator.id)];
+      c.push({ id: "mover", grupo: `Vez de ${ator.nome}`, nome: "Mover", atalho: "M", rodar: () => setModo({ tipo: "mover" }) });
+      c.push({ id: "atacar", grupo: `Vez de ${ator.nome}`, nome: "Atacar", atalho: "A", rodar: () => setModo({ tipo: "atacar" }) });
+      ator.skillIds.map((id) => mesa.skills.find((s) => s.id === id)).forEach((s, i) => {
+        if (!s) return;
+        const rec = est?.recargas[String(s.id)];
+        c.push({ id: `skill-${s.id}`, grupo: `Vez de ${ator.nome}`, nome: `Usar ${s.nome}`, atalho: i < 9 ? String(i + 1) : undefined, busca: "skill magia",
+          indisponivel: rec ? `recarregando (${rec})` : ator.paAtual < s.custoPa ? "PA insuficiente" : undefined,
+          rodar: () => setModo({ tipo: "skill", skill: s }) });
+      });
+      c.push({ id: "alerta", grupo: `Vez de ${ator.nome}`, nome: "Ficar em alerta (1 PA)", atalho: "L", busca: "oportunidade guarda",
+        indisponivel: ator.paAtual < 1 ? "sem PA" : undefined, rodar: () => acao("POST", "/combate/alerta", { personagemId: ator.id }) });
+      c.push({ id: "passar", grupo: `Vez de ${ator.nome}`, nome: "Passar o turno", atalho: "P", busca: "encerrar fim", rodar: () => acao("POST", "/combate/passar", { personagemId: ator.id }) });
+    }
+    // mestre
+    if (mestre) {
+      c.push({ id: "modo-preparar", grupo: "Mestre", nome: "Ir para Preparar", busca: "montar criar editar", rodar: () => usarModoMesa("preparar") });
+      c.push({ id: "modo-jogar", grupo: "Mestre", nome: "Ir para Jogar", busca: "sessao", rodar: () => usarModoMesa("jogar") });
+      if (!combate) c.push({ id: "iniciar", grupo: "Mestre", nome: "Iniciar combate", busca: "luta iniciativa", rodar: () => { usarModoMesa("jogar"); acao("POST", "/combate/iniciar"); } });
+      else c.push({ id: "encerrar", grupo: "Mestre", nome: "Encerrar combate", busca: "fim luta", rodar: () => acao("POST", "/combate/encerrar", undefined, "Combate encerrado") });
+      if (mesa.desfazer?.quantos) c.push({ id: "desfazer", grupo: "Mestre", nome: `Desfazer: ${mesa.desfazer.ultima}`, atalho: "Ctrl+Z", rodar: () => acao("POST", "/desfazer") });
+      if (!combate) c.push({ id: "descansar", grupo: "Mestre", nome: "Descansar o grupo (vida e PA cheios)", busca: "curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Grupo descansado") });
+      if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
+      c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
+      for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
+        for (const [id, icone, nome, dica] of SECOES[m])
+          c.push({ id: `sec-${m}-${id}`, grupo: rotulo, nome: `${icone} ${nome}`, busca: `${dica} novo nova criar editar`, rodar: () => usarModoMesa(m, id) });
+    }
+    // personagens
+    for (const p of mesa.personagens) {
+      if (!mestre && p.npc) continue;
+      if (controla(p) || !p.npc)
+        c.push({ id: `ficha-${p.id}`, grupo: "Personagens", nome: `Ficha de ${p.nome}`, busca: "mochila atributos inventario", rodar: () => setMochilaDe(p.id) });
+      if (p.x !== null && (mestre || controla(p)))
+        c.push({ id: `sel-${p.id}`, grupo: "Personagens", nome: `Selecionar ${p.nome}`, busca: "achar mostrar", rodar: () => { setCena("tabuleiro"); setSelecionadoId(p.id); } });
+    }
+    // mesa e tela
+    c.push({ id: "convite", grupo: "Mesa", nome: "Copiar convite", busca: "link chamar amigos", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado") });
+    c.push({ id: "cena-tab", grupo: "Mesa", nome: "Ver o tabuleiro", rodar: () => trocarCena("tabuleiro") });
+    c.push({ id: "cena-jor", grupo: "Mesa", nome: "Ver a jornada", busca: "mapa mundo carroca", rodar: () => trocarCena("jornada") });
+    for (const [id, nome] of [["cronica", "Crônica"], ["diario", "Diário"], ["wiki", "Wiki"], ["mesa", "Mesa (votação, agenda)"]] as const)
+      c.push({ id: `lat-${id}`, grupo: "Mesa", nome: `Abrir ${nome}`, busca: "log", rodar: () => { if (preparando) usarModoMesa("jogar"); setAbaLateral(id); } });
+    c.push({ id: "eu", grupo: "Mesa", nome: papel === "visitante" ? "Entrar na mesa" : "Meus dados (nome, cor, dados)", rodar: () => setJanelaEntrar(true) });
+    c.push({ id: "vista", grupo: "Tela", nome: vista === "cima" ? "Vista normal (inclinada)" : "Vista precisão (de cima)", atalho: "V", rodar: trocarVista });
+    c.push({ id: "tema", grupo: "Tela", nome: tema === "noite" ? "Tema Pergaminho" : "Tema Noite", busca: "cor escuro claro", rodar: trocarTema });
+    c.push({ id: "som", grupo: "Tela", nome: somLigado ? "Desligar o som" : "Ligar o som", busca: "audio volume mudo", rodar: () => { const v = !somLigado; setSomLigado(v); som.configurar(v, volume); } });
+    c.push({ id: "dados", grupo: "Tela", nome: animar ? "Dados sem animação" : "Dados animados", rodar: () => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); } });
+    return c;
+  };
+
   const mostrarEntrar = janelaEntrar ?? papel === "visitante";
   const rolagemAtual = animar ? novasRolagens[0] : undefined;
 
   return (
-    <div className={`mesa ${painelAberto && papel === "mestre" ? "com-painel" : ""}`}>
+    <div className={`mesa ${preparando ? "modo-preparar com-painel" : painelAberto && papel === "mestre" ? "com-painel" : ""}`}>
       <header className="topo">
         <a href="/" className="topo-marca" title="Início">⬡</a>
         <h1>{mesa.nome}</h1>
         <span className={`papel papel-${papel}`}>{papel === "mestre" ? "Mestre" : papel === "jogador" ? mesa.jogadores.find((j) => j.id === jogadorId)?.nome : "Assistindo"}</span>
         <span className={`conexao ${conectado ? "on" : "off"}`} title={conectado ? "Conectado em tempo real" : "Reconectando…"} />
         {ehMinhaVez && <span className="sua-vez">Sua vez!</span>}
+        {papel === "mestre" && (
+          <div className="modo-mesa" role="radiogroup" aria-label="Modo do mestre">
+            <button role="radio" aria-checked={modoMesa === "preparar"} className={modoMesa === "preparar" ? "ativo" : ""} onClick={() => usarModoMesa("preparar")}
+              title="Montar a aventura: personagens, monstros, skills, itens e mapa">🛠 Preparar</button>
+            <button role="radio" aria-checked={modoMesa === "jogar"} className={modoMesa === "jogar" ? "ativo" : ""} onClick={() => usarModoMesa("jogar")}
+              title="Conduzir a sessão">⚔️ Jogar{mesa.combate?.ativo && modoMesa === "preparar" ? " •" : ""}</button>
+          </div>
+        )}
         <div className="topo-botoes">
+          <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
           <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado")}>Copiar convite</button>
           <button title="Convite com um texto para gerar o bonequinho numa IA de imagem"
             onClick={() => copiar(
@@ -283,13 +385,13 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             )}
           </span>
           <button onClick={() => setJanelaEntrar(true)}>{papel === "visitante" ? "Entrar na mesa" : papel === "mestre" ? "Meus dados" : "Meu lugar"}</button>
-          {papel === "mestre" && <button className={painelAberto ? "ligado" : ""} onClick={() => setPainelAberto((v) => !v)}>Mesa do mestre</button>}
+          {papel === "mestre" && !preparando && <button className={painelAberto ? "ligado" : ""} onClick={() => setPainelAberto((v) => !v)}>🧰 Ferramentas</button>}
         </div>
       </header>
 
       {papel === "mestre" && (
         <PainelMestre mesa={mesa} chamar={acao} modo={modo} setModo={setModo} aberto={painelAberto} aoFechar={() => setPainelAberto(false)}
-          abrirImagem={setImagemDe} abrirMochila={setMochilaDe} />
+          abrirImagem={setImagemDe} abrirMochila={setMochilaDe} modoMesa={modoMesa} aba={abaMestre} setAba={setAbaMestre} />
       )}
 
       <main className="palco">
@@ -298,7 +400,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             <button role="tab" aria-selected={cena === "tabuleiro"} className={cena === "tabuleiro" ? "ativa" : ""} onClick={() => trocarCena("tabuleiro")}>⚔️ Tabuleiro</button>
             <button role="tab" aria-selected={cena === "jornada"} className={cena === "jornada" ? "ativa" : ""} onClick={() => trocarCena("jornada")}>🗺️ Jornada</button>
           </nav>
-          {cena === "tabuleiro" && <Iniciativa mesa={mesa} corAnel={corAnel} aoSelecionar={(p) => setSelecionadoId(p.id === atualId ? null : p.id)} />}
+          {cena === "tabuleiro" && !preparando && <Iniciativa mesa={mesa} corAnel={corAnel} aoSelecionar={(p) => setSelecionadoId(p.id === atualId ? null : p.id)} />}
           <Relogio mesa={mesa} />
         </div>
         <JanelaRevelacao mesa={mesa} papel={papel} chamar={acao} />
@@ -327,14 +429,14 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             <kbd>V</kbd>
           </button>
         )}
-        {cena === "tabuleiro" && papel === "mestre" && mesa.desfazer && mesa.desfazer.quantos > 0 && (
+        {cena === "tabuleiro" && papel === "mestre" && !preparando && mesa.desfazer && mesa.desfazer.quantos > 0 && (
           <button className="botao-desfazer" onClick={() => acao("POST", "/desfazer")}
             title={`Desfazer: ${mesa.desfazer.ultima}\n(dá para voltar ${mesa.desfazer.quantos} ação${mesa.desfazer.quantos > 1 ? "ões" : ""})`}>
             ↩️ Desfazer <span>{mesa.desfazer.ultima}</span> <kbd>Ctrl+Z</kbd>
           </button>
         )}
         <ResumoDoCombate mesa={mesa} mestre={papel === "mestre"} chamar={acao} esperar={!!rolagemAtual} />
-        {cena === "tabuleiro" && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual} />}
+        {cena === "tabuleiro" && !preparando && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual} />}
         {modo.tipo !== "nada" && (
           <div className="modo-aviso">
             {modo.tipo === "mover" && "Escolha para onde andar. Verde é de graça, amarelo gasta PA."}
@@ -352,7 +454,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         )}
       </main>
 
-      <aside className="lateral">
+      {!preparando && <aside className="lateral">
         <nav className="abas-lateral" role="tablist" aria-label="Painel">
           {([["cronica", "Crônica"], ["diario", "Diário"], ["wiki", "Wiki"], ["mesa", "Mesa"]] as const).map(([id, nome]) => (
             <button key={id} role="tab" aria-selected={abaLateral === id} className={abaLateral === id ? "ativa" : ""} onClick={() => setAbaLateral(id)}>
@@ -375,15 +477,17 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {abaLateral === "diario" && <Diario mesa={mesa} papel={papel} chamar={acao} />}
         {abaLateral === "wiki" && <Wiki mesa={mesa} papel={papel} chamar={acao} />}
         {abaLateral === "mesa" && <MesaInfo mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />}
-      </aside>
+      </aside>}
 
-      <BarraAcoes mesa={mesa} ator={ator} cor={ator ? corAnel(ator) : "#888"}
+      {!preparando && <BarraAcoes mesa={mesa} ator={ator} cor={ator ? corAnel(ator) : "#888"}
         podeAgir={podeAgir} modo={modo} setModo={setModo}
         aoFicha={ator && (controla(ator) || !ator.npc) ? () => setMochilaDe(ator.id) : undefined}
         aoPassar={() => ator && acao("POST", "/combate/passar", { personagemId: ator.id })}
         aoAlerta={() => ator && acao("POST", "/combate/alerta", { personagemId: ator.id })}
         podePosicionar={!!ator && controla(ator) && !mesa.combate?.ativo}
-        aoPosicionar={() => ator && setModo(modo.tipo === "posicionar" ? { tipo: "nada" } : { tipo: "posicionar", personagemId: ator.id })} />
+        aoPosicionar={() => ator && setModo(modo.tipo === "posicionar" ? { tipo: "nada" } : { tipo: "posicionar", personagemId: ator.id })} />}
+
+      {paleta && <PaletaComandos comandos={montarComandos()} aoFechar={() => setPaleta(false)} />}
 
       {mostrarEntrar && (
         <Entrar mesa={mesa} papel={papel} jogadorId={jogadorId}

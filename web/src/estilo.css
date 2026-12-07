@@ -1173,3 +1173,71 @@ button.troca-vista span { flex: 1; text-align: left; font-weight: 600; }
 .editor-hitbox-grade button.marcada.cat-Buff { background: rgba(110,160,230,.7); border-color: rgba(170,200,250,.9); }
 .editor-hitbox-lado { flex: 1; min-width: 160px; }
 .editor-hitbox-lado p { margin: 0 0 8px; }
+
+/* =============================================================== PREPARAR × JOGAR */
+.modo-mesa { display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--latao-escuro); }
+.modo-mesa button { border: 0; background: none; color: var(--texto-claro-suave); padding: 5px 12px; border-radius: 6px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.modo-mesa button:hover { color: var(--pergaminho); }
+.modo-mesa button.ativo { background: var(--latao); color: #1c140c; }
+.modo-mesa button:focus-visible { outline: 2px solid var(--latao-claro); outline-offset: 1px; }
+
+/* no Preparar a tela é só: menu + formulário (largo) + tabuleiro para ver/pintar o mapa */
+.mesa.modo-preparar {
+  grid-template-columns: min(620px, 48vw) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "topo topo" "painel palco";
+}
+.painel-mestre.painel-preparar { display: grid; grid-template-columns: 148px minmax(0, 1fr); background: linear-gradient(180deg, #23180f, #1b120b); }
+.painel-preparar .abas {
+  flex-direction: column; gap: 2px; padding: 12px 8px; border-bottom: 0; border-right: 1px solid var(--latao-escuro);
+  overflow-y: auto; background: rgba(0,0,0,.18);
+}
+.painel-preparar .abas button {
+  display: flex; align-items: center; gap: 9px; text-align: left; padding: 9px 10px; border: 0; border-radius: 6px; font-size: .95rem;
+}
+.painel-preparar .abas button:hover { background: rgba(255,255,255,.04); color: var(--pergaminho); }
+.painel-preparar .abas button.ativa { background: rgba(201,162,74,.16); color: var(--pergaminho); box-shadow: inset 3px 0 0 var(--latao); }
+.painel-preparar .aba-icone { font-size: 1.1rem; width: 1.4em; text-align: center; }
+.painel-preparar .painel-corpo { padding: 18px 22px 40px; }
+.painel-cabeca { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(201,162,74,.2); }
+.painel-cabeca h2 { margin: 0; font-size: 1.5rem; color: var(--latao-claro); }
+.painel-cabeca p { margin: 2px 0 0; }
+.painel-preparar .aba { max-width: 720px; }
+/* no Jogar a gaveta tem abas no alto e o botão de fechar no fim delas */
+.painel-jogar .abas { align-items: center; padding-top: 8px; }
+.painel-jogar .abas .aba-icone { margin-right: 5px; }
+.painel-jogar .abas .fechar { margin-left: auto; }
+.secao { display: flex; flex-direction: column; gap: 10px; }
+.secao + .secao { padding-top: 6px; border-top: 1px solid rgba(201,162,74,.14); }
+@media (max-width: 900px) {
+  .mesa.modo-preparar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "topo" "painel" "palco"; height: auto; }
+  .painel-mestre.painel-preparar { position: static; width: auto; grid-template-columns: minmax(0, 1fr); }
+  .painel-preparar .abas { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--latao-escuro); }
+}
+
+/* =============================================================== PALETA DE COMANDOS */
+.botao-paleta { display: inline-flex; align-items: center; gap: 8px; }
+.botao-paleta kbd, .paleta kbd {
+  font-family: inherit; font-size: .72rem; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: var(--texto-claro-suave);
+}
+.paleta-fundo { position: fixed; inset: 0; z-index: 1200; background: rgba(5,3,2,.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.paleta {
+  width: min(640px, 94vw); max-height: 68vh; display: flex; flex-direction: column; overflow: hidden;
+  background: #1d150e; color: var(--pergaminho); border: 1px solid var(--latao-escuro); border-radius: 12px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+}
+.paleta-busca { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid rgba(201,162,74,.25); }
+.paleta-busca > span { color: var(--latao); font-size: 1.1rem; }
+.paleta-busca input { flex: 1; background: none; border: 0; outline: 0; color: inherit; font: inherit; font-size: 1.05rem; padding: 4px 0; }
+.paleta-lista { list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; }
+.paleta-lista ul { list-style: none; margin: 0; padding: 0; }
+.paleta-grupo { padding: 8px 16px 4px; font-size: .75rem; font-weight: 700; color: var(--latao); letter-spacing: .02em; }
+.paleta-item { display: flex; align-items: center; gap: 10px; padding: 7px 16px; cursor: pointer; }
+.paleta-item.sel { background: rgba(201,162,74,.16); box-shadow: inset 3px 0 0 var(--latao); }
+.paleta-item.off { opacity: .45; cursor: not-allowed; }
+.paleta-nome { flex: 1; }
+.paleta-motivo { font-size: .8rem; color: var(--texto-claro-suave); }
+.paleta-vazio { padding: 18px 16px; color: var(--texto-claro-suave); }
+.paleta-rodape { display: flex; gap: 16px; padding: 8px 16px; border-top: 1px solid rgba(201,162,74,.18); font-size: .78rem; color: var(--texto-claro-suave); flex-wrap: wrap; }
+@media (max-width: 700px) { .botao-paleta kbd { display: none; } .paleta-fundo { padding-top: 4vh; } }
