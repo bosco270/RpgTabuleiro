@@ -50,7 +50,7 @@ diário...). O jogador também recebe informação demais na tela.
 - Comandos que precisam de um alvo pedem o alvo na própria paleta (lista filtrável).
 - Os atalhos atuais (M, A, 1–9, L, F, P, V, Ctrl+Z) aparecem nela, para serem descobertos.
 
-## 4. Crônica de combate nova
+## 4. Crônica de combate nova (mais limpa e mais inteligente)
 
 **Problema:** cada ação gera um bloco grande com molduras, linhas de dados e estado; a leitura cansa.
 
@@ -65,6 +65,11 @@ diário...). O jogador também recebe informação demais na tela.
 - Filtros rápidos: Tudo · Combate · Falas · Só os meus.
 - Narração do mestre e falas de NPC com visual próprio (balão), separadas do combate.
 - O `Narrador.cs` passa a gerar dois textos por entrada: o resumo (uma linha) e o detalhe.
+- **Informação inteligente, não informação a mais:** destacar só o que muda o jogo: crítico, aparo perfeito,
+  alguém caiu, alguém ficou com pouca vida, explosão de superfície, saque. Skills em área viram uma linha só
+  ("3 alvos · 24 de dano"); movimentos seguidos do mesmo personagem se juntam; fim de turno some quando não
+  aconteceu nada.
+- Números em destaque e com cor (dano, cura); nomes com a cor do jogador.
 
 ## 5. Girar o mapa
 
@@ -99,8 +104,23 @@ o desenho gira para o lado da mira). Ver REGRAS.md.
   som sintetizado de hoje se um arquivo faltar.
 - Volume separado para efeitos e ambiente.
 
-## 8. Animações das skills (genéricas)
+## 8. Poses e movimentos do boneco (no lugar de quadros de animação)
 
+**Decisão:** nada de várias imagens por animação. O boneco ganha **movimentos simples** e, se o jogador quiser,
+**3 poses** geradas pela IA.
+- **Para todos, sem imagem extra:** bote na direção do alvo no ataque, brilho ao conjurar, tremor e número de dano
+  em quem apanha, faísca no aparo, pulinho na esquiva/fuga, tombo ao cair.
+- **Poses opcionais:** o prompt do boneco pede **numa imagem só** o mesmo personagem em 3 poses lado a lado
+  (parado, golpe, conjurando), 256×320 cada (768×320 no total), fundo #00FF00, mesmo enquadramento.
+  Numa geração só a IA mantém melhor o rosto, a roupa e as cores.
+- O navegador separa as poses pelos espaços verdes, tira o fundo, alinha pelos pés e mostra a prévia
+  (dá para trocar a ordem ou apagar uma pose errada).
+- No jogo: ataque e skill física mostram a pose de golpe durante o bote; magia, cura e buff mostram a pose de
+  conjurar com o brilho do elemento. Sem poses, fica só o movimento.
+
+## 9. Efeitos das skills (genéricos)
+
+- Feitos em CSS/SVG por cima do tabuleiro, sem engine.
 - Um efeito por **elemento** (o mesmo campo "som" da skill): fogo, gelo, raio, veneno, sombra, luz/cura,
   corte, impacto, flecha.
 - Três momentos: **conjurar** (brilho em quem usa), **viagem** (projétil do conjurador ao alvo, só para
@@ -108,10 +128,23 @@ o desenho gira para o lado da mira). Ver REGRAS.md.
 - Feito com partículas em CSS/SVG por cima do tabuleiro, sincronizado com a rolagem dos dados.
 - Respeitar "reduzir animações" do sistema.
 
+## 10. Sistema de regras inspirado em D&D (futuro)
+
+Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação, inspirado em Divinity) ou **D&D**.
+- Base: o SRD do D&D 5e, publicado em licença Creative Commons (CC-BY 4.0), que exige dar o crédito.
+- Versão "leve" primeiro: d20 + modificador contra a Classe de Armadura, dano da arma + modificador,
+  turno com movimento + ação + ação bônus + reação (o alerta vira a reação de ataque de oportunidade),
+  salvaguardas contra áreas (metade do dano se passar), vantagem e desvantagem.
+- O que já existe continua valendo nos dois: tabuleiro, linha de visão, cenário, condições, superfícies,
+  saque, crônica, ficha.
+- Técnica: as regras já estão concentradas em `Regras.cs` e no motor; a ideia é separar em
+  "regras do sistema" (uma classe por sistema) sem mexer no resto.
+
 ## Ordem sugerida
 
-1. Som novo com arquivos gravados (item 7).
-2. Crônica nova (item 4).
-3. Animações das skills (item 8).
+1. Poses e movimentos do boneco (item 8) e efeitos das skills (item 9).
+2. Crônica nova, limpa (item 4).
+3. Som novo com arquivos gravados (item 7).
 4. Terminar o Preparar (mestre-detalhe, formulários padronizados).
 5. Girar o mapa (item 5) e extras do construtor de skill (item 6).
+6. Sistema D&D (item 10).
