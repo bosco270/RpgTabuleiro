@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Atributo, Equipamento, Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { CLASSES, Retrato } from "./Token";
 import { MiniaturaSvg } from "./Miniatura";
 import { FUNDOS, fundoCss } from "../jogo/fundos";
 import { custoSkill, limitesFicha, nivelEquivalente, previaPersonagem } from "../jogo/regras";
-import { area, chave } from "../jogo/grade";
+import { area, chave, distancia } from "../jogo/grade";
 import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
@@ -262,9 +262,11 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
 function PreviaForma({ s }: { s: Skill }) {
   const tam = 9;
   const mapa = { largura: tam, altura: tam, imagemFundo: null, obstaculos: [], clima: "", nevoa: false, reveladas: [], superficies: [] };
-  const origem = { x: 1, y: 4 };
   const forma = s.categoria === "Teleporte" || s.categoria === "Invocacao" ? { ...s, formato: "Alvo" as const } : s;
-  const alvo = forma.formato === "Linha" || forma.formato === "Cone" ? { x: 2, y: 4 }
+  // a hitbox é desenhada olhando para cima, com quem usa no meio
+  const origem = forma.formato === "Livre" ? { x: 4, y: 4 } : { x: 1, y: 4 };
+  const alvo = forma.formato === "Livre" ? { x: 4, y: 0 }
+    : forma.formato === "Linha" || forma.formato === "Cone" ? { x: 2, y: 4 }
     : { x: Math.min(tam - 2, origem.x + Math.max(0, Math.min(s.alcance, 5))), y: 4 };
   const atingidas = new Set(area(mapa, forma, origem, alvo).map((c) => chave(c.x, c.y)));
   return (
@@ -275,6 +277,67 @@ function PreviaForma({ s }: { s: Skill }) {
         return <span key={i} className={cls} />;
       })}
     </div>
+  );
+}
+
+/**
+ * Hitbox desenhada: quem usa fica no meio, olhando para cima. Clique ou arraste para pintar as
+ * casas que a skill atinge. Na hora de usar, o desenho gira para o lado em que o jogador mirar.
+ */
+function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
+  casas: { x: number; y: number }[]; raio: number; max: number; categoria: string; aoMudar: (c: { x: number; y: number }[]) => void;
+}) {
+  const lado = raio * 2 + 1;
+  const tem = (x: number, y: number) => casas.some((c) => c.x === x && c.y === y);
+  const pintando = useRef<null | boolean>(null); // true pinta, false apaga, enquanto o botão está apertado
+  const aplicar = (x: number, y: number, pintar: boolean) => {
+    if (x === 0 && y === 0) return;
+    const ja = tem(x, y);
+    if (pintar && !ja && casas.length < max) aoMudar([...casas, { x, y }]);
+    if (!pintar && ja) aoMudar(casas.filter((c) => !(c.x === x && c.y === y)));
+  };
+  useEffect(() => {
+    const solta = () => { pintando.current = null; };
+    window.addEventListener("pointerup", solta);
+    return () => window.removeEventListener("pointerup", solta);
+  }, []);
+  const espelhar = () => {
+    const todas = [...casas];
+    for (const c of casas) if (!todas.some((q) => q.x === -c.x && q.y === c.y)) todas.push({ x: -c.x, y: c.y });
+    aoMudar(todas.slice(0, max));
+  };
+  return (
+    <fieldset className="editor-hitbox">
+      <legend>Hitbox: pinte as casas que a skill acerta</legend>
+      <div className="editor-hitbox-corpo">
+        <div className="editor-hitbox-grade" style={{ gridTemplateColumns: `repeat(${lado}, 1fr)` }}
+          role="grid" aria-label={`Hitbox com ${casas.length} casas`} onPointerLeave={() => { /* continua pintando ao voltar */ }}>
+          {Array.from({ length: lado * lado }, (_, i) => {
+            const x = (i % lado) - raio, y = Math.floor(i / lado) - raio;
+            const centro = x === 0 && y === 0;
+            const marcada = tem(x, y);
+            return (
+              <button type="button" key={i} role="gridcell" aria-pressed={marcada}
+                aria-label={centro ? "Quem usa a skill" : `${x === 0 ? "" : x > 0 ? `${x} à direita` : `${-x} à esquerda`} ${y === 0 ? "" : y < 0 ? `${-y} à frente` : `${y} atrás`}`}
+                className={centro ? "centro" : marcada ? `marcada cat-${categoria}` : ""}
+                onPointerDown={(e) => { e.preventDefault(); if (centro) return; pintando.current = !marcada; aplicar(x, y, !marcada); }}
+                onPointerEnter={() => { if (pintando.current !== null) aplicar(x, y, pintando.current); }}
+                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); aplicar(x, y, !marcada); } }}>
+                {centro ? "▲" : ""}
+              </button>
+            );
+          })}
+        </div>
+        <div className="editor-hitbox-lado">
+          <p><strong>{casas.length}</strong>/{max} casas</p>
+          <p className="sutil">O ▲ é quem usa, olhando para a frente. Na hora de usar, o desenho gira para o lado da mira (frente, direita, trás ou esquerda). Pedras e muros bloqueiam as casas atrás deles.</p>
+          <div className="linha">
+            <button type="button" className="botao" onClick={espelhar} title="Copia o lado esquerdo para o direito e vice-versa">Espelhar</button>
+            <button type="button" className="botao" onClick={() => aoMudar([])}>Limpar</button>
+          </div>
+        </div>
+      </div>
+    </fieldset>
   );
 }
 
@@ -320,14 +383,19 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
       {!ehTele && (
         <fieldset className="segmentos">
           <legend>Formato</legend>
-          {([["Alvo", "Um alvo"], ["Raio", "Explosão"], ["Linha", "Linha"], ["Cone", "Cone"]] as const).map(([f, nome]) => (
+          {([["Alvo", "Um alvo"], ["Raio", "Explosão"], ["Linha", "Linha"], ["Cone", "Cone"], ["Livre", "Desenhar"]] as const).map(([f, nome]) => (
             <button type="button" key={f} className={s.formato === f ? "ativo" : ""} onClick={() => setS((a) => ({
               ...a, formato: f,
               tamanhoArea: f === "Cone" ? Math.min(lim.skillConeMax, Math.max(3, a.tamanhoArea)) : f === "Raio" ? Math.max(1, Math.min(a.tamanhoArea, 2)) : a.tamanhoArea,
               alcance: f === "Linha" || f === "Raio" ? Math.max(4, a.alcance) : a.alcance,
+              hitbox: f === "Livre" && !(a.hitbox?.length) ? [{ x: 0, y: -1 }, { x: -1, y: -1 }, { x: 1, y: -1 }] : a.hitbox,
             }))}>{nome}</button>
           ))}
         </fieldset>
+      )}
+      {!ehTele && s.formato === "Livre" && (
+        <EditorHitbox casas={s.hitbox ?? []} raio={5} max={25} categoria={s.categoria}
+          aoMudar={(h) => setS((a) => ({ ...a, hitbox: h, alcance: h.reduce((m, o) => Math.max(m, distancia({ x: 0, y: 0 }, o)), 0) }))} />
       )}
 
       <div className="skill-desenho">
@@ -336,8 +404,10 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
       </div>
 
       <div className="linha">
-        <label>{s.formato === "Linha" && !ehTele ? "Comprimento" : "Alcance"}
+{!(s.formato === "Livre" && !ehTele) && (
+                <label>{s.formato === "Linha" && !ehTele ? "Comprimento" : "Alcance"}
           <input type="number" min={0} max={lim.skillAlcanceMax} value={s.alcance} onChange={(e) => muda("alcance", Math.min(lim.skillAlcanceMax, Number(e.target.value)))} /></label>
+        )}
         {!ehTele && (s.formato === "Raio" || s.formato === "Cone") && (
           <label>{s.formato === "Raio" ? "Raio" : "Tamanho do cone"}
             <input type="number" min={s.formato === "Cone" ? 1 : 0} max={s.formato === "Cone" ? lim.skillConeMax : lim.skillRaioMax} value={s.tamanhoArea}

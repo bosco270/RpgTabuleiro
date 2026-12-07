@@ -18,7 +18,8 @@ export function descreverSkill(s: Skill, modelos?: Personagem[] | null) {
   const forma = s.categoria === "Teleporte" ? `até ${s.alcance} casas`
     : s.formato === "Alvo" ? (s.alcance === 0 ? "em si" : `alvo a ${s.alcance}`)
     : s.formato === "Raio" ? `raio ${s.tamanhoArea}, a ${s.alcance}`
-    : s.formato === "Linha" ? `linha de ${s.alcance}` : `cone de ${s.tamanhoArea}`;
+    : s.formato === "Linha" ? `linha de ${s.alcance}`
+    : s.formato === "Livre" ? `desenho de ${s.hitbox?.length ?? 0} casas` : `cone de ${s.tamanhoArea}`;
   const efeito = s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${s.atributo.toUpperCase()} por ${s.duracaoBuff}t`
     : s.categoria === "Teleporte" ? "teleporte" : `${s.quantidade}d${s.faces} + ${s.atributo.toUpperCase()}`;
   const extra = [s.condicao && `causa ${s.condicao}`, s.superficie && `deixa ${s.superficie} no chão${s.duracaoSuperficie ? ` por ${s.duracaoSuperficie}r` : ""}`].filter(Boolean).join(" · ");

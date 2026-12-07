@@ -132,6 +132,14 @@ A linha sempre vai reta: para frente, para o lado ou na diagonal. Se o jogador m
 ela segue a direção mais próxima dessas 8 — nunca faz curva. Para na primeira coisa sólida
 (e no primeiro arbusto, acertando quem está nele). Bola de fogo, cone e alvo único não mudam.
 
+## Skill com formato desenhado (hitbox)
+
+No formulário da skill, o formato **Desenhar** abre uma grade com quem usa no meio, olhando para a frente (▲).
+O mestre pinta as casas que a skill acerta (até 25, até 5 casas de distância). Na hora de usar, o jogador
+mira para um lado e o desenho gira para lá: frente, direita, trás ou esquerda.
+Pedras, árvores e muros bloqueiam as casas atrás deles. O alcance é calculado pela casa mais distante
+e o custo sobe com o número de casas (até 1 casa: +0 · até 5: +1 · até 12: +2 · mais: +3).
+
 ## Alerta (ataque de oportunidade)
 
 No fim do turno, quem ainda tem **1 PA** pode ficar **em alerta** (botão 🛡️ ou tecla L). Isso gasta o PA e encerra o turno.

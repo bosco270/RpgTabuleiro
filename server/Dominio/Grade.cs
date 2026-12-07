@@ -191,6 +191,20 @@ public static class Grade
                 break;
             }
 
+            case FormatoArea.Livre:
+            {
+                if (alvo == origem) break;
+                foreach (var o in s.Hitbox)
+                {
+                    var (dx, dy) = Girar(o.X, o.Y, Direcao4(origem, alvo));
+                    var c = new Pos(origem.X + dx, origem.Y + dy);
+                    if (c == origem || !mapa.Dentro(c.X, c.Y) || mapa.Solido(c.X, c.Y)) continue;
+                    if (!LinhaDeVisao(mapa, origem, c)) continue;
+                    if (!r.Contains(c)) r.Add(c);
+                }
+                break;
+            }
+
             case FormatoArea.Cone:
             {
                 int dx = alvo.X - origem.X, dy = alvo.Y - origem.Y;
@@ -213,11 +227,28 @@ public static class Grade
         return r;
     }
 
+    /// <summary>Para onde a mira aponta, em 4 direções: 0 cima, 1 direita, 2 baixo, 3 esquerda.</summary>
+    public static int Direcao4(Pos origem, Pos alvo)
+    {
+        int dx = alvo.X - origem.X, dy = alvo.Y - origem.Y;
+        if (Math.Abs(dx) > Math.Abs(dy)) return dx > 0 ? 1 : 3;
+        return dy > 0 ? 2 : 0;
+    }
+
+    /// <summary>Gira uma casa desenhada "olhando para cima" para a direção dada (passos de 90°).</summary>
+    public static (int dx, int dy) Girar(int x, int y, int direcao) => direcao switch
+    {
+        1 => (-y, x),
+        2 => (-x, -y),
+        3 => (y, -x),
+        _ => (x, y),
+    };
+
     /// <summary>A casa escolhida é um alvo válido para essa skill?</summary>
     public static string? ValidarMira(Mapa mapa, Skill s, Pos origem, Pos alvo)
     {
         if (!mapa.Dentro(alvo.X, alvo.Y)) return "Fora do tabuleiro.";
-        if (s.Formato is FormatoArea.Linha or FormatoArea.Cone)
+        if (s.Formato is FormatoArea.Linha or FormatoArea.Cone or FormatoArea.Livre)
             return origem == alvo ? "Escolha uma direção." : null;
 
         int d = Distancia(origem, alvo);

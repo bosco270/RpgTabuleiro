@@ -36,7 +36,7 @@ public static class Visao
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Recarga, s.Som, s.Condicao, s.Superficie, CustoPa = Regras.CustoSkill(s),
-                s.DuracaoSuperficie, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome
+                s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome
             }),
             m.Equipamentos,
             m.Consumiveis,

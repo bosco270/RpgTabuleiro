@@ -3,7 +3,7 @@
 export type Atributo = "For" | "Des" | "Con" | "Int";
 export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto";
 export type CategoriaSkill = "Dano" | "Cura" | "Buff" | "Teleporte" | "Invocacao";
-export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone";
+export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone" | "Livre";
 export type AlvoPermitido = "Inimigos" | "Aliados" | "Todos";
 
 export interface Pos { x: number; y: number }
@@ -72,6 +72,8 @@ export interface Skill {
   afeta: AlvoPermitido; duracaoBuff: number; recarga: number; custoPa: number; som: string; condicao: string; superficie: string;
   /** Invocação: criatura do bestiário que aparece. */
   modeloId?: number | null; modeloNome?: string | null;
+  /** Formato Livre: casas relativas a quem usa, desenhadas olhando para cima (girar conforme a mira). */
+  hitbox?: Pos[];
   /** Rodadas que a superfície deixada fica no chão (0 = padrão). */
   duracaoSuperficie?: number;
 }

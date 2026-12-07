@@ -1155,3 +1155,21 @@ button.troca-vista span { flex: 1; text-align: left; font-weight: 600; }
 @media (max-width: 820px) {
   .ficha-janela { height: auto; max-height: 92vh; grid-template-rows: none; }
 }
+
+/* editor de hitbox (skill com formato desenhado) */
+.editor-hitbox { border: 1px solid rgba(127,127,127,.3); border-radius: 8px; padding: 10px 12px 12px; }
+.editor-hitbox legend { padding: 0 6px; font-weight: 700; }
+.editor-hitbox-corpo { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.editor-hitbox-grade { display: grid; gap: 2px; width: min(264px, 100%); aspect-ratio: 1; touch-action: none; user-select: none; }
+.editor-hitbox-grade button {
+  border: 1px solid rgba(127,127,127,.25); border-radius: 3px; background: rgba(127,127,127,.08);
+  padding: 0; cursor: crosshair; min-width: 0; font-size: 12px; line-height: 1; color: inherit;
+}
+.editor-hitbox-grade button:hover { border-color: var(--latao); }
+.editor-hitbox-grade button:focus-visible { outline: 2px solid var(--latao); outline-offset: 0; }
+.editor-hitbox-grade button.centro { background: var(--latao); color: #1c140c; cursor: default; font-weight: 800; }
+.editor-hitbox-grade button.marcada { background: rgba(224,122,99,.75); border-color: rgba(255,170,140,.9); }
+.editor-hitbox-grade button.marcada.cat-Cura { background: rgba(120,200,110,.7); border-color: rgba(170,240,160,.9); }
+.editor-hitbox-grade button.marcada.cat-Buff { background: rgba(110,160,230,.7); border-color: rgba(170,200,250,.9); }
+.editor-hitbox-lado { flex: 1; min-width: 160px; }
+.editor-hitbox-lado p { margin: 0 0 8px; }

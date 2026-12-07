@@ -18,7 +18,8 @@ public enum FormatoArea
     Alvo,   // uma casa só
     Raio,   // círculo em volta da casa escolhida
     Linha,  // reta saindo do conjurador
-    Cone    // leque saindo do conjurador
+    Cone,   // leque saindo do conjurador
+    Livre,  // desenho do mestre (hitbox): casas em volta do conjurador, girando para onde ele mira
 }
 
 public enum AlvoPermitido { Inimigos, Aliados, Todos }
@@ -230,6 +231,11 @@ public class Skill
     public string Condicao { get; set; } = "";
     /// <summary>Superfície deixada nas casas da área (fogo, oleo, agua, gelo, veneno). Vazio = nenhuma.</summary>
     public string Superficie { get; set; } = "";
+    /// <summary>
+    /// Formato Livre: as casas atingidas, relativas a quem usa, desenhadas olhando para cima
+    /// (frente = y negativo). Na hora de usar, giram para a direção da mira.
+    /// </summary>
+    public List<Pos> Hitbox { get; set; } = new();
     /// <summary>Quantas rodadas a superfície deixada fica no chão. 0 = o padrão (fogo 3, o resto até alguém apagar).</summary>
     public int DuracaoSuperficie { get; set; }
     /// <summary>Invocação: qual criatura do bestiário aparece (Quantidade = quantas, DuracaoBuff = quantos turnos ficam).</summary>

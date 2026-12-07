@@ -94,13 +94,36 @@ export function linhaDeVisao(m: Mapa, a: Pos, b: Pos) {
   return true;
 }
 
-type FormaSkill = Pick<Skill, "formato" | "alcance" | "tamanhoArea">;
+type FormaSkill = Pick<Skill, "formato" | "alcance" | "tamanhoArea"> & { hitbox?: Pos[] };
+
+/** Para onde a mira aponta: 0 cima, 1 direita, 2 baixo, 3 esquerda (igual ao Grade.Direcao4). */
+export function direcao4(origem: Pos, alvo: Pos) {
+  const dx = alvo.x - origem.x, dy = alvo.y - origem.y;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 1 : 3;
+  return dy > 0 ? 2 : 0;
+}
+
+/** Gira uma casa desenhada "olhando para cima" (passos de 90°). */
+export function girar(x: number, y: number, d: number): [number, number] {
+  return d === 1 ? [-y, x] : d === 2 ? [-x, -y] : d === 3 ? [y, -x] : [x, y];
+}
 
 export function area(m: Mapa, s: FormaSkill, origem: Pos, alvo: Pos): Pos[] {
   const bloq = solidos(m);
   const livre = (x: number, y: number) => dentro(m, x, y) && !bloq.has(chave(x, y));
   const r: Pos[] = [];
   if (s.formato === "Alvo") return [alvo];
+  if (s.formato === "Livre") {
+    if (origem.x === alvo.x && origem.y === alvo.y) return r;
+    const d = direcao4(origem, alvo);
+    for (const o of s.hitbox ?? []) {
+      const [dx, dy] = girar(o.x, o.y, d);
+      const c = { x: origem.x + dx, y: origem.y + dy };
+      if ((dx === 0 && dy === 0) || !livre(c.x, c.y) || !linhaDeVisao(m, origem, c)) continue;
+      if (!r.some((q) => q.x === c.x && q.y === c.y)) r.push(c);
+    }
+    return r;
+  }
 
   if (s.formato === "Raio") {
     const raio = Math.max(0, s.tamanhoArea);
@@ -145,7 +168,7 @@ export function area(m: Mapa, s: FormaSkill, origem: Pos, alvo: Pos): Pos[] {
 /** null = pode mirar aqui; texto = motivo de não poder. */
 export function validarMira(m: Mapa, s: FormaSkill, origem: Pos, alvo: Pos): string | null {
   if (!dentro(m, alvo.x, alvo.y)) return "Fora do tabuleiro.";
-  if (s.formato === "Linha" || s.formato === "Cone") return origem.x === alvo.x && origem.y === alvo.y ? "Escolha uma direção." : null;
+  if (s.formato === "Linha" || s.formato === "Cone" || s.formato === "Livre") return origem.x === alvo.x && origem.y === alvo.y ? "Escolha uma direção." : null;
   const d = distancia(origem, alvo);
   if (d > s.alcance) return `Fora de alcance (${d}/${s.alcance} casas).`;
   if (!linhaDeVisao(m, origem, alvo)) return "Algo bloqueia a visão.";

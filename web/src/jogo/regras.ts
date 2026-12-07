@@ -20,7 +20,7 @@ export function previaPersonagem(p: { for: number; des: number; con: number; int
   };
 }
 
-export function custoSkill(s: Pick<Skill, "categoria" | "formato" | "quantidade" | "faces" | "duracaoBuff" | "alcance" | "tamanhoArea" | "recarga">) {
+export function custoSkill(s: Pick<Skill, "categoria" | "formato" | "quantidade" | "faces" | "duracaoBuff" | "alcance" | "tamanhoArea" | "recarga" | "hitbox">) {
   let custo: number;
   const max = s.quantidade * s.faces;
   if (s.categoria === "Cura") custo = max <= 10 ? 3 : max <= 15 ? 4 : max <= 25 ? 5 : 6;
@@ -33,7 +33,8 @@ export function custoSkill(s: Pick<Skill, "categoria" | "formato" | "quantidade"
   else custo = max <= 12 ? 2 : max <= 18 ? 3 : max <= 22 ? 4 : max <= 26 ? 5 : max <= 30 ? 6 : max <= 36 ? 7 : max <= 45 ? 8 : 9;
 
   if (s.categoria !== "Teleporte" && s.categoria !== "Invocacao") {
-    custo += s.formato === "Raio" ? Math.max(1, s.tamanhoArea) : s.formato === "Cone" ? 1 + (s.tamanhoArea > 3 ? 1 : 0) : s.formato === "Linha" ? 1 : 0;
+    custo += s.formato === "Raio" ? Math.max(1, s.tamanhoArea) : s.formato === "Cone" ? 1 + (s.tamanhoArea > 3 ? 1 : 0) : s.formato === "Linha" ? 1
+      : s.formato === "Livre" ? ((n) => (n <= 1 ? 0 : n <= 5 ? 1 : n <= 12 ? 2 : 3))(s.hitbox?.length ?? 0) : 0;
     if (s.alcance >= 7) custo += 1;
   }
   if (s.recarga >= 3) custo -= 1;

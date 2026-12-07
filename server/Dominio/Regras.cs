@@ -129,6 +129,7 @@ public static class Regras
                 FormatoArea.Raio => Math.Max(1, s.TamanhoArea),
                 FormatoArea.Cone => 1 + (s.TamanhoArea > 3 ? 1 : 0),
                 FormatoArea.Linha => 1,
+                FormatoArea.Livre => s.Hitbox.Count <= 1 ? 0 : s.Hitbox.Count <= 5 ? 1 : s.Hitbox.Count <= 12 ? 2 : 3,
                 _ => 0
             };
             if (s.Alcance >= 7) custo += 1; // muito longe custa mais
@@ -152,6 +153,10 @@ public static class Regras
 
     /// <summary>Quantas skills um personagem pode saber (uma para cada tecla de 1 a 9).</summary>
     public const int SkillsConhecidasMax = 9;
+
+    /// <summary>Hitbox desenhada: no máximo tantas casas, até tantas casas de quem usa.</summary>
+    public const int HitboxCasasMax = 25;
+    public const int HitboxRaioMax = 5;
 
     /// <summary>Máximo de rodadas que uma superfície deixada por skill pode durar.</summary>
     public const int SuperficieDuracaoMax = 10;

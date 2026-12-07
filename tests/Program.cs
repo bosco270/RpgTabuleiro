@@ -100,6 +100,27 @@ Teste("arbusto deixa passar mas esconde", () =>
     Verdade(!m.Bloqueado(2, 0), "deveria dar para entrar");
     Verdade(!Grade.LinhaDeVisao(m, new(0, 0), new(4, 0)), "deveria esconder");
 });
+Teste("hitbox desenhada gira para onde a mira aponta", () =>
+{
+    // um "L": 2 casas para a frente e 1 para o lado direito na ponta
+    var s = new Skill { Formato = FormatoArea.Livre, Hitbox = new() { new(0, -1), new(0, -2), new(1, -2) } };
+    var o = new Pos(5, 5);
+    var cima = Grade.Area(MapaVazio(), s, o, new(5, 1));
+    Verdade(cima.Contains(new(5, 4)) && cima.Contains(new(5, 3)) && cima.Contains(new(6, 3)), "cima: " + string.Join(" ", cima));
+    var direita = Grade.Area(MapaVazio(), s, o, new(9, 6));
+    Verdade(direita.Contains(new(6, 5)) && direita.Contains(new(7, 5)) && direita.Contains(new(7, 6)), "direita: " + string.Join(" ", direita));
+    var baixo = Grade.Area(MapaVazio(), s, o, new(5, 9));
+    Verdade(baixo.Contains(new(5, 6)) && baixo.Contains(new(5, 7)) && baixo.Contains(new(4, 7)), "baixo: " + string.Join(" ", baixo));
+    var esquerda = Grade.Area(MapaVazio(), s, o, new(1, 5));
+    Verdade(esquerda.Contains(new(4, 5)) && esquerda.Contains(new(3, 5)) && esquerda.Contains(new(3, 4)), "esquerda: " + string.Join(" ", esquerda));
+});
+Teste("hitbox não atravessa pedra", () =>
+{
+    var m = MapaVazio(); m.Obstaculos.Add(new(5, 4));
+    var s = new Skill { Formato = FormatoArea.Livre, Hitbox = new() { new(0, -1), new(0, -2) } };
+    var a = Grade.Area(m, s, new(5, 5), new(5, 1));
+    Igual(0, a.Count, "atrás da pedra não pega:");
+});
 Teste("cone só pra frente", () =>
 {
     var area = Grade.Area(MapaVazio(), new Skill { Formato = FormatoArea.Cone, TamanhoArea = 3 }, new(5, 5), new(6, 5));

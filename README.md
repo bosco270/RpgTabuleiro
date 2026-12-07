@@ -20,8 +20,8 @@ Inspirado no combate de *Divinity: Original Sin*.
 **Combate**
 - Movimento em grade com diagonal alternada, linha de visão e cenário (pedra, árvore, muro, barril,
   cerca, arbusto, buraco, lago), cada um bloqueando passagem e/ou visão.
-- Ataques e skills em alvo único, explosão, linha reta e cone; cura, buffs, teleporte e invocação
-  de criaturas.
+- Ataques e skills em alvo único, explosão, linha reta, cone ou **formato desenhado** (o mestre pinta
+  a hitbox); cura, buffs, teleporte e invocação de criaturas.
 - **Condições** (envenenado, queimando, atordoado, lento...) e **superfícies** no chão (fogo, óleo,
   água, gelo, veneno) que reagem entre si: fogo no óleo explode, gelo na água congela.
 - **Alerta** (ataque de oportunidade), **saque** dos inimigos, **XP** e nível automáticos,
@@ -36,7 +36,7 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
-As regras e os limites estão no [REGRAS.md](REGRAS.md).
+As regras e os limites estão no [REGRAS.md](REGRAS.md). O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 
@@ -173,7 +173,7 @@ cd tests
 dotnet run
 ```
 
-São 66 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
+São 68 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
 condições, superfícies, invocação, alerta, saque e resumo. Não precisam de pacote extra.
 
 ---
