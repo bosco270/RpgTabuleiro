@@ -111,3 +111,9 @@ Em ordem de prioridade (dá para mudar):
 - Arquétipos opcionais por mesa, com os 4 prontos, e "Começar por um arquétipo" no Editar.
 - Nota só para o mestre quando um herói sobe de nível.
 - Jogadores propõem skills pela ficha; o mestre aprova, ajusta ou recusa em Preparar → Skills.
+
+**Guia para quem chega (08/12)**
+- Botão "📖 Guia" no topo da mesa, na tela inicial e na paleta de comandos, com seis partes: começar (com glossário),
+  jogador (entrar, bonequinho, ficha, skills), jogador no combate, mestre preparando, mestre conduzindo e dúvidas/atalhos.
+- Na primeira visita de cada navegador, um aviso convida a abrir o guia. Ele abre na parte do papel de quem está vendo.
+

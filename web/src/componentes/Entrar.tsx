@@ -54,7 +54,7 @@ export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumi
           <fieldset className="escolher-personagem">
             <legend>Seu personagem</legend>
             {livres.length === 0 && <p className="sutil">Nenhum personagem livre. Peça ao mestre para criar um.</p>}
-            <p className="sutil">Depois de escolher, dá para trocar o bonequinho por uma imagem sua no botão "🖼 Imagem" da ficha.</p>
+            <p className="sutil">Depois de escolher, dá para trocar o bonequinho por uma imagem sua no botão "Trocar imagem" da ficha. O "📖 Guia" do topo explica tudo.</p>
             {livres.map((p) => {
               const meu = p.jogadorId === jogadorId;
               return (

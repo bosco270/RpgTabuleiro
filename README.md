@@ -61,7 +61,8 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
-As regras estão no [REGRAS.md](REGRAS.md): o D&D primeiro, o que vale nos dois sistemas e o Legado no fim. O que vem pela frente está no [PLANO.md](PLANO.md).
+Quem chega agora tem o **📖 Guia** dentro do app (no topo da mesa e na tela inicial), com o passo a passo para
+jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): o D&D primeiro, o que vale nos dois sistemas e o Legado no fim. O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 

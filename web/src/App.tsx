@@ -24,6 +24,7 @@ import { promptBonequinho } from "./jogo/imagem";
 import { useAnimando } from "./jogo/efeitos";
 import { ehDnd, motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
 import { desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
+import { Guia, type SecaoGuia } from "./componentes/Guia";
 
 /** Para onde aponta o topo original do mapa na tela (graus, horário a partir de cima). */
 function anguloNorte(voltas: number, vista: "cima" | "inclinada") {
@@ -69,6 +70,14 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [modoMesa, setModoMesa] = useState<ModoMesa>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "preparar" : "jogar"));
   const [abaMestre, setAbaMestre] = useState<Aba>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "personagens" : "combate"));
   const [paleta, setPaleta] = useState(false);
+  // guia: null = fechado. Na primeira visita deste navegador, um aviso convida a abrir.
+  const [guia, setGuia] = useState<SecaoGuia | null>(null);
+  const [convidarGuia, setConvidarGuia] = useState(() => { try { return !localStorage.getItem("rpg-tabuleiro:guia-visto"); } catch { return false; } });
+  const abrirGuia = (s?: SecaoGuia) => {
+    setGuia(s ?? (papel === "mestre" ? "mestre" : papel === "jogador" ? "jogador" : "comecar"));
+    setConvidarGuia(false);
+    try { localStorage.setItem("rpg-tabuleiro:guia-visto", "sim"); } catch { /* sem storage */ }
+  };
   // combate começou com o mestre preparando: vai para Jogar
   const combateAtivo = !!mesa?.combate?.ativo;
   const combateAntes = useRef(combateAtivo);
@@ -379,6 +388,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         c.push({ id: `sel-${p.id}`, grupo: "Personagens", nome: `Selecionar ${p.nome}`, busca: "achar mostrar", rodar: () => { setCena("tabuleiro"); setSelecionadoId(p.id); } });
     }
     // mesa e tela
+    c.push({ id: "guia", grupo: "Mesa", nome: "Abrir o guia", busca: "ajuda como jogar tutorial manual", rodar: () => abrirGuia() });
     c.push({ id: "convite", grupo: "Mesa", nome: "Copiar convite", busca: "link chamar amigos", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado") });
     c.push({ id: "cena-tab", grupo: "Mesa", nome: "Ver o tabuleiro", rodar: () => trocarCena("tabuleiro") });
     c.push({ id: "cena-jor", grupo: "Mesa", nome: "Ver a jornada", busca: "mapa mundo carroca", rodar: () => trocarCena("jornada") });
@@ -413,13 +423,15 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           </div>
         )}
         <div className="topo-botoes">
+          <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
           <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado")}>Copiar convite</button>
           <button title="Convite com um texto para gerar o bonequinho numa IA de imagem"
             onClick={() => copiar(
               `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${location.origin}/mesa/${mesa.id}\n\n` +
               `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
-              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "🖼 Imagem".\n\n` +
+              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
+              `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
               promptBonequinho(), "Convite com prompt copiado")}>Convite + prompt</button>
           {papel === "mestre" && (
             <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
@@ -567,6 +579,14 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         aoPosicionar={() => ator && setModo(modo.tipo === "posicionar" ? { tipo: "nada" } : { tipo: "posicionar", personagemId: ator.id })} />}
 
       {paleta && <PaletaComandos comandos={montarComandos()} aoFechar={() => setPaleta(false)} />}
+      {guia && <Guia inicial={guia} aoFechar={() => setGuia(null)} />}
+      {convidarGuia && !guia && !mostrarEntrar && (
+        <div className="convite-guia" role="status">
+          <span>Primeira vez por aqui? O guia explica {papel === "mestre" ? "como montar a aventura e conduzir a sessão" : "como entrar, criar o bonequinho e jogar"}.</span>
+          <button className="botao principal" onClick={() => abrirGuia()}>📖 Abrir o guia</button>
+          <button className="botao" onClick={() => { setConvidarGuia(false); try { localStorage.setItem("rpg-tabuleiro:guia-visto", "sim"); } catch { /* sem storage */ } }}>Agora não</button>
+        </div>
+      )}
 
       {mostrarEntrar && (
         <Entrar mesa={mesa} papel={papel} jogadorId={jogadorId}

@@ -1,0 +1,327 @@
+import { useState, type ReactNode } from "react";
+
+// =============================================================
+//  GUIA: o manual de quem chega agora, dentro do próprio app.
+//  Abre pelo botão "📖 Guia" do topo (e da tela inicial).
+//  Os nomes de botões aqui são os mesmos da tela: se um botão
+//  mudar de nome, mude aqui também.
+// =============================================================
+
+export type SecaoGuia = "comecar" | "jogador" | "turno" | "mestre" | "sessao" | "duvidas";
+
+const SECOES: [SecaoGuia, string, string][] = [
+  ["comecar", "🎲", "Começar"],
+  ["jogador", "🧝", "Jogador: primeiros passos"],
+  ["turno", "⚔️", "Jogador: no combate"],
+  ["mestre", "🛠", "Mestre: preparar"],
+  ["sessao", "🎭", "Mestre: conduzir"],
+  ["duvidas", "❓", "Dúvidas e atalhos"],
+];
+
+const B = ({ children }: { children: ReactNode }) => <span className="guia-botao">{children}</span>;
+const K = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
+
+function Comecar() {
+  return (
+    <>
+      <h3>O que é o RPG Tabuleiro</h3>
+      <p>
+        É uma mesa de RPG para jogar com os amigos pela internet, de preferência com todo mundo junto numa chamada de voz.
+        Um de vocês é o <strong>mestre</strong>: narra a história, cria o mundo e controla os monstros. Os outros são
+        <strong> jogadores</strong>: cada um controla um herói.
+      </p>
+      <p>
+        As lutas acontecem num tabuleiro quadriculado, com regras inspiradas no D&D. Os dados rolam na tela, o app faz
+        as contas e a <strong>crônica</strong> conta tudo o que aconteceu. A graça é que as magias, os golpes e os itens
+        são criados pelo próprio grupo: não existe lista fechada nem classe obrigatória.
+      </p>
+
+      <h3>Os três momentos</h3>
+      <dl className="guia-momentos">
+        <dt>Preparação</dt>
+        <dd>O mestre monta a aventura: personagens, monstros, skills, itens, mapas e encontros.</dd>
+        <dt>Participação</dt>
+        <dd>Os jogadores entram pelo convite, pegam um personagem, criam o bonequinho e ajeitam a ficha.</dd>
+        <dt>Condução</dt>
+        <dd>Na sessão, o mestre narra e conduz as lutas. O app aplica as regras e registra tudo na crônica.</dd>
+      </dl>
+
+      <h3>Palavras que você vai ver</h3>
+      <dl className="guia-glossario">
+        <dt>d20, d6, 2d8…</dt><dd>Dados. "2d8" é rolar dois dados de 8 lados e somar.</dd>
+        <dt>Atributos</dt><dd>Força, Destreza, Constituição, Inteligência, Sabedoria e Carisma. O que importa é o modificador (+2, −1…).</dd>
+        <dt>CA</dt><dd>Classe de Armadura: o número que um ataque precisa alcançar para acertar você.</dd>
+        <dt>Acerto</dt><dd>d20 + bônus. Se der a CA do alvo ou mais, acertou. 20 no dado é crítico; 1 sempre erra.</dd>
+        <dt>Teste de resistência</dt><dd>Quando uma magia pega você, você rola d20 + atributo para tentar escapar (muitas vezes leva só metade).</dd>
+        <dt>Vantagem</dt><dd>Rola dois d20 e fica com o maior. Desvantagem: fica com o menor.</dd>
+        <dt>Ação, ação bônus, reação</dt><dd>O que você pode fazer em cada turno (veja "Jogador: no combate").</dd>
+        <dt>Truque</dt><dd>Magia ou golpe que pode ser usado à vontade.</dd>
+        <dt>Espaço de magia</dt><dd>Uma "carga" para magias mais fortes. Volta no descanso longo.</dd>
+        <dt>Usos por descanso</dt><dd>Golpes especiais que dá para usar poucas vezes até descansar.</dd>
+        <dt>Descanso curto e longo</dt><dd>Pausas que o mestre dá ao grupo para recuperar vida, magias e usos.</dd>
+      </dl>
+    </>
+  );
+}
+
+function Jogador() {
+  return (
+    <>
+      <h3>Entrar na mesa</h3>
+      <ol>
+        <li>Abra o link de convite que o mestre mandou.</li>
+        <li>Clique em <B>Entrar na mesa</B>, escolha seu nome, sua cor e o visual dos seus dados.</li>
+        <li>Em "Seu personagem", escolha o herói que o mestre preparou para você. Se não aparecer nenhum, peça ao mestre.</li>
+      </ol>
+      <p className="sutil">Para voltar depois, basta abrir o mesmo link no mesmo navegador. Para trocar de nome, cor ou personagem, use <B>Meu lugar</B>.</p>
+
+      <h3>Criar o seu bonequinho com IA</h3>
+      <ol>
+        <li>Abra a ficha do seu personagem (<B>Ficha</B> na barra de baixo, ou <K>I</K>) e clique em <B>Trocar imagem</B>.</li>
+        <li>Escolha <B>Com poses (golpe, magia e caído)</B> e copie o texto pronto.</li>
+        <li>Cole numa IA de imagem (ChatGPT, Gemini, Copilot…) e troque a última linha pela descrição do seu personagem: corpo, roupa, arma, cores, um detalhe marcante.</li>
+        <li>Baixe a imagem que a IA fizer e envie na mesma janela.</li>
+        <li>O app tira o fundo e separa as 4 poses: <em>parado</em>, <em>golpe</em>, <em>conjurando</em> e <em>caído</em>. Confira e clique em <B>Usar estas poses</B>.</li>
+      </ol>
+      <p className="sutil">Se uma pose sair trocada, use as setinhas para reordenar. Se sair cortada, peça à IA mais espaço entre as figuras e um fundo verde liso.</p>
+
+      <h3>A ficha</h3>
+      <ul>
+        <li><strong>Atributos:</strong> nos níveis 4, 8, 12, 16 e 19 você ganha 2 pontos. Aparece uma faixa amarela e um <B>+</B> em cada atributo (só fora do combate).</li>
+        <li><strong>Mochila:</strong> equipe arma, armadura, escudo ou uma segunda arma leve (<B>Outra mão</B>). Itens mágicos poderosos pedem <B>Sintonizar</B> (no máximo 3).</li>
+        <li><strong>Consumíveis:</strong> poções, pergaminhos e livros. Um livro de habilidade ensina uma skill nova quando usado.</li>
+        <li><strong>Ouro e XP:</strong> quem dá é o mestre. Ao juntar XP suficiente, o nível sobe sozinho.</li>
+        <li><strong>Efeitos agora:</strong> condições (envenenado, queimando…) e buffs ativos, com os turnos que faltam.</li>
+      </ul>
+
+      <h3>Skills novas</h3>
+      <p>
+        Skills não vêm de uma classe: elas chegam pela história. Livros, treino, recompensas ou criadas junto com o mestre.
+        Se o mestre liberou, aparece na ficha o botão <B>💡 Propor uma skill ao mestre</B>: você monta a skill do seu jeito
+        no mesmo construtor do mestre, e ele aprova, ajusta ou recusa.
+      </p>
+    </>
+  );
+}
+
+function Turno() {
+  return (
+    <>
+      <h3>Quando é a sua vez</h3>
+      <p>
+        No começo da luta, todos rolam iniciativa e a ordem aparece no topo. Na sua vez, aparece <strong>Sua vez!</strong> e
+        a barra de ações embaixo acende. Em cada turno você tem:
+      </p>
+      <ul>
+        <li><strong>Uma ação</strong> (●): atacar, usar uma magia, usar um item ou dar uma <B>Disparada</B> (andar de novo).</li>
+        <li><strong>Uma ação bônus</strong> (▲): algumas magias, golpes rápidos e o ataque com a <B>Outra mão</B>.</li>
+        <li><strong>Movimento:</strong> normalmente 6 casas, que dá para dividir antes e depois da ação.</li>
+        <li><strong>Uma reação:</strong> se um inimigo colado em você se afastar, você ataca sozinho (ataque de oportunidade).</li>
+      </ul>
+      <p>Quando terminar, clique em <B>Passar</B> (ou <K>P</K>).</p>
+
+      <h3>Atacar e usar magias</h3>
+      <ol>
+        <li>Clique em <B>Atacar</B> (<K>A</K>) ou numa magia (<K>1</K>–<K>9</K>). O tabuleiro mostra o alcance.</li>
+        <li>Passe o mouse sobre o alvo: a dica diz se dá ("Atacar Goblin") ou por que não ("Fora de alcance", "Sem visão").</li>
+        <li>Clique no alvo. Os dados rolam na tela e o resultado vai para a crônica.</li>
+      </ol>
+      <ul>
+        <li>Magias em área mostram a área antes; magias "só em si mesmo" saem direto ao clicar no botão.</li>
+        <li>Na barra, <strong>◆◇</strong> são seus espaços de magia (cheio = livre) e <strong>● 1/2</strong> são usos que sobram até o descanso.</li>
+        <li>A partir do nível 5, alguns heróis atacam duas vezes com a mesma ação: o botão mostra quantos ataques sobram.</li>
+        <li><K>Esc</K> cancela o que você estava mirando.</li>
+      </ul>
+
+      <h3>Se você cair</h3>
+      <p>
+        Com 0 de vida o herói cai. Na sua vez, você rola um d20: 10 ou mais é um sucesso. Três sucessos e você estabiliza;
+        três falhas e o herói morre. Qualquer cura levanta você na hora. Cuidado: inimigos podem atacar quem está caído.
+      </p>
+
+      <h3>A crônica</h3>
+      <p>
+        Do lado direito fica a crônica: uma linha por ação. Clique numa linha para ver os dados, a CA, a resistência e o dano.
+        Os filtros ajudam: <B>Destaques</B> mostra só o que importou e <B>Só os meus</B> mostra só o seu personagem.
+        Embaixo dá para falar com a mesa, rolar dados livres e <B>Sussurrar ao mestre</B>.
+      </p>
+    </>
+  );
+}
+
+function Mestre() {
+  return (
+    <>
+      <h3>Antes de tudo</h3>
+      <ol>
+        <li>Na tela inicial, dê um nome e clique em <B>Criar mesa como mestre</B>. A mesa já vem com heróis, inimigos, itens e um mapa de exemplo.</li>
+        <li>Clique em <B>Link do mestre</B> e guarde esse link num lugar seguro: é ele que abre a mesa como mestre em outro aparelho. <strong>Nunca mande para os jogadores.</strong></li>
+        <li>No topo, alterne entre <B>🛠 Preparar</B> (montar a aventura) e <B>⚔️ Jogar</B> (conduzir a sessão).</li>
+      </ol>
+
+      <h3>Seções do Preparar</h3>
+      <dl className="guia-glossario">
+        <dt>👥 Personagens</dt>
+        <dd>Crie um herói para cada jogador, com uma cor própria. No <B>Editar</B>, "Começar por um arquétipo" preenche a ficha, e a ajuda avisa se a vida ou os atributos fugirem do comum.</dd>
+        <dt>🧭 Arquétipos</dt>
+        <dd>Modelos opcionais (Combatente, Conjurador, Especialista, Híbrido) para montar fichas rápido. Edite, duplique ou ignore.</dd>
+        <dt>🐺 Bestiário</dt>
+        <dd>Modelos de monstros para colocar no mapa quantas vezes quiser, e <B>Encontros salvos</B> com o grupo de inimigos pronto.</dd>
+        <dt>✨ Skills</dt>
+        <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). As propostas dos jogadores também chegam aqui.</dd>
+        <dt>🎒 Itens</dt>
+        <dd>Armas (uma ou duas mãos, leves, pesadas…), armaduras, escudos, itens mágicos, consumíveis, pergaminhos e livros.</dd>
+        <dt>🗺️ Mapa</dt>
+        <dd>Tamanho do tabuleiro, cenário (árvores, muros, pedras, lagos…), clima, névoa e mapas salvos para trocar de lugar entre uma luta e outra.</dd>
+        <dt>📒 Mesa</dt>
+        <dd>Sistema de regras, sorte suave para quem está começando, propostas de skill dos jogadores, anotações, backup e biblioteca.</dd>
+      </dl>
+      <p className="sutil">
+        A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do D&D e avisa quando algo está forte ou
+        fraco demais. Ela só aconselha: a decisão é sempre sua.
+      </p>
+
+      <h3>Exemplo: um livro que ensina uma magia</h3>
+      <ol>
+        <li>Em <B>✨ Skills</B>, crie a magia.</li>
+        <li>Em <B>🎒 Itens</B>, crie um consumível do tipo livro e escolha essa magia.</li>
+        <li>Abra a mochila do personagem e use <B>Dar item</B>.</li>
+        <li>O jogador usa o livro na mochila dele e aprende a magia.</li>
+      </ol>
+
+      <h3>O mapa do mundo</h3>
+      <p>
+        A aba <B>🗺️ Jornada</B> (ao lado de <B>⚔️ Tabuleiro</B>) mostra o mapa da aventura. Gere uma imagem numa IA ou use
+        um mapa que você goste, envie, e arraste marcadores: o grupo, a carroça, o navio, cidades, perigos, tesouros.
+        Todos veem ao vivo, com o rastro do caminho.
+      </p>
+
+      <h3>Chamar os jogadores</h3>
+      <p>
+        <B>Copiar convite</B> copia só o link. <B>Convite + prompt</B> copia o link junto com o texto para eles gerarem o
+        bonequinho numa IA: é o melhor para mandar no grupo.
+      </p>
+    </>
+  );
+}
+
+function Sessao() {
+  return (
+    <>
+      <h3>Roteiro de uma luta</h3>
+      <ol>
+        <li>Em <B>⚔️ Jogar</B>, posicione heróis e inimigos no tabuleiro.</li>
+        <li>Abra <B>🧰 Ferramentas</B> e clique em <B>Iniciar combate</B>. A iniciativa é rolada sozinha.</li>
+        <li>Na vez de um inimigo, quem joga é você: use a mesma barra de ações dos jogadores e depois <B>Passar</B>.</li>
+        <li>Narre o que acontece! A crônica mostra os números; a história é com você.</li>
+        <li>Quando os inimigos caem, o combate termina sozinho com um resumo, o saque e o XP.</li>
+      </ol>
+
+      <h3>Ferramentas durante o jogo</h3>
+      <ul>
+        <li><strong>Desfazer</strong> (<K>Ctrl</K>+<K>Z</K>): voltou atrás, sem drama.</li>
+        <li><strong>Testes de atributo</strong> com dificuldade (CD) e <strong>vantagem/desvantagem</strong> na próxima rolagem de alguém.</li>
+        <li><strong>Ao vivo:</strong> revelar imagens e cartas, clima, névoa de guerra e som ambiente.</li>
+        <li><strong>Na caixa da crônica:</strong> narrar, falar como um NPC, responder sussurros e rolar dados em segredo.</li>
+        <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos).</li>
+        <li><strong>Ouro, XP e itens:</strong> na mochila de cada personagem, <B>± Ouro</B>, <B>+ XP</B> e <B>Dar item</B>.</li>
+      </ul>
+      <p className="sutil">
+        A economia é sua: não existe loja automática. Combine os preços na conversa e ajuste o ouro e os itens na mochila.
+      </p>
+
+      <h3>Quando alguém sobe de nível</h3>
+      <p>
+        Vida, espaços de magia e ataque extra crescem sozinhos. Você recebe uma nota na crônica que só você vê, lembrando
+        que é boa hora para uma skill nova: um livro, um treino, uma recompensa ou uma criação junto com o jogador.
+      </p>
+
+      <h3>Organizar a campanha</h3>
+      <p>
+        Ao lado da crônica ficam o <B>Diário</B> (o que aconteceu em cada sessão), a <B>Wiki</B> do mundo (com segredos
+        que só você vê) e <B>Mesa</B> (votação e agenda da próxima sessão).
+      </p>
+
+      <h3>Checklist da primeira sessão</h3>
+      <ol>
+        <li>Crie um herói por jogador (ou use os de exemplo) e mande o <B>Convite + prompt</B>.</li>
+        <li>Deixe cada um entrar, pegar o personagem e enviar o bonequinho.</li>
+        <li>Crie uma ou duas skills por herói, ou abra as propostas e deixe eles criarem.</li>
+        <li>Monte um mapa pequeno e um encontro fácil para todo mundo aprender.</li>
+        <li>Se o grupo for novo em RPG, ligue a <strong>sorte suave</strong> em <B>📒 Mesa</B>.</li>
+      </ol>
+    </>
+  );
+}
+
+function Duvidas() {
+  return (
+    <>
+      <h3>Problemas comuns</h3>
+      <dl className="guia-glossario">
+        <dt>Não aparece nenhum personagem para mim</dt><dd>O mestre precisa criar um herói livre. Depois use <B>Meu lugar</B> para escolher.</dd>
+        <dt>Não consigo atacar</dt><dd>Você já usou a ação neste turno, o alvo está fora de alcance ou algo bloqueia a visão. A dica sobre o alvo diz qual.</dd>
+        <dt>Minha magia está apagada</dt><dd>Acabaram os espaços de magia ou os usos. Eles voltam no descanso que o mestre der.</dd>
+        <dt>A imagem do bonequinho ficou estranha</dt><dd>Peça à IA um fundo verde liso e mais espaço entre as poses. Na janela, a tolerância ajusta o recorte do fundo.</dd>
+        <dt>Não ouço nada</dt><dd>Clique no 🔊 do topo. Os volumes de efeitos e ambiente ficam em <B>⚙ Ajustes</B>.</dd>
+        <dt>O mapa ficou de lado</dt><dd>Você girou a sua tela com <K>Q</K>/<K>E</K>. Só você vê girado; os outros não mudam.</dd>
+        <dt>Perdi o acesso de mestre</dt><dd>Abra o <B>Link do mestre</B> que você guardou. Sem ele, não dá para recuperar.</dd>
+      </dl>
+
+      <h3>Atalhos</h3>
+      <table className="guia-atalhos">
+        <tbody>
+          <tr><td><K>M</K></td><td>mover</td><td><K>A</K></td><td>atacar</td></tr>
+          <tr><td><K>1</K>–<K>9</K></td><td>magias e skills</td><td><K>D</K></td><td>Disparada</td></tr>
+          <tr><td><K>I</K> / <K>F</K></td><td>ficha e mochila</td><td><K>P</K></td><td>passar o turno</td></tr>
+          <tr><td><K>V</K></td><td>trocar a vista</td><td><K>Q</K> / <K>E</K></td><td>girar o mapa</td></tr>
+          <tr><td><K>Ctrl</K>+<K>K</K></td><td>paleta de comandos</td><td><K>Esc</K></td><td>cancelar / fechar</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Achou um problema?</h3>
+      <p>
+        O app ainda está em teste, então avisos ajudam muito. Mande no grupo: o que você estava fazendo, o que esperava que
+        acontecesse e o que aconteceu, de preferência com um print. As regras completas ficam no arquivo REGRAS.md do projeto.
+      </p>
+    </>
+  );
+}
+
+const CONTEUDO: Record<SecaoGuia, () => JSX.Element> = {
+  comecar: Comecar, jogador: Jogador, turno: Turno, mestre: Mestre, sessao: Sessao, duvidas: Duvidas,
+};
+
+/** Janela do guia. inicial: a seção que abre primeiro (jogador abre em "Jogador", mestre em "Mestre"). */
+export function Guia({ inicial = "comecar", aoFechar }: { inicial?: SecaoGuia; aoFechar: () => void }) {
+  const [secao, setSecao] = useState<SecaoGuia>(inicial);
+  const Corpo = CONTEUDO[secao];
+  const idx = SECOES.findIndex(([id]) => id === secao);
+  return (
+    <div className="modal-fundo" onClick={aoFechar}>
+      <div className="modal guia-janela" role="dialog" aria-modal="true" aria-labelledby="guia-titulo" onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === "Escape") aoFechar(); }}>
+        <header className="guia-topo">
+          <h2 id="guia-titulo">📖 Guia do RPG Tabuleiro</h2>
+          <button className="ficha-fechar" onClick={aoFechar} aria-label="Fechar o guia" autoFocus>✕</button>
+        </header>
+        <div className="guia-corpo">
+          <nav className="guia-nav" aria-label="Partes do guia">
+            {SECOES.map(([id, icone, nome]) => (
+              <button key={id} className={id === secao ? "ativo" : ""} aria-current={id === secao ? "page" : undefined} onClick={() => setSecao(id)}>
+                <span aria-hidden>{icone}</span>{nome}
+              </button>
+            ))}
+          </nav>
+          <article className="guia-texto" key={secao}>
+            <Corpo />
+            <footer className="guia-rodape">
+              {idx > 0 && <button className="botao" onClick={() => setSecao(SECOES[idx - 1][0])}>← {SECOES[idx - 1][2]}</button>}
+              {idx < SECOES.length - 1 && <button className="botao principal" onClick={() => setSecao(SECOES[idx + 1][0])}>{SECOES[idx + 1][2]} →</button>}
+            </footer>
+          </article>
+        </div>
+      </div>
+    </div>
+  );
+}

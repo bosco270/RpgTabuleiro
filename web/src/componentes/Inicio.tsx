@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { chamar, lembrarMesa, mesasConhecidas, salvarIdentidade } from "../api";
 import { Dado, SKINS } from "./Dados";
+import { Guia } from "./Guia";
 
 export function Inicio() {
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
   const conhecidas = mesasConhecidas();
+  const [guia, setGuia] = useState(false);
 
   const criar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +29,8 @@ export function Inicio() {
       </div>
       <h1>RPG Tabuleiro</h1>
       <p className="inicio-sub">Combate por turnos num tabuleiro, para jogar com os amigos. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
+      <button className="botao inicio-guia" onClick={() => setGuia(true)}>📖 Como funciona? Abrir o guia</button>
+      {guia && <Guia aoFechar={() => setGuia(false)} />}
 
       <form className="inicio-form" onSubmit={criar}>
         <label htmlFor="nome-mesa">Nome da mesa</label>
@@ -34,7 +38,7 @@ export function Inicio() {
           <input id="nome-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="A Cripta de Valdren" maxLength={60} />
           <button className="botao principal" disabled={criando}>{criando ? "Criando…" : "Criar mesa como mestre"}</button>
         </div>
-        <p className="sutil">A mesa já vem com heróis, inimigos, itens e skills de exemplo. Apague e crie os seus quando quiser.</p>
+        <p className="sutil">A mesa já vem com heróis, inimigos, itens e um mapa de exemplo. Apague e crie os seus quando quiser.</p>
         {erro && <p className="erro">{erro}</p>}
       </form>
 
