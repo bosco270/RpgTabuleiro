@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Atributo, Consumivel, Mesa } from "../tipos";
+import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { chamar as chamarApi, lerIdentidade } from "../api";
 import { AMBIENTES } from "../jogo/som";
@@ -7,7 +7,7 @@ import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
 import { abrirResumo } from "./ResumoCombate";
 import { SecaoSistema } from "./Dnd";
-import { SEIS } from "../jogo/dnd";
+import { SEIS, avaliarConsumivel, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
@@ -354,7 +354,7 @@ export function ListaConsumiveis({ mesa, chamar }: { mesa: Mesa; chamar: Chamar 
       <ul className="lista-itens">
         {mesa.consumiveis.map((c) => (
           <li key={c.id}>
-            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills)}</span></div>
+            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : c.efeito === "Pergaminho" ? "📜" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills, mesa.sistema === "dnd")}</span></div>
             <div className="item-botoes"><button onClick={() => setEditando(c)}>Editar</button></div>
           </li>
         ))}
@@ -367,6 +367,9 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
   const [c, setC] = useState(inicial);
   const muda = <K extends keyof Consumivel>(k: K, v: Consumivel[K]) => setC((a) => ({ ...a, [k]: v }));
   const novo = inicial.id === 0;
+  const dnd = mesa.sistema === "dnd";
+  const avisos = dnd ? avaliarConsumivel(c) : [];
+  const magias = skillsDoSistema(mesa);
   return (
     <form className="aba form" onSubmit={async (e) => {
       e.preventDefault();
@@ -378,7 +381,9 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <label>Descrição<textarea rows={2} value={c.descricao} onChange={(e) => muda("descricao", e.target.value)} maxLength={500} /></label>
       <fieldset className="segmentos">
         <legend>O que faz</legend>
-        {([["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Livro", "Livro de habilidade"]] as const).map(([id, nome]) => (
+        {(dnd
+          ? [["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Pergaminho", "Pergaminho"], ["Livro", "Livro (ensina)"]] as const
+          : [["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Livro", "Livro de habilidade"]] as const).map(([id, nome]) => (
           <button type="button" key={id} className={c.efeito === id ? "ativo" : ""} onClick={() => muda("efeito", id)}>{nome}</button>
         ))}
       </fieldset>
@@ -387,20 +392,38 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
           <label>Ensina a skill
             <select value={c.skillId ?? ""} onChange={(e) => muda("skillId", e.target.value ? Number(e.target.value) : null)} required>
               <option value="">Escolha…</option>
-              {mesa.skills.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+              {magias.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
             </select>
           </label>
           <p className="sutil">O personagem lê fora do combate, aprende a skill e o livro some. Dá para pôr na mochila de um inimigo como saque.</p>
         </>
       )}
-      {c.efeito !== "Livro" && <>
+      {c.efeito === "Pergaminho" && (
+        <>
+          <div className="linha">
+            <label>Magia escrita
+              <select value={c.skillId ?? ""} onChange={(e) => muda("skillId", e.target.value ? Number(e.target.value) : null)} required>
+                <option value="">Escolha…</option>
+                {magias.map((s) => <option key={s.id} value={s.id}>{s.nome}{(s.nivelMagia ?? 0) > 0 ? ` (${s.nivelMagia}º)` : " (truque)"}</option>)}
+              </select>
+            </label>
+            <label>Gasta<select value={c.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}><option value="acao">Ação</option><option value="bonus">Ação bônus</option></select></label>
+          </div>
+          <p className="sutil">Lido no combate, lança a magia uma vez, com o alcance e a área dela, sem gastar espaço e sem precisar conhecer. Depois some. Pergaminho de magia de nível alto é raríssimo.</p>
+        </>
+      )}
+      {c.efeito !== "Livro" && c.efeito !== "Pergaminho" && <>
       <div className="linha">
         {(c.efeito === "Cura" || c.efeito === "Dano") && (
           <label>Dados
             <span className="dados-escolha">
-              <input type="number" min={1} max={6} value={c.quantidade} onChange={(e) => muda("quantidade", Number(e.target.value))} aria-label="Quantidade" />
+              <input type="number" min={1} max={dnd ? 20 : 6} value={c.quantidade} onChange={(e) => muda("quantidade", Number(e.target.value))} aria-label="Quantidade" />
               <span>d</span>
               <select value={c.faces} onChange={(e) => muda("faces", Number(e.target.value))} aria-label="Faces">{[2, 3, 4, 6, 8, 10, 12].map((f) => <option key={f} value={f}>{f}</option>)}</select>
+              {dnd && <>
+                <span>+</span>
+                <input type="number" min={0} max={30} value={c.bonusFixo ?? 0} onChange={(e) => muda("bonusFixo", Number(e.target.value))} aria-label="Bônus fixo" />
+              </>}
             </span>
           </label>
         )}
@@ -411,10 +434,25 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
             <label>Turnos<input type="number" min={1} max={5} value={c.duracao} onChange={(e) => muda("duracao", Number(e.target.value))} /></label>
           </>
         )}
-        <label>Alcance (0 = em si)<input type="number" min={0} max={8} value={c.alcance} onChange={(e) => muda("alcance", Number(e.target.value))} /></label>
-        <label>Raio<input type="number" min={0} max={2} value={c.raio} onChange={(e) => muda("raio", Number(e.target.value))} /></label>
-        <label>PA<input type="number" min={1} max={6} value={c.custoPa} onChange={(e) => muda("custoPa", Number(e.target.value))} /></label>
+        <label>Alcance (0 = em si)<input type="number" min={0} max={dnd ? 30 : 8} value={c.alcance} onChange={(e) => muda("alcance", Number(e.target.value))} /></label>
+        <label>Raio<input type="number" min={0} max={dnd ? 4 : 2} value={c.raio} onChange={(e) => muda("raio", Number(e.target.value))} /></label>
+        {dnd
+          ? <label>Gasta<select value={c.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}><option value="acao">Ação</option><option value="bonus">Ação bônus</option></select></label>
+          : <label>PA<input type="number" min={1} max={6} value={c.custoPa} onChange={(e) => muda("custoPa", Number(e.target.value))} /></label>}
       </div>
+      {dnd && c.efeito === "Dano" && (
+        <div className="linha">
+          <label title="0 = acerta direto, sem teste">CD da resistência<input type="number" min={0} max={25} value={c.cd ?? 0} onChange={(e) => muda("cd", Number(e.target.value))} /></label>
+          {(c.cd ?? 0) > 0 && <>
+            <label>Resistência de
+              <select value={c.resistencia ?? "Des"} onChange={(e) => muda("resistencia", e.target.value as AtributoDnd)}>
+                {SEIS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}
+              </select>
+            </label>
+            <label className="check"><input type="checkbox" checked={c.metadeSePassar ?? true} onChange={(e) => muda("metadeSePassar", e.target.checked)} />Quem passa leva metade</label>
+          </>}
+        </div>
+      )}
       <div className="linha">
         <label>Condição
           <select value={c.condicao} onChange={(e) => muda("condicao", e.target.value)}>
@@ -430,7 +468,8 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         </label>
       </div>
       </>}
-      <p className="previa">{resumoConsumivel(c, mesa.skills)}</p>
+      <p className="previa">{resumoConsumivel(c, mesa.skills, dnd)}</p>
+      {avisos.map((a, i) => <p key={i} className={`aviso-equilibrio ${a.nivel}`}>{a.nivel === "ok" ? "✓ " : "⚠ "}{a.texto}</p>)}
       <div className="form-botoes">
         <button className="botao principal">{novo ? "Criar" : "Salvar"}</button>
         <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>

@@ -299,16 +299,26 @@ public partial class MotorCombate
         if (emCombate)
         {
             (p, est) = VezDe(m, personagemId);
-            if (m.EhDnd) { if (est.AcaoUsada) throw new RegraException($"A ação deste turno já foi usada ({c.Nome} precisa dela)."); }
+            if (m.EhDnd) { if (c.Uso == "bonus" ? est.BonusUsada : est.AcaoUsada) throw new RegraException($"A {(c.Uso == "bonus" ? "ação bônus" : "ação")} deste turno já foi usada ({c.Nome} precisa dela)."); }
             else if (p.PaAtual < c.CustoPa) throw new RegraException($"PA insuficiente para usar {c.Nome} ({p.PaAtual}/{c.CustoPa}).");
         }
 
         var origem = p.NoTabuleiro ? new Pos(p.X!.Value, p.Y!.Value) : new Pos(0, 0);
+        // D&D: pergaminho lança a magia escrita nele uma vez (sem gastar espaço)
+        if (c.Efeito == "Pergaminho")
+        {
+            if (!m.EhDnd) throw new RegraException("Pergaminhos são do sistema D&D.");
+            if (!emCombate) throw new RegraException("Leia o pergaminho durante o combate, na sua vez.");
+            var magia = m.Skill(c.SkillId ?? 0) ?? throw new RegraException($"O pergaminho [{c.Nome}] está em branco: a magia dele não existe mais.");
+            DndUsarSkill(m, p.Id, magia.Id, alvoPos ?? origem, c);
+            if (--item.Quantidade <= 0) p.Inventario.Remove(item);
+            return;
+        }
         var alvo = c.Alcance == 0 || alvoPos == null || !p.NoTabuleiro ? origem : alvoPos;
         var forma = new Skill { Formato = c.Raio > 0 ? FormatoArea.Raio : FormatoArea.Alvo, Alcance = c.Alcance, TamanhoArea = c.Raio, Nome = c.Nome };
         if (emCombate && Grade.ValidarMira(m.Mapa, forma, origem, alvo) is { } erro) throw new RegraException(erro);
 
-        if (emCombate) { if (m.EhDnd) est!.AcaoUsada = true; else p.PaAtual -= c.CustoPa; }
+        if (emCombate) { if (m.EhDnd) GastarAcao(est!, c.Uso, c.Nome); else p.PaAtual -= c.CustoPa; }
         if (--item.Quantidade <= 0) p.Inventario.Remove(item);
 
         // fora do tabuleiro (ou fora de combate sem alvo) o efeito é só em quem usa
@@ -319,6 +329,7 @@ public partial class MotorCombate
         if (atingidos.Count == 0 && c.Alcance == 0) atingidos.Add(p);
 
         var skin = SkinDe(m, p);
+        if (m.EhDnd && c.Efeito is "Dano" or "Cura") { DndUsarConsumivel(m, p, c, area, atingidos, emCombate); return; }
         switch (c.Efeito)
         {
             case "Dano":

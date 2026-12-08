@@ -200,6 +200,45 @@ public static class Exemplos
         }
         foreach (var p in todos) p.VidaAtual = Regras.VidaMax(p, m);
 
+        // armas e armaduras no jeito do D&D (dado da arma, propriedades, tipo de armadura)
+        void Arma(string nome, int q, int f, int alc, Atributo at, params string[] props)
+        {
+            if (m.Equipamentos.FirstOrDefault(e => e.Nome == nome) is not { } e) return;
+            e.Quantidade = q; e.Faces = f; e.Alcance = alc; e.Atributo = at; e.Propriedades = props.ToList();
+        }
+        Arma("Espada Longa", 1, 8, 1, Atributo.For);
+        Arma("Machado de Guerra", 1, 12, 1, Atributo.For, "pesada", "duasMaos");
+        Arma("Arco Curto", 1, 6, 16, Atributo.Des, "duasMaos");
+        Arma("Cajado de Freixo", 1, 6, 1, Atributo.For);
+        Arma("Adaga Curva", 1, 4, 1, Atributo.Des, "acuidade", "leve");
+        Arma("Maça Benta", 1, 6, 1, Atributo.For);
+        Arma("Funda", 1, 4, 6, Atributo.Des);
+        Arma("Mordida", 1, 6, 1, Atributo.Des, "acuidade");
+        void Armadura(string nome, string tipo, int ca)
+        {
+            if (m.Equipamentos.FirstOrDefault(e => e.Nome == nome) is { } e) { e.TipoArmadura = tipo; e.CaBase = ca; }
+        }
+        Armadura("Gibão de Couro", "leve", 11);
+        Armadura("Cota de Malha", "pesada", 16);
+        Armadura("Placas Antigas", "media", 12);
+        foreach (var e in m.Equipamentos.Where(e => e.Tipo == TipoEquipamento.Amuleto)) { e.Raridade = "incomum"; e.Sintonizacao = true; }
+        var escudo = new Equipamento { Id = m.NovoId(), Nome = "Escudo de Carvalho", Tipo = TipoEquipamento.Escudo, Armadura = 2, Descricao = "Pesado, mas segura uma machadada." };
+        m.Equipamentos.Add(escudo);
+        foreach (var p in todos)
+        {
+            if (p.Nome == "Irmã Sol") p.SecundariaId = escudo.Id;
+            if (p.AmuletoId is int am) { p.MagicosIds.Add(am); p.AmuletoId = null; } // no D&D o amuleto vira item mágico sintonizado
+        }
+
+        // consumíveis no jeito do D&D (bônus fixo, CD de resistência)
+        foreach (var c in m.Consumiveis)
+            switch (c.Nome)
+            {
+                case "Poção de Cura": c.Quantidade = 2; c.Faces = 4; c.BonusFixo = 2; break;
+                case "Bomba de Fogo": c.Quantidade = 2; c.Faces = 6; c.Cd = 12; c.Resistencia = Atributo.Des; c.Alcance = 6; break;
+                case "Frasco de Óleo": c.Quantidade = 1; c.Faces = 4; c.Cd = 10; c.Resistencia = Atributo.Des; c.Alcance = 6; break;
+            }
+
         // nenhuma skill do Legado vem junto: tira das fichas e o livro que ensinava uma delas
         foreach (var p in todos) p.SkillIds.Clear();
         m.Skills.Clear();

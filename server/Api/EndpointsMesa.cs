@@ -319,6 +319,7 @@ public static class EndpointsMesa
             ForaDeCombate(m, p);
             var item = p.Inventario.FirstOrDefault(i => i.Id == iid && i.Tipo == "equipamento") ?? throw new RegraException("Item não encontrado na mochila.");
             var eq = m.Equipamento(item.RefId) ?? throw new RegraException("Esse item não existe mais.");
+            if (m.EhDnd) { EquiparDnd(m, p, item, eq, ctx.Request.Query["mao"] == "secundaria"); return; }
             int? antigo = eq.Tipo switch { TipoEquipamento.Arma => p.ArmaId, TipoEquipamento.Armadura => p.ArmaduraId, _ => p.AmuletoId };
             switch (eq.Tipo) { case TipoEquipamento.Arma: p.ArmaId = eq.Id; break; case TipoEquipamento.Armadura: p.ArmaduraId = eq.Id; break; default: p.AmuletoId = eq.Id; break; }
             if (--item.Quantidade <= 0) p.Inventario.Remove(item);
@@ -329,9 +330,17 @@ public static class EndpointsMesa
         {
             var p = Dono(m, q, pid);
             ForaDeCombate(m, p);
-            int? eid = dto.Slot switch { "arma" => p.ArmaId, "armadura" => p.ArmaduraId, _ => p.AmuletoId };
+            // slots: arma, secundaria, armadura, amuleto, magico:{id}
+            int? eid = dto.Slot switch
+            {
+                "arma" => p.ArmaId, "armadura" => p.ArmaduraId, "secundaria" => p.SecundariaId,
+                _ when dto.Slot.StartsWith("magico:") && int.TryParse(dto.Slot[7..], out var mid) && p.MagicosIds.Contains(mid) => mid,
+                _ => p.AmuletoId
+            };
             if (eid == null) return;
-            if (dto.Slot == "arma") p.ArmaId = null; else if (dto.Slot == "armadura") p.ArmaduraId = null; else p.AmuletoId = null;
+            if (dto.Slot == "arma") p.ArmaId = null; else if (dto.Slot == "armadura") p.ArmaduraId = null;
+            else if (dto.Slot == "secundaria") p.SecundariaId = null; else if (dto.Slot.StartsWith("magico:")) p.MagicosIds.Remove(eid.Value);
+            else p.AmuletoId = null;
             AdicionarItem(m, p, "equipamento", eid.Value, 1);
             p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
         }));
@@ -645,6 +654,49 @@ public static class EndpointsMesa
         v.Visivel = d.Visivel;
     }
 
+    /// <summary>
+    /// Equipar no D&D: arma na mão principal (ou na secundária, se leve), escudo na mão livre, armadura no corpo e
+    /// itens mágicos em uso (até 3 sintonizados). O que sai do lugar volta para a mochila.
+    /// </summary>
+    private static void EquiparDnd(Mesa m, Personagem p, ItemInventario item, Equipamento eq, bool naSecundaria)
+    {
+        var devolver = new List<int>();
+        var principal = m.Equipamento(p.ArmaId);
+        switch (eq.Tipo)
+        {
+            case TipoEquipamento.Arma when naSecundaria:
+                if (!eq.Tem("leve")) throw new RegraException($"Na outra mão só vai arma leve (ou um escudo).");
+                if (principal?.Tem("duasMaos") == true) throw new RegraException($"[{principal.Nome}] usa as duas mãos.");
+                if (p.SecundariaId is int s1) devolver.Add(s1);
+                p.SecundariaId = eq.Id;
+                break;
+            case TipoEquipamento.Arma:
+                if (p.ArmaId is int a1) devolver.Add(a1);
+                p.ArmaId = eq.Id;
+                if (eq.Tem("duasMaos") && p.SecundariaId is int s2) { devolver.Add(s2); p.SecundariaId = null; }
+                break;
+            case TipoEquipamento.Escudo:
+                if (principal?.Tem("duasMaos") == true) throw new RegraException($"[{principal.Nome}] usa as duas mãos: não dá para usar escudo junto.");
+                if (p.SecundariaId is int s3) devolver.Add(s3);
+                p.SecundariaId = eq.Id;
+                break;
+            case TipoEquipamento.Armadura:
+                if (p.ArmaduraId is int r1) devolver.Add(r1);
+                p.ArmaduraId = eq.Id;
+                break;
+            default: // item mágico
+                if (p.MagicosIds.Contains(eq.Id)) throw new RegraException($"{p.Nome} já está usando [{eq.Nome}].");
+                if (eq.Sintonizacao && RegrasDnd.Sintonizados(p, m) >= RegrasDnd.SintonizacaoMax)
+                    throw new RegraException($"{p.Nome} já está sintonizado com {RegrasDnd.SintonizacaoMax} itens. Tire um antes.");
+                if (p.MagicosIds.Count >= 6) throw new RegraException("Itens mágicos demais em uso (máximo 6).");
+                p.MagicosIds.Add(eq.Id);
+                break;
+        }
+        if (--item.Quantidade <= 0) p.Inventario.Remove(item);
+        foreach (var d in devolver) AdicionarItem(m, p, "equipamento", d, 1);
+        p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
+    }
+
     private static void CopiarConsumivel(Consumivel d, Consumivel c)
     {
         c.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Item sem nome" : d.Nome.Trim(), 40);
@@ -661,5 +713,15 @@ public static class EndpointsMesa
         c.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
         c.Superficie = Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
         c.CustoPa = Math.Clamp(d.CustoPa, 1, 6);
+        // D&D: pergaminho lança uma magia uma vez; bônus fixo no dado; ação ou bônus; resistência para dano
+        if (d.Efeito == "Pergaminho") { c.Efeito = "Pergaminho"; c.SkillId = d.SkillId; }
+        c.Quantidade = Math.Clamp(d.Quantidade, 1, 20);
+        c.Alcance = Math.Clamp(d.Alcance, 0, 30);
+        c.Raio = Math.Clamp(d.Raio, 0, 4);
+        c.BonusFixo = Math.Clamp(d.BonusFixo, 0, 30);
+        c.Uso = d.Uso == "bonus" ? "bonus" : "acao";
+        c.Cd = c.Efeito == "Dano" ? Math.Clamp(d.Cd, 0, 25) : 0;
+        c.Resistencia = d.Resistencia;
+        c.MetadeSePassar = d.MetadeSePassar;
     }
 }

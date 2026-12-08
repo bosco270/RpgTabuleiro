@@ -7,10 +7,11 @@ public partial class MotorCombate
     // Elementos que são golpe com arma (pose de golpe); o resto é magia (pose de conjurar).
     private static readonly HashSet<string> ElementosDeGolpe = new() { "", "corte", "impacto", "flecha" };
 
-    public void Atacar(Mesa m, int personagemId, Pos alvoPos)
+    public void Atacar(Mesa m, int personagemId, Pos alvoPos, bool secundaria = false)
     {
         var antes = Antes(m);
-        AtacarSemAnimar(m, personagemId, alvoPos);
+        if (secundaria) { if (!m.EhDnd) throw new RegraException("O ataque com a outra mão é do sistema D&D."); DndAtacar(m, personagemId, alvoPos, true); }
+        else AtacarSemAnimar(m, personagemId, alvoPos);
         if (m.Personagem(personagemId) is { } p) Animar(m, antes, "ataque", p, new() { alvoPos }, "golpe");
     }
 

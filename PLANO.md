@@ -213,8 +213,12 @@ nos personagens de exemplo e nenhuma skill. Mínimo de mapa no D&D: 18×12. O gi
 virando, com uma rosa dos ventos mostrando onde era o topo.
 Ideia pendente: **usos por descanso** (1 vez por descanso curto/longo) para golpes de guerreiro, além de truque e espaço de magia.
 
+**Itens no jeito do D&D (08/12):** duas mãos (escudo ou segunda arma leve), armadura leve/média/pesada com a CA
+calculada, propriedades de arma, itens mágicos com raridade e sintonização (máx. 3), consumíveis com bônus fixo,
+ação/bônus e resistência, pergaminhos, e a ajuda de criação para armas, armaduras, itens mágicos e consumíveis.
+
 **Ainda falta no D&D:** classes e níveis (segunda versão); atacar herói caído (hoje não dá para mirar nele);
-consumíveis de dano com resistência; amuletos com bônus no D&D; opção de mesa para suavizar a sorte.
+usos por descanso para golpes de guerreiro; opção de mesa para suavizar a sorte.
 
 **Ordem de construção:**
 1. Mesa com o campo "sistema", a troca na aba Mesa e um motor de regras por sistema no servidor (o Legado não muda).

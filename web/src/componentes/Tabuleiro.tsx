@@ -12,7 +12,7 @@ import { DefsCenario, OBJETOS_NO_CHAO, ObjetoDeCima, ObjetoEmPe, Saquinho, vizin
 export type Modo =
   | { tipo: "nada" }
   | { tipo: "mover" }
-  | { tipo: "atacar" }
+  | { tipo: "atacar"; secundaria?: boolean }
   | { tipo: "skill"; skill: Skill }
   | { tipo: "posicionar"; personagemId: number }
   | { tipo: "objeto"; objeto: string }
@@ -209,7 +209,10 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     }
 
     if (modo.tipo === "skill" || modo.tipo === "item") {
-      const s = modo.tipo === "skill" ? modo.skill : itemComoSkill(modo.consumivel);
+      // pergaminho mira como a magia escrita nele
+      const s = modo.tipo === "skill" ? modo.skill
+        : modo.consumivel.efeito === "Pergaminho" ? mesa.skills.find((x) => x.id === modo.consumivel.skillId) ?? itemComoSkill(modo.consumivel)
+        : itemComoSkill(modo.consumivel);
       const forma = s.categoria === "Teleporte" || s.categoria === "Invocacao" ? { ...s, formato: "Alvo" as const } : s;
       if (forma.formato === "Alvo" || forma.formato === "Raio") {
         for (let x = posAtor.x - s.alcance; x <= posAtor.x + s.alcance; x++)

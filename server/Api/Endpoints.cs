@@ -12,7 +12,7 @@ public record NomeMapaDto(string? Nome);
 public record SistemaDto(string Sistema);
 public record EspacoDto(int Nivel, int Mudanca);
 public record VantagemDto(string? Tipo);
-public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId);
+public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId, bool Secundaria = false);
 public record PassarDto(int PersonagemId);
 public record TextoDto(string Texto, int? ComoPersonagemId = null, int? ParaJogadorId = null, bool ParaMestre = false);
 public record RolarDto(string Expressao, string? Motivo, int? PersonagemId, bool Secreto = false);
@@ -241,7 +241,7 @@ public static class Endpoints
         {
             q.ExigirMestre();
             var e = new Equipamento { Id = m.NovoId() };
-            CopiarEquipamento(dto, e);
+            CopiarEquipamento(dto, e, m.EhDnd);
             m.Equipamentos.Add(e);
         }));
 
@@ -250,7 +250,7 @@ public static class Endpoints
             q.ExigirMestre();
             var e = m.Equipamento(eid) ?? throw new RegraException("Equipamento não encontrado.");
             var tipoAntes = e.Tipo;
-            CopiarEquipamento(dto, e);
+            CopiarEquipamento(dto, e, m.EhDnd);
             if (e.Tipo != tipoAntes) Desequipar(m, eid);
             foreach (var p in m.Personagens) p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
         }));
@@ -512,7 +512,7 @@ public static class Endpoints
             Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Mover(m, dto.PersonagemId, new Pos(dto.X, dto.Y)); }));
 
         mesa.MapPost("/combate/atacar", (string id, AcaoDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
-            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Atacar(m, dto.PersonagemId, new Pos(dto.X, dto.Y)); }));
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Atacar(m, dto.PersonagemId, new Pos(dto.X, dto.Y), dto.Secundaria); }));
 
         mesa.MapPost("/combate/skill", (string id, AcaoDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
             Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) =>
@@ -691,6 +691,14 @@ public static class Endpoints
         p.ArmaId = Tipo(m, d.ArmaId, TipoEquipamento.Arma);
         p.ArmaduraId = Tipo(m, d.ArmaduraId, TipoEquipamento.Armadura);
         p.AmuletoId = Tipo(m, d.AmuletoId, TipoEquipamento.Amuleto);
+        // D&D: mão secundária (escudo ou arma leve) e itens mágicos em uso
+        var sec = m.Equipamento(d.SecundariaId);
+        p.SecundariaId = sec is { Tipo: TipoEquipamento.Escudo } || sec is { Tipo: TipoEquipamento.Arma } && sec.Tem("leve") ? sec.Id : null;
+        if (p.SecundariaId != null && m.Equipamento(p.ArmaId)?.Tem("duasMaos") == true)
+            throw new RegraException($"[{m.Equipamento(p.ArmaId)!.Nome}] usa as duas mãos: não sobra mão para [{sec!.Nome}].");
+        p.MagicosIds = (d.MagicosIds ?? new()).Where(i => m.Equipamento(i)?.Tipo == TipoEquipamento.Amuleto).Distinct().Take(6).ToList();
+        if (p.MagicosIds.Count(i => m.Equipamento(i)!.Sintonizacao) > RegrasDnd.SintonizacaoMax)
+            throw new RegraException($"Cada personagem se sintoniza com no máximo {RegrasDnd.SintonizacaoMax} itens mágicos.");
         p.SkillIds = (d.SkillIds ?? new()).Where(id => m.Skill(id) != null).Distinct().ToList();
     }
 
@@ -767,22 +775,36 @@ public static class Endpoints
         }
     }
 
-    private static void CopiarEquipamento(Equipamento d, Equipamento e)
+    private static void CopiarEquipamento(Equipamento d, Equipamento e, bool dnd = false)
     {
         e.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Item sem nome" : d.Nome, 40);
         e.Descricao = Limitar(d.Descricao ?? "", 500);
         e.Tipo = d.Tipo;
         e.Quantidade = Math.Clamp(d.Quantidade, 1, Regras.ArmaDadosMax);
         e.Faces = Math.Clamp(d.Faces, 2, Regras.ArmaFacesMax);
-        e.Alcance = Math.Clamp(d.Alcance, 1, Regras.ArmaAlcanceMax);
+        e.Alcance = Math.Clamp(d.Alcance, 1, dnd ? 30 : Regras.ArmaAlcanceMax);
         e.Atributo = d.Atributo;
-        e.Armadura = e.Tipo == TipoEquipamento.Armadura ? Math.Clamp(d.Armadura, 0, Regras.ArmaduraMax) : 0;
+        e.Armadura = e.Tipo == TipoEquipamento.Armadura ? Math.Clamp(d.Armadura, 0, Regras.ArmaduraMax)
+                   : e.Tipo == TipoEquipamento.Escudo ? Math.Clamp(d.Armadura, 0, 3) : 0;
+        // D&D
+        var props = new[] { "acuidade", "leve", "pesada", "duasMaos", "alcance" };
+        e.Propriedades = e.Tipo == TipoEquipamento.Arma ? (d.Propriedades ?? new()).Where(props.Contains).Distinct().ToList() : new();
+        if (e.Tem("leve") && e.Tem("pesada")) throw new RegraException("Uma arma não pode ser leve e pesada ao mesmo tempo.");
+        e.BonusMagico = e.Tipo == TipoEquipamento.Amuleto ? 0 : Math.Clamp(d.BonusMagico, 0, 3);
+        e.TipoArmadura = e.Tipo == TipoEquipamento.Armadura && d.TipoArmadura is "leve" or "media" or "pesada" ? d.TipoArmadura : "";
+        e.CaBase = e.TipoArmadura != "" ? Math.Clamp(d.CaBase, 10, 20) : 0;
+        e.Raridade = d.Raridade is "comum" or "incomum" or "raro" or "muitoRaro" or "lendario" ? d.Raridade : "comum";
+        e.Sintonizacao = e.Tipo == TipoEquipamento.Amuleto && d.Sintonizacao;
+        e.BonusCa = e.Tipo == TipoEquipamento.Amuleto ? Math.Clamp(d.BonusCa, 0, 3) : 0;
+        e.BonusResistencia = e.Tipo == TipoEquipamento.Amuleto ? Math.Clamp(d.BonusResistencia, 0, 3) : 0;
         int b = Regras.ItemBonusMax;
         e.BonusFor = Math.Clamp(d.BonusFor, -b, b);
         e.BonusDes = Math.Clamp(d.BonusDes, -b, b);
         e.BonusCon = Math.Clamp(d.BonusCon, -b, b);
         e.BonusInt = Math.Clamp(d.BonusInt, -b, b);
-        int positivos = new[] { e.BonusFor, e.BonusDes, e.BonusCon, e.BonusInt }.Where(v => v > 0).Sum();
+        e.BonusSab = Math.Clamp(d.BonusSab, -b, b);
+        e.BonusCar = Math.Clamp(d.BonusCar, -b, b);
+        int positivos = new[] { e.BonusFor, e.BonusDes, e.BonusCon, e.BonusInt, e.BonusSab, e.BonusCar }.Where(v => v > 0).Sum();
         if (positivos > Regras.ItemBonusTotalMax)
             throw new RegraException($"Um item pode dar no máximo +{Regras.ItemBonusTotalMax} em atributos somados (este dá +{positivos}).");
     }
@@ -794,6 +816,8 @@ public static class Endpoints
             if (p.ArmaId == eid) p.ArmaId = null;
             if (p.ArmaduraId == eid) p.ArmaduraId = null;
             if (p.AmuletoId == eid) p.AmuletoId = null;
+            if (p.SecundariaId == eid) p.SecundariaId = null;
+            p.MagicosIds.Remove(eid);
         }
     }
 

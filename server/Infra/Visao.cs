@@ -99,7 +99,7 @@ public static class Visao
             Resist = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.Resistencia(p, a, m)),
             Caido = RegrasDnd.Caido(p, m),
         } : null,
-        p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
+        p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new
         {
             VidaMax = Regras.VidaMax(p, m),

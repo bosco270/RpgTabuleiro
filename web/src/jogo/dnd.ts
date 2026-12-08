@@ -106,3 +106,93 @@ export const REFERENCIA_EQUIP = {
   armadura: "No D&D a armadura dá a CA: leve 11–12, média 13–15, pesada 16–18; escudo +2. Aqui ela soma na CA da ficha.",
   pocao: "Poção de cura simples cura perto de 2d4+2; as mais fortes 4d4+4 a 8d4+8.",
 };
+
+// ------------------------------------------------------------ referências para itens
+// Faixas gerais que costumam funcionar no D&D 5e (palavras e números nossos, não tabelas copiadas).
+
+export const nivelDoGrupo = (m: Mesa) => {
+  const h = m.personagens.filter((p) => !p.npc && !p.invocadoPor);
+  return h.length ? Math.max(1, Math.round(h.reduce((t, p) => t + p.level, 0) / h.length)) : 1;
+};
+
+/** Bônus mágico que costuma aparecer em cada fase do jogo. */
+export const bonusMagicoEsperado = (nivel: number) => (nivel >= 13 ? 3 : nivel >= 9 ? 2 : nivel >= 4 ? 1 : 0);
+
+const avisos = (lista: (Aviso | null)[]) => lista.filter((a): a is Aviso => !!a);
+
+export function avaliarArma(e: import("../tipos").Equipamento, nivelGrupo: number): Aviso[] {
+  const med = media(e.quantidade, e.faces);
+  const p = e.propriedades ?? [];
+  const duas = p.includes("duasMaos"), leve = p.includes("leve"), pesada = p.includes("pesada"), longe = e.alcance > 2;
+  const esp = bonusMagicoEsperado(nivelGrupo);
+  return avisos([
+    leve && med > 3.5 ? { nivel: "alto", texto: `Arma leve costuma ser d4 ou d6 (esta faz ${med.toFixed(1)} em média). Ela é leve justamente para lutar com duas.` } : null,
+    !duas && !leve && med > 5.5 ? { nivel: "alto", texto: `Para uma mão, o comum vai até d10 (média 5,5). Só armas pesadas de duas mãos chegam a d12 ou 2d6.` } : null,
+    duas && med > 7 ? { nivel: "alto", texto: `Duas mãos chega no máximo a d12 ou 2d6 (média 6,5–7). Esta faz ${med.toFixed(1)}.` } : null,
+    pesada && !duas ? { nivel: "baixo", texto: "Arma pesada quase sempre é de duas mãos (machadão, espada grande)." } : null,
+    longe && med > 5.5 ? { nivel: "alto", texto: "Arma de distância costuma ser d6 a d10 (arco longo d8, besta pesada d10)." } : null,
+    (e.bonusMagico ?? 0) > esp ? { nivel: "alto", texto: `+${e.bonusMagico} é forte para um grupo de nível ${nivelGrupo}: o comum é +1 a partir do nível 4–5, +2 do 9 e +3 do 13.` } : null,
+    { nivel: "ok", texto: `Dano médio ${med.toFixed(1)}${e.bonusMagico ? ` + ${e.bonusMagico} mágico` : ""} + atributo. Referência: adaga 1d4, espada 1d8, machadão 1d12.` },
+  ]);
+}
+
+export const FAIXA_ARMADURA: Record<string, [number, number, string]> = {
+  leve: [11, 12, "couro, couro batido: base + DES inteira"],
+  media: [12, 15, "gibão de peles, camisão de malha, meia-armadura: base + DES até +2"],
+  pesada: [14, 18, "cota de anéis, cota de malha, placas: só a base, sem DES"],
+};
+
+export function avaliarArmadura(e: import("../tipos").Equipamento, nivelGrupo: number): Aviso[] {
+  if (e.tipo === "Escudo") {
+    const total = (e.armadura || 2) + (e.bonusMagico ?? 0);
+    return avisos([
+      (e.armadura || 2) > 2 ? { nivel: "alto", texto: "Escudo comum dá +2 na CA; mais que isso só se for mágico (+1 a +3 por cima)." } : null,
+      { nivel: "ok", texto: `Soma +${total} na CA. Ocupa a outra mão: não dá para usar com arma de duas mãos nem lutar com duas armas.` },
+    ]);
+  }
+  const tipo = e.tipoArmadura;
+  if (!tipo) return [{ nivel: "baixo", texto: "Escolha leve, média ou pesada para a CA ser calculada no jeito do D&D." }];
+  const [min, max, ex] = FAIXA_ARMADURA[tipo];
+  const ca = e.caBase ?? 0;
+  const final = (des: number) => ca + (e.bonusMagico ?? 0) + (tipo === "leve" ? des : tipo === "media" ? Math.min(2, des) : 0);
+  return avisos([
+    ca < min || ca > max ? { nivel: ca > max ? "alto" : "baixo", texto: `Armadura ${NOME_TIPO[tipo]} costuma ter CA ${min}–${max} (${ex}).` } : null,
+    (e.bonusMagico ?? 0) > bonusMagicoEsperado(nivelGrupo) ? { nivel: "alto", texto: `+${e.bonusMagico} é forte para um grupo de nível ${nivelGrupo}.` } : null,
+    final(4) + 2 > 21 ? { nivel: "alto", texto: `Com escudo, alguém bem ágil chega a CA ${final(4) + 2}. Acima de 20 os inimigos quase não acertam.` } : null,
+    { nivel: "ok", texto: `CA com DES +0: ${final(0)} · DES +2: ${final(2)} · DES +4: ${final(4)} (escudo soma +2).` },
+  ]);
+}
+const NOME_TIPO: Record<string, string> = { leve: "leve", media: "média", pesada: "pesada" };
+
+const PODER_RARIDADE: Record<string, number> = { comum: 0, incomum: 1, raro: 2, muitoRaro: 3, lendario: 4 };
+
+export function avaliarItemMagico(e: import("../tipos").Equipamento): Aviso[] {
+  const atr = [e.bonusFor, e.bonusDes, e.bonusCon, e.bonusInt, e.bonusSab ?? 0, e.bonusCar ?? 0].filter((v) => v > 0).reduce((a, b) => a + b, 0);
+  // +2 num atributo vale mais ou menos +1 de CA ou de resistência
+  const poder = (e.bonusCa ?? 0) + (e.bonusResistencia ?? 0) + atr / 2;
+  const esperado = PODER_RARIDADE[e.raridade ?? "comum"];
+  return avisos([
+    poder > esperado ? { nivel: "alto", texto: `Forte para um item ${e.raridade === "muitoRaro" ? "muito raro" : e.raridade ?? "comum"}. O comum: incomum +1, raro +2, muito raro +3 (CA, resistência; +2 num atributo conta como +1).` } : null,
+    poder >= 1 && !e.sintonizacao ? { nivel: "baixo", texto: "Item com bônus de CA, resistência ou atributo quase sempre pede sintonização (é o que segura o limite de 3)." } : null,
+    poder === 0 ? { nivel: "ok", texto: "Sem bônus de número: bom para itens de história (uma chave, um medalhão que brilha perto de mortos-vivos)." } : null,
+    poder > 0 && poder <= esperado ? { nivel: "ok", texto: "Na medida para a raridade." } : null,
+  ]);
+}
+
+export function avaliarConsumivel(c: import("../tipos").Consumivel): Aviso[] {
+  const med = media(c.quantidade, c.faces) + (c.bonusFixo ?? 0);
+  if (c.efeito === "Cura") {
+    const nivel = med <= 9 ? "comum (2d4+2)" : med <= 18 ? "maior (4d4+4)" : med <= 32 ? "superior (8d4+8)" : "suprema (10d4+20)";
+    return [{ nivel: med > 50 ? "alto" : "ok", texto: `Cura média ${med.toFixed(0)}: no nível de uma poção ${nivel}. Quanto mais cura, mais rara e cara.` }];
+  }
+  if (c.efeito === "Dano") {
+    const area = c.raio > 0;
+    const ref = c.cd ? (area ? 10 : 12) : 5;
+    return avisos([
+      !c.cd ? { nivel: med > ref ? "alto" : "ok", texto: `Acerta direto, sem resistência: o comum é pouco dano (perto de 1d4–2d4). Este faz ${med.toFixed(0)}.` }
+        : { nivel: med > ref * 1.4 ? "alto" : "ok", texto: `Dano médio ${med.toFixed(0)} com CD ${c.cd}. Frasco ou bomba comum: perto de 2d6–3d6 e CD 10–13; mais que isso é item raro (dano de magia de 1º–2º nível).` },
+      c.cd && c.cd > 15 ? { nivel: "alto", texto: `CD ${c.cd} é alta para item: a maioria fica entre 10 e 13.` } : null,
+    ]);
+  }
+  return [];
+}

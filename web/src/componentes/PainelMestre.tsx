@@ -10,6 +10,7 @@ import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
 import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
+import { AbaItensDnd } from "./ItensDnd";
 import { LIM_DND, NOME_ATR, SEIS, descreverDnd, ehDnd, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
@@ -137,6 +138,63 @@ function AbaPersonagens({ mesa, chamar, setModo, abrirImagem, abrirMochila }: {
   );
 }
 
+/** Equipamento no D&D: as duas mãos, a armadura e os itens mágicos em uso (até 3 sintonizados). */
+function EquipDnd({ mesa, p, muda }: { mesa: Mesa; p: Personagem; muda: <K extends keyof Personagem>(k: K, v: Personagem[K]) => void }) {
+  const eqs = mesa.equipamentos;
+  const principal = eqs.find((e) => e.id === p.armaId);
+  const duasMaos = !!principal?.propriedades?.includes("duasMaos");
+  const magicos = p.magicosIds ?? [];
+  const sint = magicos.filter((id) => eqs.find((e) => e.id === id)?.sintonizacao).length;
+  return (
+    <fieldset className="equip-dnd">
+      <legend>Equipamento</legend>
+      <div className="linha">
+        <label>Mão principal
+          <select value={p.armaId ?? ""} onChange={(e) => {
+            const id = e.target.value ? Number(e.target.value) : null;
+            muda("armaId", id);
+            if (eqs.find((x) => x.id === id)?.propriedades?.includes("duasMaos")) muda("secundariaId", null);
+          }}>
+            <option value="">Punhos</option>
+            {eqs.filter((e) => e.tipo === "Arma").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>)}
+          </select>
+        </label>
+        <label>Outra mão
+          <select value={p.secundariaId ?? ""} disabled={duasMaos} onChange={(e) => muda("secundariaId", e.target.value ? Number(e.target.value) : null)}>
+            <option value="">{duasMaos ? "Ocupada (duas mãos)" : "Livre"}</option>
+            {eqs.filter((e) => e.tipo === "Escudo" || (e.tipo === "Arma" && e.propriedades?.includes("leve"))).map((e) => (
+              <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>
+            ))}
+          </select>
+        </label>
+        <label>Armadura
+          <select value={p.armaduraId ?? ""} onChange={(e) => muda("armaduraId", e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Sem armadura (CA da ficha)</option>
+            {eqs.filter((e) => e.tipo === "Armadura").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>)}
+          </select>
+        </label>
+      </div>
+      {eqs.some((e) => e.tipo === "Amuleto") && (
+        <div className="magicos-check">
+          <span className="sutil">Itens mágicos em uso · sintonizados {sint}/3</span>
+          {eqs.filter((e) => e.tipo === "Amuleto").map((e) => {
+            const marcado = magicos.includes(e.id);
+            const bloqueado = !marcado && !!e.sintonizacao && sint >= 3;
+            return (
+              <label key={e.id} className="check" title={bloqueado ? "Já tem 3 itens sintonizados" : resumoItem(e, true)}>
+                <input type="checkbox" checked={marcado} disabled={bloqueado}
+                  onChange={(ev) => muda("magicosIds", ev.target.checked ? [...magicos, e.id] : magicos.filter((x) => x !== e.id))} />
+                {e.nome} <span className="sutil">({resumoItem(e, true)})</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+      <p className="sutil">A CA vem da armadura (leve soma a DES, média até +2, pesada não soma), mais escudo e itens mágicos. Sem armadura, vale a CA da ficha.</p>
+    </fieldset>
+  );
+}
+
 function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial: Personagem; chamar: Chamar; aoFechar: () => void }) {
   const [p, setP] = useState<Personagem>({ ...inicial, skillIds: [...inicial.skillIds] });
   const muda = <K extends keyof Personagem>(k: K, v: Personagem[K]) => setP((a) => ({ ...a, [k]: v }));
@@ -224,6 +282,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <p className="previa">Vida {prev.vida} · PA {prev.pa} (+{prev.regen}/turno) · anda {prev.movimento} · {prev.skills} skill{prev.skills > 1 ? "s" : ""}/turno · armadura {prev.armadura}{prev.aparo ? ` · ${prev.aparo}% aparo` : ""}</p>
       </>)}
 
+      {dnd ? <EquipDnd mesa={mesa} p={p} muda={muda} /> : (<>
       <div className="linha">
         {(["Arma", "Armadura", "Amuleto"] as const).map((t) => {
           const k = t === "Arma" ? "armaId" : t === "Armadura" ? "armaduraId" : "amuletoId";
@@ -242,6 +301,8 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
           {equipados.filter(Boolean).map((e) => <li key={e!.id}><strong>{e!.nome}</strong> — {resumoItem(e!)}</li>)}
         </ul>
       )}
+
+      </>)}
 
       <fieldset className="skills-check">
         <legend>{dnd ? "Ataques e magias" : "Skills"}</legend>
@@ -588,6 +649,7 @@ const novoItem = (): Equipamento => ({
 
 function AbaItens({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Equipamento | null>(null);
+  if (ehDnd(mesa)) return <AbaItensDnd mesa={mesa} chamar={chamar} rodape={<ListaConsumiveis mesa={mesa} chamar={chamar} />} />;
   if (editando) return <FormItem inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} />;
   return (
     <div className="aba">

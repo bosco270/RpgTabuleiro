@@ -276,7 +276,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         return;
       case "atacar":
         if (!ator) return;
-        if (await acao("POST", "/combate/atacar", { personagemId: ator.id, ...pos })) setModo({ tipo: "nada" });
+        if (await acao("POST", "/combate/atacar", { personagemId: ator.id, ...pos, secundaria: modo.tipo === "atacar" && !!modo.secundaria })) setModo({ tipo: "nada" });
         return;
       case "skill":
         if (!ator) return;

@@ -697,6 +697,64 @@ Teste("mesa nova nasce no D&D, com mapa 24×16, fichas D&D e sem skills", () =>
     }
     Verdade(m.Personagens.All(p => p.Inventario.All(i => m.Consumiveis.Any(c => c.Id == i.RefId) || i.Tipo == "equipamento")), "item fantasma");
 });
+Teste("D&D: CA com armadura leve, média, pesada e escudo", () =>
+{
+    var (m, _) = DuploDnd(); var g = m.Personagem(10)!; // DES 18 (+4)
+    m.Equipamentos.Add(new Equipamento { Id = 20, Tipo = TipoEquipamento.Armadura, TipoArmadura = "leve", CaBase = 11 });
+    m.Equipamentos.Add(new Equipamento { Id = 21, Tipo = TipoEquipamento.Armadura, TipoArmadura = "media", CaBase = 14 });
+    m.Equipamentos.Add(new Equipamento { Id = 22, Tipo = TipoEquipamento.Armadura, TipoArmadura = "pesada", CaBase = 18, BonusMagico = 1 });
+    m.Equipamentos.Add(new Equipamento { Id = 23, Tipo = TipoEquipamento.Escudo, Armadura = 2 });
+    m.Equipamentos.Add(new Equipamento { Id = 24, Tipo = TipoEquipamento.Amuleto, BonusCa = 1, Sintonizacao = true });
+    g.ArmaduraId = 20; Igual(15, RegrasDnd.Ca(g, m), "leve");
+    g.ArmaduraId = 21; Igual(16, RegrasDnd.Ca(g, m), "média (DES até +2)");
+    g.ArmaduraId = 22; Igual(19, RegrasDnd.Ca(g, m), "pesada +1");
+    g.SecundariaId = 23; g.MagicosIds.Add(24); Igual(22, RegrasDnd.Ca(g, m), "escudo e anel");
+});
+Teste("D&D: arma com acuidade usa a DES quando é melhor; +1 soma no acerto", () =>
+{
+    var (m, _) = DuploDnd(); var g = m.Personagem(10)!; // FOR 16 (+3), DES 18 (+4)
+    m.Equipamentos.Add(new Equipamento { Id = 30, Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 6, Propriedades = new() { "acuidade", "leve" }, BonusMagico = 1 });
+    g.ArmaId = 30;
+    Igual(Atributo.Des, RegrasDnd.AtributoArma(g, m.Equipamento(30), m));
+    Igual(2 + 4 + 1, RegrasDnd.AcertoArma(g, m.Equipamento(30), m));
+});
+Teste("D&D: duas armas leves: a mão secundária ataca como ação bônus depois do ataque", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Equipamentos.Add(new Equipamento { Id = 31, Nome = "Adaga", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 4, Propriedades = new() { "leve", "acuidade" } });
+    var g = m.Personagem(10)!; g.ArmaId = 31; g.SecundariaId = 31;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    var est = m.Combate.Estado(10); est.AcaoUsada = est.BonusUsada = est.Atacou = false;
+    try { motor.Atacar(m, 10, new Pos(1, 2), true); throw new Exception("atacou com a secundária antes"); } catch (RegraException) { }
+    motor.Atacar(m, 10, new Pos(1, 2));
+    if (m.Personagem(11)!.Vivo) { motor.Atacar(m, 10, new Pos(1, 2), true); Verdade(est.BonusUsada, "gastou o bônus"); }
+});
+Teste("D&D: consumível de dano com CD: quem passa leva metade", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    var bomba = new Consumivel { Id = 40, Nome = "Bomba", Efeito = "Dano", Quantidade = 4, Faces = 6, Alcance = 5, Raio = 1, Cd = 30, Resistencia = Atributo.Des };
+    m.Consumiveis.Add(bomba);
+    var g = m.Personagem(10)!; g.Inventario.Add(new ItemInventario { Id = 41, Tipo = "consumivel", RefId = 40, Quantidade = 1 });
+    var orc = m.Personagem(11)!; orc.X = 5; orc.Y = 2; orc.VidaAtual = 999; orc.Dnd.VidaMax = 999;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10); m.Combate.Estado(10).AcaoUsada = false;
+    motor.UsarItem(m, 10, 41, new Pos(5, 2));
+    var e = m.Log.Last(x => x.Tipo == "acao");
+    Verdade(e.Texto.Contains("contra CD 30") && e.Texto.Contains("falhou"), "CD 30 ninguém passa");
+    Igual(999 - e.Rolagens[0].Total, orc.VidaAtual);
+});
+Teste("D&D: pergaminho lança a magia sem gastar espaço", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Consumiveis.Add(new Consumivel { Id = 50, Nome = "Pergaminho de Bola", Efeito = "Pergaminho", SkillId = 5 });
+    var g = m.Personagem(10)!; g.SkillIds.Remove(5);
+    g.Inventario.Add(new ItemInventario { Id = 51, Tipo = "consumivel", RefId = 50, Quantidade = 1 });
+    var orc = m.Personagem(11)!; orc.X = 5; orc.Y = 2;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10); m.Combate.Estado(10).AcaoUsada = false;
+    motor.UsarItem(m, 10, 51, new Pos(5, 2));
+    Igual(0, g.Dnd.EspacosUsados[2], "não gastou espaço");
+    Verdade(!g.Inventario.Any(i => i.Id == 51), "pergaminho acabou");
+    Verdade(m.Log.Any(x => x.Texto.Contains("lida do pergaminho")), "crônica");
+});
 Teste("D&D: skill do Legado não vale na mesa D&D", () =>
 {
     var (m, motor) = DuploDnd(); motor.Iniciar(m);

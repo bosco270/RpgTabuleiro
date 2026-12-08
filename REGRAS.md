@@ -295,6 +295,20 @@ As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/
 - **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
 - **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.
 
+## Equipamento
+- **Mãos**: arma na mão principal; na outra, um **escudo** (+2 na CA) ou uma segunda arma **leve**.
+  Arma de **duas mãos** não deixa usar escudo.
+- **Duas armas leves**: depois de atacar com a ação, a outra mão ataca com a **ação bônus** (sem somar o atributo no dano).
+- **Propriedades**: acuidade (usa a melhor entre FOR e DES), leve, pesada, duas mãos, alcance (2 casas).
+  Arma à distância usa DES. Arma mágica +1 a +3 soma no acerto e no dano.
+- **Armadura**: leve = CA base + DES; média = CA base + DES até +2; pesada = só a CA base. Mágica soma +1 a +3.
+  Sem armadura, vale a CA da ficha.
+- **Itens mágicos**: raridade, bônus em atributos, na CA e em todos os testes de resistência.
+  Os que pedem **sintonização** são no máximo **3** por personagem.
+- **Consumíveis**: dado + bônus fixo; gastam ação ou ação bônus. Os de dano podem pedir **teste de resistência**
+  (CD do item; quem passa leva metade). Poção de cura levanta herói caído.
+- **Pergaminho**: lança uma magia uma vez, sem gastar espaço e sem precisar conhecer.
+- Ao criar qualquer item, a tela compara com faixas comuns do D&D e avisa quando foge muito.
+
 ## Ainda não tem
-- Classes e o que cada uma ganha por nível; atacar herói caído; consumíveis de dano pedindo resistência
-  (hoje acertam direto); amuletos com bônus de atributo (só valem no Legado).
+- Classes e o que cada uma ganha por nível; atacar herói caído.

@@ -35,9 +35,28 @@ public static class RegrasDnd
     };
 
     /// <summary>Valor com os buffs do combate (um buff de +2 FOR sobe o valor em 2, ou seja, +1 no modificador).</summary>
+    /// <summary>O que o personagem tem equipado no D&D (armadura, mãos e itens mágicos em uso).</summary>
+    public static IEnumerable<Equipamento> Equipados(Personagem p, Mesa m)
+    {
+        foreach (var id in new[] { p.ArmaId, p.SecundariaId, p.ArmaduraId, p.AmuletoId }.Concat(p.MagicosIds.Select(x => (int?)x)).Distinct())
+            if (m.Equipamento(id) is { } e) yield return e;
+    }
+
+    public static IEnumerable<Equipamento> Magicos(Personagem p, Mesa m) =>
+        Equipados(p, m).Where(e => e.Tipo == TipoEquipamento.Amuleto);
+
+    public const int SintonizacaoMax = 3;
+    public static int Sintonizados(Personagem p, Mesa m) => Magicos(p, m).Count(e => e.Sintonizacao);
+
+    private static int BonusDeItem(Equipamento e, Atributo a) => a switch
+    {
+        Atributo.For => e.BonusFor, Atributo.Des => e.BonusDes, Atributo.Con => e.BonusCon,
+        Atributo.Int => e.BonusInt, Atributo.Sab => e.BonusSab, _ => e.BonusCar
+    };
+
     public static int Valor(Personagem p, Atributo a, Mesa m)
     {
-        int v = Base(p, a);
+        int v = Base(p, a) + Equipados(p, m).Sum(e => BonusDeItem(e, a));
         if (m.Combate?.Ativo == true && m.Combate.Estados.TryGetValue(p.Id, out var e))
             v += e.Buffs.Where(b => b.Atributo == a).Sum(b => b.Valor);
         return Math.Clamp(v, AtributoMin, AtributoMax);
@@ -47,8 +66,21 @@ public static class RegrasDnd
 
     public static int Prof(Personagem p) => Proficiencia(p.Level);
 
-    /// <summary>CA = a da ficha + armadura equipada.</summary>
-    public static int Ca(Personagem p, Mesa m) => p.Dnd.Ca + (m.Equipamento(p.ArmaduraId)?.Armadura ?? 0);
+    /// <summary>
+    /// CA. Com armadura do D&D: leve = base + DES; média = base + DES (até +2); pesada = só a base.
+    /// Sem armadura: a CA da ficha (a natural, que já conta a DES). Escudo +2 (ou o valor dele) e itens mágicos somam.
+    /// </summary>
+    public static int Ca(Personagem p, Mesa m)
+    {
+        var arm = m.Equipamento(p.ArmaduraId);
+        int des = ModDe(p, Atributo.Des, m);
+        int ca = arm is { TipoArmadura: not "" }
+            ? arm.CaBase + arm.BonusMagico + arm.TipoArmadura switch { "leve" => des, "media" => Math.Min(2, des), _ => 0 }
+            : p.Dnd.Ca + (arm?.Armadura ?? 0);
+        if (m.Equipamento(p.SecundariaId) is { Tipo: TipoEquipamento.Escudo } esc) ca += (esc.Armadura > 0 ? esc.Armadura : 2) + esc.BonusMagico;
+        ca += Magicos(p, m).Sum(e => e.BonusCa);
+        return ca;
+    }
 
     /// <summary>Dificuldade para resistir às magias: 8 + proficiência + modificador do atributo de magia.</summary>
     public static int Cd(Personagem p, Mesa m) => 8 + Prof(p) + ModDe(p, p.Dnd.AtributoMagia, m);
@@ -58,10 +90,18 @@ public static class RegrasDnd
 
     /// <summary>Arma: usa FOR ou DES (o que a arma pedir). Proficiência sempre (sem classes por enquanto).</summary>
     public static Atributo AtributoArma(Equipamento? arma) => arma?.Atributo == Atributo.Des ? Atributo.Des : Atributo.For;
-    public static int AcertoArma(Personagem p, Equipamento? arma, Mesa m) => Prof(p) + ModDe(p, AtributoArma(arma), m);
+    /// <summary>Acuidade: usa o melhor entre FOR e DES. Arma de distância usa DES; o resto, FOR.</summary>
+    public static Atributo AtributoArma(Personagem p, Equipamento? arma, Mesa m) =>
+        arma != null && arma.Tem("acuidade") ? (ModDe(p, Atributo.Des, m) > ModDe(p, Atributo.For, m) ? Atributo.Des : Atributo.For) : AtributoArma(arma);
+    public static int AcertoArma(Personagem p, Equipamento? arma, Mesa m) => Prof(p) + ModDe(p, AtributoArma(p, arma, m), m) + (arma?.BonusMagico ?? 0);
 
     public static int Resistencia(Personagem p, Atributo a, Mesa m) =>
-        ModDe(p, a, m) + (p.Dnd.Resistencias.Contains(a) ? Prof(p) : 0);
+        ModDe(p, a, m) + (p.Dnd.Resistencias.Contains(a) ? Prof(p) : 0) + Magicos(p, m).Sum(e => e.BonusResistencia);
+
+    /// <summary>A segunda arma pode atacar (ação bônus) se as duas forem leves.</summary>
+    public static bool PodeDuasArmas(Personagem p, Mesa m) =>
+        m.Equipamento(p.ArmaId) is { Tipo: TipoEquipamento.Arma } a && a.Tem("leve")
+        && m.Equipamento(p.SecundariaId) is { Tipo: TipoEquipamento.Arma } b && b.Tem("leve");
 
     public static int Iniciativa(Personagem p, Mesa m) => ModDe(p, Atributo.Des, m);
 

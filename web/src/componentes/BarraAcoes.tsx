@@ -138,13 +138,27 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             <button className={`acao ${ativo("mover") ? "ligada" : ""}`} onClick={() => setModo(ativo("mover") ? { tipo: "nada" } : { tipo: "mover" })}>
               <span className="acao-icone">👣</span><span className="acao-nome">Mover</span><span className="acao-tecla">M</span>
             </button>
-            <button className={`acao ${ativo("atacar") ? "ligada" : ""}`} disabled={dnd ? !!est?.acaoUsada : ator.paAtual < 2}
+            <button className={`acao ${ativo("atacar") && !(modo.tipo === "atacar" && modo.secundaria) ? "ligada" : ""}`} disabled={dnd ? !!est?.acaoUsada : ator.paAtual < 2}
               onClick={() => setModo(ativo("atacar") ? { tipo: "nada" } : { tipo: "atacar" })}
               title={dnd
                 ? `${arma?.nome ?? "Punhos"}: d20 ${ator.dnd2 ? (ator.dnd2.acertoArma >= 0 ? "+" : "") + ator.dnd2.acertoArma : ""} contra a CA; dano ${arma ? `${arma.quantidade}d${arma.faces}` : "1"} + ${arma?.atributo === "Des" ? "DES" : "FOR"}, alcance ${arma?.alcance ?? 1}. Gasta a ação.`
                 : arma ? `${arma.nome}: ${arma.quantidade}d${arma.faces} + ${arma.atributo.toUpperCase()}, alcance ${arma.alcance}` : "Punhos: 1d3 + FOR"}>
               <span className="acao-icone">⚔️</span><span className="acao-nome">Atacar</span><span className="acao-custo">{dnd ? "●" : 2}</span><span className="acao-tecla">A</span>
             </button>
+            {dnd && est && (() => {
+              // duas armas leves: depois do ataque, a outra mão ataca com a ação bônus
+              const segunda = mesa.equipamentos.find((e) => e.id === ator.secundariaId);
+              const pode = !!arma?.propriedades?.includes("leve") && segunda?.tipo === "Arma" && !!segunda.propriedades?.includes("leve");
+              if (!pode) return null;
+              const ligada = modo.tipo === "atacar" && !!modo.secundaria;
+              return (
+                <button className={`acao ${ligada ? "ligada" : ""}`} disabled={!est.atacou || est.bonusUsada}
+                  title={!est.atacou ? "Primeiro ataque com a ação" : `Ataca com ${segunda!.nome} (ação bônus, sem somar o atributo no dano)`}
+                  onClick={() => setModo(ligada ? { tipo: "nada" } : { tipo: "atacar", secundaria: true })}>
+                  <span className="acao-icone">🗡️</span><span className="acao-nome">Outra mão</span><span className="acao-custo">▲</span>
+                </button>
+              );
+            })()}
             {skills.map((s, i) => {
               const motivo = motivoSkill(s);
               const rec = est?.recargas[String(s.id)];

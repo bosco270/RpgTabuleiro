@@ -18,7 +18,10 @@ export interface CalcDnd {
   prof: number; ca: number; cd: number; acertoMagia: number; acertoArma: number; iniciativa: number;
   mods: Record<AtributoDnd, number>; resist: Record<AtributoDnd, number>; caido: boolean;
 }
-export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto";
+/** No D&D o Amuleto é qualquer item mágico; o Escudo vai na mão livre. */
+export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto" | "Escudo";
+export type PropriedadeArma = "acuidade" | "leve" | "pesada" | "duasMaos" | "alcance";
+export type Raridade = "comum" | "incomum" | "raro" | "muitoRaro" | "lendario";
 export type CategoriaSkill = "Dano" | "Cura" | "Buff" | "Teleporte" | "Invocacao";
 export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone" | "Livre";
 export type AlvoPermitido = "Inimigos" | "Aliados" | "Todos";
@@ -84,6 +87,8 @@ export interface Personagem {
   vidaAtual: number; paAtual: number; x: number | null; y: number | null;
   armaId: number | null; armaduraId: number | null; amuletoId: number | null; skillIds: number[];
   dnd: FichaDnd;
+  /** D&D: mão secundária (escudo ou arma leve) e itens mágicos em uso. */
+  secundariaId?: number | null; magicosIds?: number[];
   /** Só no sistema D&D. */
   dnd2?: CalcDnd | null;
   /** Criatura invocada: por quem e quantos turnos ainda fica (0 = até o fim do combate). */
@@ -118,6 +123,11 @@ export interface Equipamento {
   id: number; nome: string; descricao: string; tipo: TipoEquipamento;
   quantidade: number; faces: number; alcance: number; atributo: Atributo; armadura: number;
   bonusFor: number; bonusDes: number; bonusCon: number; bonusInt: number;
+  bonusSab?: number; bonusCar?: number;
+  // D&D
+  propriedades?: PropriedadeArma[]; bonusMagico?: number;
+  tipoArmadura?: "" | "leve" | "media" | "pesada"; caBase?: number;
+  raridade?: Raridade; sintonizacao?: boolean; bonusCa?: number; bonusResistencia?: number;
 }
 
 export interface Buff { nome: string; atributo: Atributo; valor: number; turnosRestantes: number; aplicadoPor: string }
@@ -130,7 +140,7 @@ export interface EstadoCombatente {
   /** Em alerta: ataca o primeiro inimigo que passar (ataque de oportunidade). */
   alerta?: boolean;
   /** D&D: o que já gastou neste turno. */
-  acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean;
+  acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean; atacou?: boolean;
   /** D&D: vantagem/desvantagem dada pelo mestre para a próxima rolagem. */
   proximaRolagem?: "" | "vantagem" | "desvantagem";
 }
@@ -205,11 +215,13 @@ export interface PaginaDiario { id: number; titulo: string; data: string; texto:
 export interface Verbete { id: number; tipo: string; nome: string; imagem: string | null; texto: string; segredo: string; visivel: boolean }
 export interface Revelacao { id: number; titulo: string; texto: string; imagem: string | null; para: number[] }
 export interface Consumivel {
-  id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro";
+  id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro" | "Pergaminho";
   /** Livro de habilidade: a skill que ele ensina. */
   skillId?: number | null;
   quantidade: number; faces: number; alcance: number; raio: number; atributo: Atributo; valor: number; duracao: number;
   condicao: string; superficie: string; custoPa: number;
+  // D&D
+  bonusFixo?: number; uso?: "acao" | "bonus"; cd?: number; resistencia?: AtributoDnd; metadeSePassar?: boolean;
 }
 export interface PedidoTeste { id: number; atributo: Atributo; dificuldade: number; motivo: string; pendentes: number[] }
 export interface Votacao { id: number; pergunta: string; opcoes: string[]; votos: Record<string, number>; aberta: boolean }

@@ -15,7 +15,8 @@ public static class Sistemas
     public const string Legado = "legado", Dnd = "dnd";
 }
 
-public enum TipoEquipamento { Arma, Armadura, Amuleto }
+/// <summary>No D&D o Amuleto é qualquer item mágico (anel, amuleto, capa, botas...) e o Escudo vai na mão livre.</summary>
+public enum TipoEquipamento { Arma, Armadura, Amuleto, Escudo }
 
 public enum CategoriaSkill { Dano, Cura, Buff, Teleporte, Invocacao }
 
@@ -211,6 +212,10 @@ public class Personagem
     public int? ArmaId { get; set; }
     public int? ArmaduraId { get; set; }
     public int? AmuletoId { get; set; }
+    /// <summary>D&D: mão secundária (escudo ou uma segunda arma leve).</summary>
+    public int? SecundariaId { get; set; }
+    /// <summary>D&D: itens mágicos em uso (os que pedem sintonização contam no limite de 3).</summary>
+    public List<int> MagicosIds { get; set; } = new();
     public List<int> SkillIds { get; set; } = new();
 
     /// <summary>Ficha do sistema D&D (fica guardada mesmo quando a mesa está no Legado).</summary>
@@ -279,6 +284,27 @@ public class Equipamento
     public int BonusDes { get; set; }
     public int BonusCon { get; set; }
     public int BonusInt { get; set; }
+    public int BonusSab { get; set; }
+    public int BonusCar { get; set; }
+
+    // ----- D&D -----
+    /// <summary>Arma: acuidade (FOR ou DES), leve (dá para lutar com duas), pesada, duasMaos (sem escudo), alcance (2 casas).</summary>
+    public List<string> Propriedades { get; set; } = new();
+    /// <summary>+1 a +3: arma soma no acerto e no dano; armadura e escudo somam na CA.</summary>
+    public int BonusMagico { get; set; }
+    /// <summary>Armadura: "leve" (CA base + DES), "media" (CA base + DES até +2), "pesada" (só a CA base). Vazio = armadura do Legado.</summary>
+    public string TipoArmadura { get; set; } = "";
+    /// <summary>CA da armadura (leve 11–12, média 12–15, pesada 14–18).</summary>
+    public int CaBase { get; set; }
+    /// <summary>comum, incomum, raro, muitoRaro, lendario.</summary>
+    public string Raridade { get; set; } = "comum";
+    /// <summary>Item mágico que precisa de sintonização (cada personagem usa no máximo 3).</summary>
+    public bool Sintonizacao { get; set; }
+    /// <summary>Item mágico: soma na CA e em todos os testes de resistência.</summary>
+    public int BonusCa { get; set; }
+    public int BonusResistencia { get; set; }
+
+    public bool Tem(string propriedade) => Propriedades.Contains(propriedade);
 }
 
 public class Skill
@@ -381,6 +407,8 @@ public class EstadoCombatente
 
     // ----- D&D -----
     public bool AcaoUsada { get; set; }
+    /// <summary>Atacou com a ação neste turno (libera o ataque da mão secundária como ação bônus).</summary>
+    public bool Atacou { get; set; }
     public bool BonusUsada { get; set; }
     public bool ReacaoUsada { get; set; }
     /// <summary>O mestre deu "vantagem" ou "desvantagem" para a próxima rolagem desse personagem.</summary>
@@ -552,6 +580,16 @@ public class Consumivel
     public string Condicao { get; set; } = "";
     public string Superficie { get; set; } = "";
     public int CustoPa { get; set; } = 2;
+
+    // ----- D&D -----
+    /// <summary>Soma fixa no dado (a poção comum cura 2d4 + 2).</summary>
+    public int BonusFixo { get; set; }
+    /// <summary>"acao" ou "bonus".</summary>
+    public string Uso { get; set; } = "acao";
+    /// <summary>Dano: CD do teste de resistência de quem é atingido (0 = acerta direto).</summary>
+    public int Cd { get; set; }
+    public Atributo Resistencia { get; set; } = Atributo.Des;
+    public bool MetadeSePassar { get; set; } = true;
 }
 
 public class EstatCombate
