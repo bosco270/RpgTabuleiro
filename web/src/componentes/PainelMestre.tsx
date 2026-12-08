@@ -12,7 +12,8 @@ import { resumoItem } from "../jogo/itens";
 import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
 import { AbaItensDnd } from "./ItensDnd";
 import { AbaArquetipos, EscolherArquetipo } from "./Arquetipos";
-import { LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, ehDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
+import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
+import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, ehDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -97,16 +98,23 @@ function AbaPersonagens({ mesa, chamar, setModo, abrirImagem, abrirMochila }: {
   mesa: Mesa; chamar: Chamar; setModo: (m: Modo) => void; abrirImagem: (id: number) => void; abrirMochila: (id: number) => void;
 }) {
   const [editando, setEditando] = useState<Personagem | null>(null);
+  const [busca, setBusca] = useState("");
   if (editando) return <FormPersonagem mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
 
+  const jogadorDe = (p: Personagem) => mesa.jogadores.find((j) => j.id === p.jogadorId)?.nome;
+  const achados = mesa.personagens.filter((p) => casaBusca(busca, p.nome, p.classe, jogadorDe(p), p.npc ? "npc inimigo" : "heroi", `nivel ${p.level}`));
   const grupos: [string, Personagem[]][] = [
-    ["Heróis", mesa.personagens.filter((p) => !p.npc)],
-    ["NPCs e inimigos", mesa.personagens.filter((p) => p.npc)],
+    ["Heróis", achados.filter((p) => !p.npc)],
+    ["NPCs e inimigos", achados.filter((p) => p.npc)],
   ];
   return (
     <div className="aba">
-      <button className="botao principal" onClick={() => setEditando(novoPersonagem())}>Novo personagem</button>
-      {grupos.map(([titulo, lista]) => (
+      <div className="lista-topo">
+        <button className="botao principal" onClick={() => setEditando(novoPersonagem())}>Novo personagem</button>
+        <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar personagem, jogador…" total={mesa.personagens.length} achados={achados.length} />
+      </div>
+      {busca && achados.length === 0 && <NadaAchado busca={busca} />}
+      {grupos.filter(([, lista]) => !busca || lista.length > 0).map(([titulo, lista]) => (
         <section key={titulo}>
           <h3>{titulo}</h3>
           <ul className="lista-itens">
@@ -369,9 +377,14 @@ const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos"
 
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
+  const [busca, setBusca] = useState("");
   const dnd = ehDnd(mesa);
   if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} dnd={dnd} />;
   const lista = skillsDoSistema(mesa);
+  // procura no nome, na história, no que ela faz (dano, cura, área, condição...) e em quem tem
+  const quemTem = (s: Skill) => mesa.personagens.filter((p) => p.skillIds.includes(s.id)).map((p) => p.nome).join(" ");
+  const achadas = lista.filter((s) => casaBusca(busca, s.nome, s.historia, s.categoria, s.condicao, s.superficie, dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos),
+    dnd ? custoDnd(s, true) : "", quemTem(s)));
   const propostas = propostasDeSkill(mesa);
   return (
     <div className="aba">
@@ -393,8 +406,10 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         {dnd ? "Novo ataque ou magia" : "Nova skill"}
       </button>
       {dnd && lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
+      {lista.length > 0 && <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar: nome, fogo, cura, truque, quem tem…" total={lista.length} achados={achadas.length} />}
+      {busca && achadas.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens">
-        {lista.map((s) => (
+        {achadas.map((s) => (
           <li key={s.id}>
             <div className="item-texto">
               <strong>{s.nome} <span className="sutil">· {dnd ? custoDnd(s, true) : `${s.custoPa} PA`}</span></strong>
@@ -600,7 +615,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
       <div className="linha">
 {!(s.formato === "Livre" && !ehTele) && (
-                <label>{s.formato === "Linha" && !ehTele ? "Comprimento" : "Alcance"}
+                <label title={`Escala no tabuleiro: ${ALCANCE_TABULEIRO}`}>{s.formato === "Linha" && !ehTele ? "Comprimento" : "Alcance"}
           <input type="number" min={0} max={lim.skillAlcanceMax} value={s.alcance} onChange={(e) => muda("alcance", Math.min(lim.skillAlcanceMax, Number(e.target.value)))} /></label>
         )}
         {!ehTele && (s.formato === "Raio" || s.formato === "Cone") && (
@@ -738,7 +753,7 @@ const novoItem = (): Equipamento => ({
 
 function AbaItens({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Equipamento | null>(null);
-  if (ehDnd(mesa)) return <AbaItensDnd mesa={mesa} chamar={chamar} rodape={<ListaConsumiveis mesa={mesa} chamar={chamar} />} />;
+  if (ehDnd(mesa)) return <AbaItensDnd mesa={mesa} chamar={chamar} rodape={(busca) => <ListaConsumiveis mesa={mesa} chamar={chamar} busca={busca} />} />;
   if (editando) return <FormItem inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} />;
   return (
     <div className="aba">

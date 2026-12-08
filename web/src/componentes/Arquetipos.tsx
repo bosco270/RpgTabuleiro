@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Arquetipo, AtributoDnd, Mesa, Personagem } from "../tipos";
 import { MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, espacosPara, mod, vidaSugerida } from "../jogo/dnd";
 import { resumoItem } from "../jogo/itens";
+import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -80,9 +81,11 @@ export function EscolherArquetipo({ mesa, p, setP }: { mesa: Mesa; p: Personagem
 export function AbaArquetipos({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Arquetipo | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
-  const lista = mesa.arquetipos ?? [];
+  const [busca, setBusca] = useState("");
+  const todos = mesa.arquetipos ?? [];
+  const lista = todos.filter((a) => casaBusca(busca, a.nome, a.descricao, resumoArquetipo(a)));
   if (editando) return <FormArquetipo mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
-  const faltaPadrao = ["Combatente", "Conjurador", "Especialista", "Híbrido"].some((n) => !lista.some((a) => a.nome === n));
+  const faltaPadrao = ["Combatente", "Conjurador", "Especialista", "Híbrido"].some((n) => !todos.some((a) => a.nome === n));
   return (
     <div className="aba">
       <p className="sutil">
@@ -94,7 +97,9 @@ export function AbaArquetipos({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
         <button className="botao principal" onClick={() => setEditando(novoArquetipo())}>Novo arquétipo</button>
         {faltaPadrao && <button className="botao" onClick={() => chamar("POST", "/arquetipos/padrao", undefined, "Arquétipos prontos de volta")}>Trazer os 4 prontos</button>}
       </div>
-      {lista.length === 0 && <p className="sutil">Nenhum arquétipo ainda.</p>}
+      {todos.length === 0 && <p className="sutil">Nenhum arquétipo ainda.</p>}
+      {todos.length > 4 && <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar arquétipo…" total={todos.length} achados={lista.length} />}
+      {busca && lista.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens lista-arquetipos">
         {lista.map((a) => (
           <li key={a.id} onMouseLeave={() => setConfirmar((c) => (c === a.id ? null : c))}>

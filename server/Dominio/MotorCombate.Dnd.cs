@@ -539,21 +539,28 @@ public partial class MotorCombate
             }
             if (usados > 0) linhas.Add($"💚 {p.Nome}: {usados} dado{(usados > 1 ? "s" : "")} de vida, +{ganhou} → {p.VidaAtual}/{max} HP");
         }
-        Registrar(m, "narracao", "☕ O grupo fez um descanso curto. Os usos de descanso curto voltaram." + (linhas.Count > 0 ? "\n" + string.Join("\n", linhas) : "\nNinguém precisou (ou tinha) dados de vida."),
+        Registrar(m, "narracao", "☕ Descanso curto: os usos de descanso curto voltaram para todos (inimigos também). Os heróis podem gastar dados de vida para se curar." + (linhas.Count > 0 ? "\n" + string.Join("\n", linhas) : "\nNinguém precisou (ou tinha) dados de vida."),
             rolagens.Count > 0 ? rolagens : null);
     }
 
     /// <summary>Descanso longo: vida cheia, espaços de magia de volta, metade dos dados de vida.</summary>
+    /// <summary>
+    /// Descanso longo: o tempo passa para todo mundo. Heróis, NPCs e inimigos vivos voltam com vida, espaços de magia e
+    /// usos cheios; herói caído levanta. Quem morreu (inimigo a 0 de vida, ou herói com 3 falhas) continua morto.
+    /// </summary>
     public static void DescansoLongo(Mesa m)
     {
-        foreach (var p in m.Personagens.Where(x => !x.Dnd.Morto))
+        int inimigos = 0;
+        foreach (var p in m.Personagens.Where(x => !x.Dnd.Morto && (x.VidaAtual > 0 || !x.Npc)))
         {
+            if (p.Npc) inimigos++;
             p.VidaAtual = Regras.VidaMax(p, m);
             p.Dnd.EspacosUsados = Enumerable.Repeat(0, 9).ToList();
             RegrasDnd.RecuperarUsos(p, m, longo: true);
             p.Dnd.DadosVidaUsados = Math.Max(0, p.Dnd.DadosVidaUsados - Math.Max(1, p.Level / 2));
             Levantar(p);
         }
-        Registrar(m, "narracao", "🔥 O grupo fez um descanso longo. Vida cheia, espaços de magia e usos de volta.");
+        Registrar(m, "narracao", "🔥 Descanso longo: o tempo passou para todo mundo. Vida cheia, espaços de magia e usos de volta" +
+            (inimigos > 0 ? $" para o grupo e também para os {inimigos} NPCs e inimigos que estão vivos." : " para o grupo."));
     }
 }

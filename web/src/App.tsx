@@ -371,7 +371,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       if (mesa.desfazer?.quantos) c.push({ id: "desfazer", grupo: "Mestre", nome: `Desfazer: ${mesa.desfazer.ultima}`, atalho: "Ctrl+Z", rodar: () => acao("POST", "/desfazer") });
       if (!combate && ehDnd(mesa)) {
         c.push({ id: "descanso-curto", grupo: "Mestre", nome: "Descanso curto (dados de vida e usos de descanso curto)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descanso-curto", undefined, "Descanso curto") });
-        c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
+        c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (todo mundo vivo, inimigos também: vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
       } else if (!combate) c.push({ id: "descansar", grupo: "Mestre", nome: "Descansar o grupo (vida e PA cheios)", busca: "curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Grupo descansado") });
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
       c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });

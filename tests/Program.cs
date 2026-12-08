@@ -1013,5 +1013,30 @@ Teste("criatura grande: bola de fogo que pega duas casas dela dá dano uma vez s
     Igual(1, e.Rolagens.Count(r => r.Rotulo.StartsWith("Resistência")), "uma resistência só");
 });
 
+Teste("D&D: descanso longo vale para todos os vivos, inimigos também; os mortos continuam mortos", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    var xama = m.Personagens.First(p => p.Nome == "Xamã Goblin");
+    var orc = m.Personagens.First(p => p.Nome == "Orc Brutamontes");
+    var gob = m.Personagens.First(p => p.Nome == "Goblin Batedor");
+    var lyra = m.Personagens.First(p => p.Nome == "Lyra");
+    xama.VidaAtual = 1; xama.Dnd.EspacosUsados[0] = 2;
+    var investida = m.Skills.First(s => s.Nome == "Investida Brutal");
+    orc.Dnd.UsosGastos[investida.Id] = 1; orc.VidaAtual = 3;
+    gob.VidaAtual = 0; gob.Dnd.Morto = true;
+    lyra.VidaAtual = 2;
+    MotorCombate.DescansoLongo(m);
+    Igual(Regras.VidaMax(xama, m), xama.VidaAtual, "xamã com vida cheia");
+    Igual(0, xama.Dnd.EspacosUsados[0], "xamã com espaços de volta");
+    Igual(Regras.VidaMax(orc, m), orc.VidaAtual, "orc com vida cheia");
+    Igual(1, RegrasDnd.UsosLivres(orc, investida), "orc com a investida de volta");
+    Igual(0, gob.VidaAtual, "goblin morto continua morto");
+    Igual(Regras.VidaMax(lyra, m), lyra.VidaAtual, "heroína com vida cheia");
+    var fund = m.Personagens.First(p => p.Nome == "Goblin Fundeiro"); fund.VidaAtual = 0; // zerado pelo mestre, sem marcar morto
+    MotorCombate.DescansoLongo(m);
+    Igual(0, fund.VidaAtual, "inimigo a 0 não volta");
+    Verdade(m.Log.Last().Texto.Contains("NPCs e inimigos"), "crônica diz que valeu para os inimigos");
+});
+
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
 return falhas == 0 ? 0 : 1;

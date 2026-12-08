@@ -136,4 +136,8 @@ Em ordem de prioridade (dá para mudar):
   posicionar/teleportar/invocar respeitam o tamanho, e o mapa girado continua certo.
 - No bestiário: Aranha Gigante agora é Grande e entrou o Ogro (Grande, chefe para grupo de nível 1 a 3).
 - Formato livre (cobra 1×4, corpo em L) ficou de fora de propósito: complica giro, caminho e desenho.
+- Alcances na escala do tabuleiro (1 toque, 6 perto, 8 médio, 10 longe, 12 muito longe): exemplos encurtados (Raio de Fogo
+  10, Raio de Gelo 6, Bola de Fogo 12 com raio 3, arco curto 12) e aviso de alcance na ajuda de equilíbrio.
+- Busca nas listas do Preparar (personagens, skills, itens, consumíveis, bestiário, arquétipos): filtra enquanto digita,
+  sem ligar para acento, e procura também na descrição, no que a skill faz e em quem tem a skill.
 

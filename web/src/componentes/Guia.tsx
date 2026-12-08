@@ -224,7 +224,8 @@ function Sessao() {
         <li><strong>Testes de atributo</strong> com dificuldade (CD) e <strong>vantagem/desvantagem</strong> na próxima rolagem de alguém.</li>
         <li><strong>Ao vivo:</strong> revelar imagens e cartas, clima, névoa de guerra e som ambiente.</li>
         <li><strong>Na caixa da crônica:</strong> narrar, falar como um NPC, responder sussurros e rolar dados em segredo.</li>
-        <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos).</li>
+        <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos). O longo vale para todo mundo vivo:
+          inimigos e NPCs também voltam com vida, magias e usos. Inimigo morto continua morto.</li>
         <li><strong>Ouro, XP e itens:</strong> na mochila de cada personagem, <B>± Ouro</B>, <B>+ XP</B> e <B>Dar item</B>.</li>
       </ul>
       <p className="sutil">

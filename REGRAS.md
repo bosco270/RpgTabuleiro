@@ -63,6 +63,9 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
   A tela avisa quando um buff é criado como truque.
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
+- **Alcance no tabuleiro**: 1 toque · 6 perto · 8 médio · 10 longe · 12 muito longe. No D&D original os truques chegam a
+  24 casas, o que cobre o mapa inteiro aqui; por isso os exemplos foram encurtados, e a ajuda de equilíbrio avisa
+  quando um truque passa de 10 ou uma magia passa de 12.
 - A mesa nova vem com **skills de exemplo** (magias clássicas, golpes de guerreiro e de monstro). Em mesas antigas,
   o botão "Trazer as skills de exemplo" em Preparar → Skills acrescenta as que faltam, sem dar a ninguém.
 - Os espaços livres aparecem na barra de ações (losango cheio = livre, vazio = gasto).
@@ -110,7 +113,8 @@ Até lá, ninguém usa. Cada jogador pode ter até 3 propostas esperando; invoca
 ## Descanso
 - **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
   Os usos de descanso curto voltam.
-- **Longo**: vida cheia, espaços de magia e todos os usos de volta, recupera metade dos dados de vida e zera os testes contra a morte.
+- **Longo**: o tempo passa para **todo mundo vivo**, NPCs e inimigos também: vida cheia, espaços de magia e todos os usos de
+  volta, metade dos dados de vida e os testes contra a morte zerados. Quem morreu continua morto.
 
 ## Sorte suave (opção do mestre)
 Na aba **Mesa**, o mestre pode ligar a sorte suave **só para os heróis** ou **para todos**. Ligada, nenhum dado de

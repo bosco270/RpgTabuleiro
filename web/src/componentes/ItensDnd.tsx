@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Equipamento, Mesa, PropriedadeArma, Raridade } from "../tipos";
 import { resumoItem, NOME_PROP, NOME_RARIDADE } from "../jogo/itens";
 import { FAIXA_ARMADURA, avaliarArma, avaliarArmadura, avaliarItemMagico, nivelDoGrupo, type Aviso } from "../jogo/dnd";
@@ -27,17 +28,27 @@ export const novoItemDnd = (tipo: Equipamento["tipo"] = "Arma"): Equipamento => 
 });
 
 /** Lista de equipamentos no D&D, separada por tipo. */
-export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Chamar; rodape: React.ReactNode }) {
+export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Chamar; rodape: (busca: string) => React.ReactNode }) {
   const [editando, setEditando] = useState<Equipamento | null>(null);
+  const [busca, setBusca] = useState("");
   if (editando) return <FormItemDnd mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
+  // procura no nome, na descrição e no resumo (dado, propriedades, raridade, bônus...)
+  const casa = (e: Equipamento) => casaBusca(busca, e.nome, e.descricao, e.tipo === "Amuleto" ? "item magico amuleto" : e.tipo, resumoItem(e, true));
+  const achados = mesa.equipamentos.filter(casa);
+  const total = mesa.equipamentos.length + mesa.consumiveis.length;
+  const achadosCons = mesa.consumiveis.filter((c) => casaBusca(busca, c.nome, c.descricao, c.efeito, c.efeito === "Livro" ? "livro" : c.efeito === "Pergaminho" ? "pergaminho" : "consumivel pocao"));
   return (
     <div className="aba">
-      <button className="botao principal" onClick={() => setEditando(novoItemDnd())}>Novo equipamento</button>
-      {TIPOS.map(([t, nome]) => (
+      <div className="lista-topo">
+        <button className="botao principal" onClick={() => setEditando(novoItemDnd())}>Novo equipamento</button>
+        <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar: nome, espada, leve, raro, poção…" total={total} achados={achados.length + achadosCons.length} />
+      </div>
+      {busca && achados.length + achadosCons.length === 0 && <NadaAchado busca={busca} />}
+      {TIPOS.filter(([t]) => !busca || achados.some((e) => e.tipo === t)).map(([t, nome]) => (
         <section key={t}>
           <h3>{t === "Amuleto" ? "Itens mágicos" : `${nome}s`}</h3>
           <ul className="lista-itens">
-            {mesa.equipamentos.filter((e) => e.tipo === t).map((e) => (
+            {achados.filter((e) => e.tipo === t).map((e) => (
               <li key={e.id}>
                 <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{resumoItem(e, true)}</span></div>
                 <div className="item-botoes"><button onClick={() => setEditando(e)}>Editar</button></div>
@@ -46,7 +57,7 @@ export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Cham
           </ul>
         </section>
       ))}
-      {rodape}
+      {(!busca || achadosCons.length > 0) && rodape(busca)}
     </div>
   );
 }

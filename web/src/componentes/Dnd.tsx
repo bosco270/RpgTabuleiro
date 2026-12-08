@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AtributoDnd, EstadoCombatente, FichaDnd, Mesa, Personagem, Skill } from "../tipos";
-import { DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, avaliarMagia, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
+import { ALCANCE_TABULEIRO, DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, avaliarMagia, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -364,7 +364,7 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
         {dano && s.teste === "resistencia" ? "Bom para áreas: cada alvo rola d20 + atributo contra a CD de quem usou. " : ""}
         {dano && (s.teste ?? "ataque") === "ataque" ? "Bom para um alvo só: rola d20 + acerto de magia contra a CA. 20 natural é crítico. " : ""}
         {(s.usosPorDescanso ?? 0) > 0 ? "Usos por descanso: bom para golpes de guerreiro. Descanso curto devolve os usos \"curto\"; o longo devolve todos. " : ""}
-        A cura soma o modificador do atributo de magia de quem usa.
+        A cura soma o modificador do atributo de magia de quem usa. Alcance no tabuleiro: {ALCANCE_TABULEIRO}.
       </p>
     </fieldset>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { chamar as chamarApi, lerIdentidade } from "../api";
@@ -39,8 +40,8 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           <p>Entram no combate todos os personagens vivos que estão no tabuleiro ({noTabuleiro.length} agora). A iniciativa é rolada na hora.</p>
           <button className="botao principal" disabled={noTabuleiro.length < 2} onClick={() => chamar("POST", "/combate/iniciar", undefined, "Combate iniciado")}>Iniciar combate</button>
           {mesa.sistema === "dnd" ? (<>
-            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Cada herói gasta dados de vida para se curar; os usos de descanso curto voltam">Descanso curto</button>
-            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vida cheia, espaços de magia e todos os usos de volta">Descanso longo</button>
+            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Os usos de descanso curto voltam para todos; cada herói gasta dados de vida para se curar">Descanso curto</button>
+            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vale para todo mundo vivo, inimigos e NPCs também: vida cheia, espaços de magia e todos os usos de volta">Descanso longo</button>
           </>) : (
             <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
           )}
@@ -114,13 +115,18 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
 export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [qtd, setQtd] = useState<Record<number, number>>({});
   const [nomeEncontro, setNomeEncontro] = useState("");
-  const modelos = mesa.modelos ?? [];
+  const [busca, setBusca] = useState("");
+  const todosModelos = mesa.modelos ?? [];
+  const nomesTam = ["", "medio", "grande", "enorme", "imenso"];
+  const modelos = todosModelos.filter((m) => casaBusca(busca, m.nome, m.classe, m.historia, nomesTam[m.tamanho ?? 1], `nivel ${m.level}`));
   const encontros = mesa.encontros ?? [];
   return (
     <div className="aba form">
       <h3>Bestiário</h3>
       <p className="sutil">Salve um NPC como modelo (botão "Modelo" na aba Personagens) e invoque quantos quiser.</p>
-      {modelos.length === 0 && <p className="sutil">Nenhum modelo ainda.</p>}
+      {todosModelos.length === 0 && <p className="sutil">Nenhum modelo ainda.</p>}
+      {todosModelos.length > 0 && <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar monstro: nome, grande, morto-vivo…" total={todosModelos.length} achados={modelos.length} />}
+      {busca && modelos.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens">
         {modelos.map((m) => (
           <li key={m.id}>
@@ -354,14 +360,14 @@ const novoConsumivel = (): Consumivel => ({
   condicao: "", superficie: "", custoPa: 2,
 });
 
-export function ListaConsumiveis({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+export function ListaConsumiveis({ mesa, chamar, busca = "" }: { mesa: Mesa; chamar: Chamar; busca?: string }) {
   const [editando, setEditando] = useState<Consumivel | null>(null);
   if (editando) return <FormConsumivel mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
   return (
     <section>
       <h3>Consumíveis <button className="link" onClick={() => setEditando(novoConsumivel())}>+ novo</button></h3>
       <ul className="lista-itens">
-        {mesa.consumiveis.map((c) => (
+        {mesa.consumiveis.filter((c) => casaBusca(busca, c.nome, c.descricao, c.efeito, c.efeito === "Livro" ? "livro" : c.efeito === "Pergaminho" ? "pergaminho" : "consumivel pocao")).map((c) => (
           <li key={c.id}>
             <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : c.efeito === "Pergaminho" ? "📜" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills, mesa.sistema === "dnd")}</span></div>
             <div className="item-botoes"><button onClick={() => setEditando(c)}>Editar</button></div>

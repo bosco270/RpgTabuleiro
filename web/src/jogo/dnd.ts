@@ -87,7 +87,24 @@ export function danoReferencia(nivel: number, area: boolean) {
 
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
-export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao">>): Aviso | null {
+type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "alcance">>;
+
+/** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
+export const ALCANCE_TABULEIRO = "1 toque · 6 perto · 8 médio · 10 longe · 12 muito longe";
+
+/** Avisos de equilíbrio de uma magia ou golpe, com o alcance junto. */
+export function avaliarMagia(s: MagiaAvaliada): Aviso | null {
+  const r = avaliarSemAlcance(s);
+  const alc = s.alcance ?? 0;
+  const teto = (s.nivelMagia ?? 0) === 0 && (s.usosPorDescanso ?? 0) === 0 ? 10 : 12;
+  if (alc <= teto || s.categoria === "Teleporte") return r;
+  const txt = `Alcance ${alc} é muito no tabuleiro: ${alc >= 20 ? "pega quase o mapa todo" : "dá para atirar de muito longe"}. ` +
+    `Escala comum: ${ALCANCE_TABULEIRO}${teto === 10 ? " (truque: até 10)" : ""}.`;
+  return { nivel: "alto", texto: r && r.nivel !== "ok" ? `${r.texto} ${txt}` : txt };
+}
+
+function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   const usos = s.usosPorDescanso ?? 0;
   if (usos > 0) {
     // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
@@ -95,7 +112,7 @@ export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces"
     const extra = usos > 3 ? ` ${usos} usos por descanso é bastante: no D&D o comum é 1 a 3.` : "";
     if (s.categoria === "Buff") return { nivel: usos > 3 ? "alto" : "ok", texto: `Buff com usos por descanso: bom para golpes de guerreiro (ex.: "1 vez por descanso curto").${extra}` };
     if (s.categoria !== "Dano" && s.categoria !== "Cura") return extra ? { nivel: "alto", texto: extra.trim() } : null;
-    const r = avaliarMagia({ ...s, usosPorDescanso: 0, nivelMagia: eq });
+    const r = avaliarSemAlcance({ ...s, usosPorDescanso: 0, nivelMagia: eq });
     if (!r) return null;
     return { nivel: r.nivel === "ok" && usos > 3 ? "alto" : r.nivel, texto: r.texto.replace(`nível ${eq}`, `um golpe por descanso ${eq === 2 ? "longo" : "curto"}`) + extra };
   }
