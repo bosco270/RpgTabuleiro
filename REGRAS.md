@@ -291,6 +291,12 @@ As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/
 - **Herói** a 0 de vida cai. Na vez dele rola d20: 10 ou mais é sucesso, 20 levanta com 1 de vida, 1 conta duas falhas.
   3 sucessos: estabiliza. 3 falhas: morre. Qualquer cura levanta e zera a contagem.
 
+## Subir de nível
+- A vida máxima cresce a média do dado de vida + CON (ex.: d10 e CON +2 = +8).
+- Nos níveis **4, 8, 12, 16 e 19** o personagem ganha **2 pontos de atributo**. Quem joga com ele (ou o mestre)
+  distribui na ficha, no **+** de cada atributo, fora do combate. Máximo 20 em cada. Subir a CON aumenta a vida de todos os níveis.
+- A proficiência sobe nos níveis 5, 9, 13 e 17.
+
 ## Descanso
 - **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
 - **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { Retrato } from "./Token";
-import { BotoesVantagem, EstadoTurnoDnd, TestesMorte } from "./Dnd";
+import { BotoesVantagem, EspacosResumo, EstadoTurnoDnd, TestesMorte } from "./Dnd";
 import { descreverDnd, ehDnd, motivoMagiaDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -53,7 +53,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
   const validas = skillsDoSistema(mesa);
   const skills = ator ? ator.skillIds.map((id) => validas.find((s) => s.id === id)).filter(Boolean) as Skill[] : [];
   const arma = ator ? mesa.equipamentos.find((e) => e.id === ator.armaId) : undefined;
-  const livres = ator && !ehDnd(mesa) && ator.calc.pontosTotais !== null ? ator.calc.pontosTotais - ator.calc.pontosUsados : 0;
+  const livres = !ator ? 0 : ehDnd(mesa) ? ator.dnd2?.pontosLivres ?? 0 : ator.calc.pontosTotais !== null ? ator.calc.pontosTotais - ator.calc.pontosUsados : 0;
 
   const motivoSkill = (s: Skill): string | null => {
     if (!ator || !est) return "Fora de combate";
@@ -63,6 +63,13 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
     if (ator.paAtual < s.custoPa) return "PA insuficiente";
     if (est.skillsUsadas >= ator.calc.limiteSkills) return "Limite de skills no turno";
     return null;
+  };
+
+  // skill só em si mesmo (alcance 0, um alvo) não precisa de mira: usa na hora
+  const escolherSkill = (s: Skill) => {
+    if (ator && chamar && s.formato === "Alvo" && s.alcance === 0 && ator.x !== null && ator.y !== null)
+      chamar("POST", "/combate/skill", { personagemId: ator.id, skillId: s.id, x: ator.x, y: ator.y });
+    else setModo({ tipo: "skill", skill: s });
   };
 
   // atalhos: M mover, A atacar, 1-9 skills, P passar, Esc cancelar
@@ -80,7 +87,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
       else if ((k === "i" || k === "f") && aoFicha) aoFicha();
       else if (/^[1-9]$/.test(k)) {
         const s = skills[Number(k) - 1];
-        if (s && !motivoSkill(s)) setModo({ tipo: "skill", skill: s });
+        if (s && !motivoSkill(s)) escolherSkill(s);
       }
     };
     window.addEventListener("keydown", tecla);
@@ -121,6 +128,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             {est && <span className="mov-texto" title="Casas que ainda anda de graça">👣 {est.movimentoRestante}</span>}
           </div>
           )}
+          {dnd && <EspacosResumo p={ator} />}
           {dnd && ator.dnd2?.caido && <TestesMorte f={ator.dnd} />}
           {dnd && mestre && chamar && mesa.combate?.ativo && <BotoesVantagem p={ator} est={est} chamar={chamar} />}
           {aoFicha && (
@@ -164,7 +172,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
               const rec = est?.recargas[String(s.id)];
               return (
                 <button key={s.id} className={`acao acao-skill cat-${s.categoria} ${ativo("skill", s.id) ? "ligada" : ""}`} disabled={!!motivo}
-                  onClick={() => setModo(ativo("skill", s.id) ? { tipo: "nada" } : { tipo: "skill", skill: s })}
+                  onClick={() => (ativo("skill", s.id) ? setModo({ tipo: "nada" }) : escolherSkill(s))}
                   title={`${s.nome}\n${dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}\n\n${s.historia}${motivo ? `\n\n⚠ ${motivo}` : ""}`}>
                   <span className="acao-icone">{iconeSkill(s)}</span>
                   <span className="acao-nome">{s.nome}</span>

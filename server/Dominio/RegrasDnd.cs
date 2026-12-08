@@ -105,6 +105,27 @@ public static class RegrasDnd
 
     public static int Iniciativa(Personagem p, Mesa m) => ModDe(p, Atributo.Des, m);
 
+    /// <summary>Níveis em que se ganha +2 para distribuir nos atributos (no máximo 20 em cada).</summary>
+    public static readonly int[] NiveisDeMelhoria = { 4, 8, 12, 16, 19 };
+    public const int AtributoMaxPorPontos = 20;
+    public static int PontosAtributo(int nivel) => 2 * NiveisDeMelhoria.Count(n => n <= nivel);
+    public static int PontosLivres(Personagem p) => p.Npc ? 0 : Math.Max(0, PontosAtributo(p.Level) - p.Dnd.PontosAtributoUsados);
+
+    /// <summary>
+    /// Subiu de nível no D&D: a vida máxima cresce a média do dado de vida + CON (mínimo 1), e a vida atual junto.
+    /// Devolve o texto para a crônica.
+    /// </summary>
+    public static string SubirNivel(Personagem p)
+    {
+        int ganho = Math.Max(1, p.Dnd.DadoVida / 2 + 1 + Mod(p.Dnd.Con));
+        p.Dnd.VidaMax += ganho;
+        p.VidaAtual += ganho;
+        int livres = PontosLivres(p);
+        return $" Vida máxima +{ganho} ({p.Dnd.VidaMax})." +
+               (NiveisDeMelhoria.Contains(p.Level) && !p.Npc ? $" Ganhou 2 pontos de atributo ({livres} para distribuir na ficha)." : "") +
+               (p.Level is 5 or 9 or 13 or 17 ? $" Proficiência agora {Sinal(Proficiencia(p.Level))}." : "");
+    }
+
     public static int EspacosLivres(Personagem p, int nivel) =>
         nivel < 1 || nivel > 9 ? 0 : Math.Max(0, p.Dnd.Espacos[nivel - 1] - p.Dnd.EspacosUsados[nivel - 1]);
 

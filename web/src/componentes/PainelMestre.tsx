@@ -574,10 +574,14 @@ function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, 
           </label>
           {ehBuff && <label>Duração<input type="number" min={1} max={lim.buffDuracaoMax} value={s.duracaoBuff} onChange={(e) => muda("duracaoBuff", Math.min(lim.buffDuracaoMax, Number(e.target.value)))} /></label>}
           <label>Atinge
-            <select value={s.afeta} onChange={(e) => muda("afeta", e.target.value as Skill["afeta"])}>
+            <select value={s.afeta} onChange={(e) => {
+              const v = e.target.value as Skill["afeta"];
+              setS((a) => ({ ...a, afeta: v, ...(v === "Proprio" ? { formato: "Alvo" as const, alcance: 0, tamanhoArea: 0 } : {}) }));
+            }}>
               <option value="Inimigos">Só inimigos</option>
               <option value="Aliados">Só aliados</option>
               <option value="Todos">Todo mundo na área</option>
+              <option value="Proprio">Só em si mesmo</option>
             </select>
           </label>
         </div>

@@ -247,6 +247,11 @@ public partial class MotorCombate
             p.Xp -= Regras.XpParaSubir(p.Level);
             int vidaAntes = Regras.VidaMax(p, m);
             p.Level++;
+            if (m.EhDnd)
+            {
+                Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p).Som = "buff";
+                continue;
+            }
             p.VidaAtual += Regras.VidaMax(p, m) - vidaAntes;
             int livres = p.Npc ? 0 : Regras.PontosDeAtributo(p.Level) - Regras.PontosUsados(p);
             Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" +

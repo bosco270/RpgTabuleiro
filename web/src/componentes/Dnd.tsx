@@ -127,16 +127,48 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; set
 
 // =================================================================== ficha D&D (só leitura, na ficha do personagem)
 
-export function ResumoFichaDnd({ p, mestre, chamar }: { p: Personagem; mestre: boolean; chamar?: Chamar }) {
+/** Espaços de magia que sobram, em uma linha curta (para a barra de ações). */
+export function EspacosResumo({ p }: { p: Personagem }) {
+  const niveis = p.dnd.espacos.map((n, i) => ({ n, i })).filter((x) => x.n > 0);
+  if (!niveis.length) return null;
+  return (
+    <div className="espacos-barra" title="Espaços de magia: quantos sobram de cada nível (voltam no descanso longo)">
+      <span aria-hidden>✨</span>
+      {niveis.map(({ n, i }) => {
+        const livres = espacosLivres(p, i + 1);
+        return (
+          <span key={i} className={`espacos-nivel ${livres === 0 ? "vazio" : ""}`}>
+            <small>{i + 1}º</small>
+            {Array.from({ length: n }, (_, k) => <i key={k} className={k < livres ? "livre" : ""} />)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ResumoFichaDnd({ p, mestre, chamar, podeDistribuir }: { p: Personagem; mestre: boolean; chamar?: Chamar; podeDistribuir?: boolean }) {
   const c = p.dnd2;
   if (!c) return null;
   const f = p.dnd;
+  const livres = c.pontosLivres ?? 0;
   return (
     <section className="resumo-dnd">
+      {livres > 0 && (
+        <p className={`ficha-pontos ${podeDistribuir ? "" : "travado"}`}>
+          {livres} ponto{livres > 1 ? "s" : ""} de atributo {podeDistribuir ? "para distribuir: clique no + do atributo" : "(distribua fora do combate)"}
+          <small> · ganha 2 nos níveis 4, 8, 12, 16 e 19; máximo 20 em cada</small>
+        </p>
+      )}
       <div className="atributos-dnd-leitura">
         {SEIS.map((a) => (
           <div key={a} className="atr-dnd" title={`${NOME_ATR[a]}: ${DICA_ATR[a]}\nResistência ${sinal(c.resist[a])}${f.resistencias.includes(a) ? " (proficiente)" : ""}`}>
             <span>{SIGLA[a]}</span><strong>{sinal(c.mods[a])}</strong><small>{f[chave(a)]}</small>
+            {livres > 0 && podeDistribuir && (
+              <button type="button" className="mais-ponto" disabled={f[chave(a)] >= 20} aria-label={`Pôr 1 ponto em ${NOME_ATR[a]}`}
+                title={f[chave(a)] >= 20 ? "Já está em 20" : `+1 em ${NOME_ATR[a]} (${f[chave(a)]} → ${f[chave(a)] + 1})`}
+                onClick={() => chamar?.("POST", `/personagens/${p.id}/atributo`, { atributo: a })}>+</button>
+            )}
           </div>
         ))}
       </div>

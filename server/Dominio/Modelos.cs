@@ -30,7 +30,8 @@ public enum FormatoArea
     Livre,  // desenho do mestre (hitbox): casas em volta do conjurador, girando para onde ele mira
 }
 
-public enum AlvoPermitido { Inimigos, Aliados, Todos }
+/// <summary>Proprio = só quem usa (autobuff), em qualquer formato.</summary>
+public enum AlvoPermitido { Inimigos, Aliados, Todos, Proprio }
 
 public record Pos(int X, int Y);
 
@@ -256,6 +257,8 @@ public class FichaDnd
     /// <summary>Dado de vida (gasto no descanso curto); tem um por nível.</summary>
     public int DadoVida { get; set; } = 8;
     public int DadosVidaUsados { get; set; }
+    /// <summary>Pontos de atributo já gastos (ganha 2 nos níveis 4, 8, 12, 16 e 19).</summary>
+    public int PontosAtributoUsados { get; set; }
     /// <summary>Testes contra a morte (só heróis caídos).</summary>
     public int Sucessos { get; set; }
     public int Falhas { get; set; }

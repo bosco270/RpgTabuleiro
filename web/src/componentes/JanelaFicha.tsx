@@ -78,7 +78,7 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
                 <div><dt>CA</dt><dd>{p.dnd2?.ca ?? p.dnd.ca}</dd></div>
                 <div><dt>Anda</dt><dd>{p.dnd.deslocamento}<small> casas</small></dd></div>
               </dl>
-              <ResumoFichaDnd p={p} mestre={mestre} chamar={chamar} />
+              <ResumoFichaDnd p={p} mestre={mestre} chamar={chamar} podeDistribuir={podeMexer && !emCombate} />
             </>
           ) : (<>
           <dl className="ficha-numeros">

@@ -755,6 +755,15 @@ Teste("D&D: pergaminho lança a magia sem gastar espaço", () =>
     Verdade(!g.Inventario.Any(i => i.Id == 51), "pergaminho acabou");
     Verdade(m.Log.Any(x => x.Texto.Contains("lida do pergaminho")), "crônica");
 });
+Teste("D&D: subir de nível dá vida; nível 4 dá 2 pontos de atributo (máx. 20)", () =>
+{
+    var (m, _) = DuploDnd(); var g = m.Personagem(10)!; // CON 10, dado d8
+    g.Level = 2; RegrasDnd.SubirNivel(g); Igual(25, g.Dnd.VidaMax, "20 + 5");
+    Igual(0, RegrasDnd.PontosLivres(g));
+    g.Level = 4; Igual(2, RegrasDnd.PontosLivres(g));
+    g.Level = 8; Igual(4, RegrasDnd.PontosLivres(g));
+    g.Dnd.PontosAtributoUsados = 4; Igual(0, RegrasDnd.PontosLivres(g));
+});
 Teste("D&D: skill do Legado não vale na mesa D&D", () =>
 {
     var (m, motor) = DuploDnd(); motor.Iniciar(m);

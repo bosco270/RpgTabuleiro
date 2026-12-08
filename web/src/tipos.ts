@@ -9,7 +9,7 @@ export type Sistema = "legado" | "dnd";
 export interface FichaDnd {
   for: number; des: number; con: number; int: number; sab: number; car: number;
   vidaMax: number; ca: number; deslocamento: number; atributoMagia: AtributoDnd; resistencias: AtributoDnd[];
-  espacos: number[]; espacosUsados: number[]; dadoVida: number; dadosVidaUsados: number;
+  espacos: number[]; espacosUsados: number[]; dadoVida: number; dadosVidaUsados: number; pontosAtributoUsados?: number;
   sucessos: number; falhas: number; estabilizado: boolean; morto: boolean;
 }
 
@@ -17,6 +17,8 @@ export interface FichaDnd {
 export interface CalcDnd {
   prof: number; ca: number; cd: number; acertoMagia: number; acertoArma: number; iniciativa: number;
   mods: Record<AtributoDnd, number>; resist: Record<AtributoDnd, number>; caido: boolean;
+  /** Pontos de atributo para distribuir (ganha 2 nos níveis 4, 8, 12, 16 e 19). */
+  pontosLivres?: number; sintonizados?: number;
 }
 /** No D&D o Amuleto é qualquer item mágico; o Escudo vai na mão livre. */
 export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto" | "Escudo";
@@ -24,7 +26,7 @@ export type PropriedadeArma = "acuidade" | "leve" | "pesada" | "duasMaos" | "alc
 export type Raridade = "comum" | "incomum" | "raro" | "muitoRaro" | "lendario";
 export type CategoriaSkill = "Dano" | "Cura" | "Buff" | "Teleporte" | "Invocacao";
 export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone" | "Livre";
-export type AlvoPermitido = "Inimigos" | "Aliados" | "Todos";
+export type AlvoPermitido = "Inimigos" | "Aliados" | "Todos" | "Proprio";
 
 export interface Pos { x: number; y: number }
 

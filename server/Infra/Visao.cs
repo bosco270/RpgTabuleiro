@@ -98,6 +98,8 @@ public static class Visao
             Mods = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.ModDe(p, a, m)),
             Resist = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.Resistencia(p, a, m)),
             Caido = RegrasDnd.Caido(p, m),
+            PontosLivres = RegrasDnd.PontosLivres(p),
+            Sintonizados = RegrasDnd.Sintonizados(p, m),
         } : null,
         p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new

@@ -609,6 +609,7 @@ public partial class MotorCombate(Dados dados)
     {
         AlvoPermitido.Inimigos => !Regras.Aliados(conjurador, alvo),
         AlvoPermitido.Aliados => Regras.Aliados(conjurador, alvo),
+        AlvoPermitido.Proprio => alvo.Id == conjurador.Id,
         _ => true
     };
 

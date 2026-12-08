@@ -68,7 +68,12 @@ export function danoReferencia(nivel: number, area: boolean) {
 
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
-export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">): Aviso | null {
+export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff">>): Aviso | null {
+  if (s.categoria === "Buff") {
+    if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
+      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No D&D, buff que dura gasta espaço de magia (nível 1+) ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
+    return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." };
+  }
   if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;
   const n = s.nivelMagia ?? 0;
   const area = s.formato !== "Alvo";

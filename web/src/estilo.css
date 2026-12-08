@@ -1652,3 +1652,14 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .mochila-slot { display: block; font-size: 10.5px; letter-spacing: .04em; opacity: .65; }
 .equip-dnd .linha select { max-width: 100%; }
 .magicos-check { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.espacos-barra { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+.espacos-nivel { display: inline-flex; align-items: center; gap: 3px; }
+.espacos-nivel small { opacity: .8; margin-right: 1px; }
+.espacos-nivel i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #b9a6ff; border-radius: 2px; }
+.espacos-nivel i.livre { background: #b9a6ff; }
+.espacos-nivel.vazio { opacity: .5; }
+.atr-dnd { position: relative; }
+.atr-dnd .mais-ponto { position: absolute; top: -8px; right: -6px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 18px; }
+.resumo-dnd .ficha-pontos { margin: 0; }
+.resumo-dnd .ficha-pontos small { opacity: .75; font-weight: 400; }
+.resumo-dnd .ficha-pontos { border-radius: 8px; padding: 5px 10px; display: block; }

@@ -184,6 +184,12 @@ public static class Endpoints
             var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
             if (p.Level >= Regras.NivelMaximo) throw new RegraException($"{p.Nome} já está no nível máximo ({Regras.NivelMaximo}).");
             p.Level++;
+            if (m.EhDnd)
+            {
+                var extra = RegrasDnd.SubirNivel(p);
+                MotorCombate.Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + extra, autor: p).Som = "buff";
+                return;
+            }
             p.VidaAtual = Regras.VidaMax(p, m);
             p.PaAtual = Regras.PaMax(p, m);
             int livres = p.Npc ? 0 : Regras.PontosDeAtributo(p.Level) - Regras.PontosUsados(p);
@@ -198,6 +204,26 @@ public static class Endpoints
             if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
             if (m.Combate?.Ativo == true && m.Combate.Ordem.Contains(pid)) throw new RegraException("Distribua os pontos fora do combate.");
             if (p.Npc && !q.Mestre) throw new UnauthorizedAccessException("NPCs são do mestre.");
+            if (m.EhDnd)
+            {
+                // D&D: ponto ganho nos níveis 4, 8, 12, 16 e 19; nenhum atributo passa de 20 assim
+                if (RegrasDnd.PontosLivres(p) <= 0) throw new RegraException($"{p.Nome} não tem pontos para distribuir (ganha 2 nos níveis 4, 8, 12, 16 e 19).");
+                int atual = RegrasDnd.Base(p, dto.Atributo);
+                if (atual >= RegrasDnd.AtributoMaxPorPontos) throw new RegraException($"{Regras.Sigla(dto.Atributo)} já está em {atual}: o máximo com pontos é {RegrasDnd.AtributoMaxPorPontos}.");
+                int conAntes = RegrasDnd.Mod(p.Dnd.Con);
+                switch (dto.Atributo)
+                {
+                    case Atributo.For: p.Dnd.For++; break; case Atributo.Des: p.Dnd.Des++; break; case Atributo.Con: p.Dnd.Con++; break;
+                    case Atributo.Int: p.Dnd.Int++; break; case Atributo.Sab: p.Dnd.Sab++; break; default: p.Dnd.Car++; break;
+                }
+                p.Dnd.PontosAtributoUsados++;
+                // CON maior aumenta a vida de todos os níveis (como no D&D)
+                int ganho = (RegrasDnd.Mod(p.Dnd.Con) - conAntes) * p.Level;
+                if (ganho > 0) { p.Dnd.VidaMax += ganho; p.VidaAtual += ganho; }
+                MotorCombate.Registrar(m, "sistema", $"📈 {p.Nome} aumentou {Regras.Sigla(dto.Atributo)} para {RegrasDnd.Base(p, dto.Atributo)}." +
+                    (ganho > 0 ? $" Vida máxima +{ganho}." : ""), autor: p);
+                return;
+            }
             int vidaAntes = Regras.VidaMax(p, m);
             switch (dto.Atributo) { case Atributo.For: p.For++; break; case Atributo.Des: p.Des++; break; case Atributo.Con: p.Con++; break; default: p.Int++; break; }
             if (Regras.ValidarFicha(p) is { } erro) throw new RegraException(erro);
@@ -738,6 +764,8 @@ public static class Endpoints
         s.Faces = d.Categoria == CategoriaSkill.Buff ? 1 : Math.Clamp(d.Faces, 2, Regras.SkillFacesMax);
         s.Atributo = d.Atributo;
         s.Afeta = d.Afeta;
+        // "só em si mesmo": mira na própria casa
+        if (s.Afeta == AlvoPermitido.Proprio) { s.Formato = FormatoArea.Alvo; s.Alcance = 0; s.TamanhoArea = 0; }
         s.DuracaoBuff = Math.Clamp(d.DuracaoBuff, 1, Regras.BuffDuracaoMax);
         s.Recarga = Math.Clamp(d.Recarga, 0, Regras.SkillRecargaMax);
         s.Som = MotorCombate.SonsDeSkill.Contains(d.Som ?? "") ? d.Som! : "";
