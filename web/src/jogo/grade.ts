@@ -13,6 +13,38 @@ export function dentro(m: Mapa, x: number, y: number) {
   return x >= 0 && y >= 0 && x < m.largura && y < m.altura;
 }
 
+// ---------------------- corpos maiores que uma casa (igual ao Grade.cs) ----------------------
+/** Tamanho do corpo em casas de lado (1 a 4). */
+export const tamanhoDe = (p: { tamanho?: number }) => Math.min(4, Math.max(1, p.tamanho ?? 1));
+/** As casas de um corpo t×t com a ponta (cima, esquerda) em a. */
+export function corpo(a: Pos, t: number): Pos[] {
+  const r: Pos[] = [];
+  for (let dx = 0; dx < t; dx++) for (let dy = 0; dy < t; dy++) r.push({ x: a.x + dx, y: a.y + dy });
+  return r;
+}
+/** Distância entre dois corpos: da casa mais perto de um até a do outro. */
+export function distanciaCorpos(a: Pos, ta: number, b: Pos, tb: number) {
+  const dx = Math.max(0, a.x - (b.x + tb - 1), b.x - (a.x + ta - 1));
+  const dy = Math.max(0, a.y - (b.y + tb - 1), b.y - (a.y + ta - 1));
+  return Math.max(dx, dy) + Math.floor(Math.min(dx, dy) / 2);
+}
+/** A casa do corpo mais perto de um ponto (de onde sai o golpe ou a magia). */
+export const maisPerto = (a: Pos, ta: number, alvo: Pos): Pos =>
+  ({ x: Math.min(a.x + ta - 1, Math.max(a.x, alvo.x)), y: Math.min(a.y + ta - 1, Math.max(a.y, alvo.y)) });
+/** Melhor par de casas entre dois corpos: o mais perto com linha de visão. */
+export function melhorPar(m: Mapa, a: Pos, ta: number, b: Pos, tb: number) {
+  type Par = { de: Pos; ate: Pos; dist: number; visao: boolean };
+  let semVisao: Par | null = null;
+  let comVisao: Par | null = null;
+  for (const x of corpo(a, ta))
+    for (const y of corpo(b, tb)) {
+      const d = distancia(x, y);
+      if (!semVisao || d < semVisao.dist) semVisao = { de: x, ate: y, dist: d, visao: false };
+      if ((!comVisao || d < comVisao.dist) && linhaDeVisao(m, x, y)) comVisao = { de: x, ate: y, dist: d, visao: true };
+    }
+  return comVisao ?? semVisao!;
+}
+
 // O que cada objeto bloqueia (igual a ObjetosMapa em server/Dominio/Modelos.cs).
 const PASSA = new Set(["arbusto"]);                       // dá para andar
 const VE = new Set(["barril", "cerca", "buraco", "agua"]); // dá para ver/mirar por cima
@@ -37,8 +69,12 @@ export function direcao8(origem: Pos, alvo: Pos) {
 }
 
 /** Custo mínimo para chegar em cada casa (diagonal alternada, sem cortar quina). */
-export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number) {
+export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number, tam = 1) {
   const bloq = obstaculos(m);
+  // corpo grande: a ponta só passa onde o corpo inteiro cabe
+  const obst = (x: number, y: number) => tam === 1 ? !dentro(m, x, y) || bloq.has(chave(x, y))
+    : corpo({ x, y }, tam).some((c) => !dentro(m, c.x, c.y) || bloq.has(chave(c.x, c.y)));
+  const inim = (x: number, y: number) => tam === 1 ? inimigos.has(chave(x, y)) : corpo({ x, y }, tam).some((c) => inimigos.has(chave(c.x, c.y)));
   const dist = new Map<string, number>();
   const fila: [number, number, number, number][] = [[0, origem.x, origem.y, 0]];
   dist.set(`${origem.x},${origem.y},0`, 0);
@@ -50,9 +86,9 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
       for (let dy = -1; dy <= 1; dy++) {
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy;
-        if (!dentro(m, nx, ny) || bloq.has(chave(nx, ny)) || inimigos.has(chave(nx, ny))) continue;
+        if (obst(nx, ny) || inim(nx, ny)) continue;
         const diag = dx !== 0 && dy !== 0;
-        if (diag && (bloq.has(chave(x + dx, y)) || bloq.has(chave(x, y + dy)))) continue;
+        if (diag && (tam === 1 ? bloq.has(chave(x + dx, y)) || bloq.has(chave(x, y + dy)) : obst(x + dx, y) || obst(x, y + dy))) continue;
         const nd = d + (diag ? (p === 0 ? 1 : 2) : 1);
         if (nd > custoMax) continue;
         const np = diag ? 1 - p : p;
@@ -64,7 +100,7 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
   for (const [k, c] of dist) {
     const [x, y] = k.split(",").map(Number);
     const ck = chave(x, y);
-    if (ocupadas.has(ck)) continue;
+    if (corpo({ x, y }, tam).some((c) => ocupadas.has(chave(c.x, c.y)))) continue;
     if (c < (r.get(ck) ?? Infinity)) r.set(ck, c);
   }
   return r;

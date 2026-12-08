@@ -87,7 +87,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
-export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso">>): Aviso | null {
+export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao">>): Aviso | null {
   const usos = s.usosPorDescanso ?? 0;
   if (usos > 0) {
     // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
@@ -114,10 +114,15 @@ export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces"
     return med > ref * 1.5 ? { nivel: "alto", texto: `Cura média ${med.toFixed(0)}. Para nível ${n}, o comum é perto de ${ref.toFixed(0)} (mais o atributo).` } : null;
   }
   const ref = danoReferencia(n, area);
+  // golpe: soma o modificador do atributo (perto de +3 para quem é bom nele)
+  const comMod = med + (s.somaModificador ? 3 : 0);
   // acertar sempre vale mais: o comum é dar menos dano
   const peso = s.teste === "nenhum" ? 1.35 : 1;
-  const efetivo = med * peso;
-  const txt = `Dano médio ${med.toFixed(0)}${s.teste === "nenhum" ? " (acerta sempre)" : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}.`;
+  // condição também é estrago: perder a vez vale muito; lento, veneno, fogo e sangramento valem alguns pontos
+  const cond = s.condicao ? (s.condicao === "atordoado" || s.condicao === "congelado" ? 7 : 3) : 0;
+  const efetivo = comMod * peso + cond;
+  const txt = `Dano médio ${comMod.toFixed(0)}${s.somaModificador ? " (com o atributo)" : ""}${s.teste === "nenhum" ? " (acerta sempre)" : ""}` +
+    `${s.condicao ? `, mais a condição "${s.condicao}"` : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}${s.condicao ? " (contando a condição)" : ""}.`;
   if (efetivo > ref * 1.3) return { nivel: "alto", texto: txt + " Está forte demais." };
   if (efetivo < ref * 0.6) return { nivel: "baixo", texto: txt + " Está fraco para o nível." };
   return { nivel: "ok", texto: txt };

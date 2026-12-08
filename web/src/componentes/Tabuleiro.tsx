@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from "../tipos";
 import type { Cena } from "../jogo/efeitos";
 import type { Ping } from "../estado";
-import { alcancaveis, area, chave, distancia, linhaDeVisao, validarMira } from "../jogo/grade";
+import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
 import { fundoCss } from "../jogo/fundos";
 import { Token } from "./Token";
 import { useAndando } from "../jogo/andar";
@@ -157,9 +157,12 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   const saquesEscondidos = useMemo(() => new Set(vivos.filter((p) => cena.aindaNao[p.id] && p.vidaAtual > 0
     && (mesa.personagens.find((x) => x.id === p.id)?.vidaAtual ?? 1) <= 0).map((p) => chave(p.x!, p.y!))), [vivos, cena.aindaNao, mesa.personagens]);
   const saques = (mapa.saques ?? []).filter((s) => !saquesEscondidos.has(chave(s.x, s.y)));
+  // quem está em cada casa (criatura grande responde por todas as casas do corpo)
   const porCasa = useMemo(() => {
     const m = new Map<string, Personagem>();
-    for (const p of vivos) if (p.vidaAtual > 0 || !m.has(chave(p.x!, p.y!))) m.set(chave(p.x!, p.y!), p);
+    for (const p of vivos)
+      for (const c of corpo({ x: p.x!, y: p.y! }, tamanhoDe(p)))
+        if (p.vidaAtual > 0 || !m.has(chave(c.x, c.y))) m.set(chave(c.x, c.y), p);
     return m;
   }, [vivos]);
 
@@ -171,20 +174,26 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     const casas = new Map<string, string>(); // chave -> classe css
     let dica: string | null = null;
     if (!posAtor || !ator) return { casas, dica };
+    const tAtor = tamanhoDe(ator);
 
     if (modo.tipo === "mover" && estadoAtor) {
       const inimigos = new Set<string>(), ocupadas = new Set<string>();
       for (const o of vivos) {
         if (o.id === ator.id || o.vidaAtual <= 0) continue;
-        ocupadas.add(chave(o.x!, o.y!));
-        if (o.npc !== ator.npc) inimigos.add(chave(o.x!, o.y!));
+        for (const c of corpo({ x: o.x!, y: o.y! }, tamanhoDe(o))) {
+          ocupadas.add(chave(c.x, c.y));
+          if (o.npc !== ator.npc) inimigos.add(chave(c.x, c.y));
+        }
       }
       const gratis = estadoAtor.movimentoRestante;
       // D&D: só o movimento do turno (a Disparada soma mais); Legado: PA compra casas
-      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, mesa.sistema === "dnd" ? gratis : gratis + ator.paAtual * 2);
+      // criatura grande: as casas marcadas são onde a ponta de cima à esquerda pode parar
+      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, mesa.sistema === "dnd" ? gratis : gratis + ator.paAtual * 2, tAtor);
       for (const [k, c] of custos) if (c > 0) casas.set(k, c <= gratis ? "alc-gratis" : "alc-pa");
       if (hover) {
         const c = custos.get(chave(hover.x, hover.y));
+        // mostra o corpo inteiro onde ele vai parar
+        if (c !== undefined && c > 0 && tAtor > 1) for (const k of corpo(hover, tAtor)) casas.set(chave(k.x, k.y), "alvo-valido");
         if (c !== undefined && c > 0) {
           const pa = Math.ceil(Math.max(0, c - gratis) / 2);
           dica = `${c} casa${c > 1 ? "s" : ""}${pa ? ` · ${pa} PA` : ""}`;
@@ -197,20 +206,22 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
       const atacavel = (o: Personagem) => o.npc !== ator.npc && (o.vidaAtual > 0 || (mesa.sistema === "dnd" && !!o.dnd2?.caido));
       const arma = mesa.equipamentos.find((e) => e.id === ator.armaId);
       const alc = arma?.alcance ?? 1;
-      for (let x = posAtor.x - alc; x <= posAtor.x + alc; x++)
-        for (let y = posAtor.y - alc; y <= posAtor.y + alc; y++) {
+      // corpo grande: o alcance conta de qualquer casa do corpo
+      for (let x = posAtor.x - alc; x <= posAtor.x + tAtor - 1 + alc; x++)
+        for (let y = posAtor.y - alc; y <= posAtor.y + tAtor - 1 + alc; y++) {
           if (x < 0 || y < 0 || x >= mapa.largura || y >= mapa.altura) continue;
-          if ((x === posAtor.x && y === posAtor.y) || distancia(posAtor, { x, y }) > alc) continue;
-          if (!linhaDeVisao(mapa, posAtor, { x, y })) continue;
+          if (distanciaCorpos(posAtor, tAtor, { x, y }, 1) > alc || porCasa.get(chave(x, y))?.id === ator.id) continue;
+          if (!linhaDeVisao(mapa, maisPerto(posAtor, tAtor, { x, y }), { x, y })) continue;
           const alvo = porCasa.get(chave(x, y));
           casas.set(chave(x, y), alvo && atacavel(alvo) ? "alvo-valido" : "alc-ataque");
         }
       if (hover) {
         const alvo = porCasa.get(chave(hover.x, hover.y));
         if (alvo && atacavel(alvo)) {
-          const d = distancia(posAtor, hover);
+          const par = melhorPar(mapa, posAtor, tAtor, { x: alvo.x!, y: alvo.y! }, tamanhoDe(alvo));
+          const d = par.dist;
           const caido = alvo.vidaAtual <= 0 ? (d <= 1 ? " (caído: vantagem, e acertar de perto é crítico)" : " (caído: vantagem)") : "";
-          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !linhaDeVisao(mapa, posAtor, hover) ? "Sem visão" : `Atacar ${alvo.nome}${caido}`;
+          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !par.visao ? "Sem visão" : `Atacar ${alvo.nome}${caido}`;
         }
       }
     }
@@ -221,16 +232,20 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         : modo.consumivel.efeito === "Pergaminho" ? mesa.skills.find((x) => x.id === modo.consumivel.skillId) ?? itemComoSkill(modo.consumivel)
         : itemComoSkill(modo.consumivel);
       const forma = s.categoria === "Teleporte" || s.categoria === "Invocacao" ? { ...s, formato: "Alvo" as const } : s;
+      // corpo grande: a skill sai da casa do corpo mais perto da mira
+      const de = (c: Pos) => maisPerto(posAtor, tAtor, c);
       if (forma.formato === "Alvo" || forma.formato === "Raio") {
-        for (let x = posAtor.x - s.alcance; x <= posAtor.x + s.alcance; x++)
-          for (let y = posAtor.y - s.alcance; y <= posAtor.y + s.alcance; y++)
-            if (validarMira(mapa, forma, posAtor, { x, y }) === null) casas.set(chave(x, y), "alc-skill");
+        for (let x = posAtor.x - s.alcance; x <= posAtor.x + tAtor - 1 + s.alcance; x++)
+          for (let y = posAtor.y - s.alcance; y <= posAtor.y + tAtor - 1 + s.alcance; y++)
+            if (validarMira(mapa, forma, de({ x, y }), { x, y }) === null) casas.set(chave(x, y), "alc-skill");
       }
       if (hover) {
-        const erro = validarMira(mapa, forma, posAtor, hover);
+        const erro = validarMira(mapa, forma, de(hover), hover);
         if (erro) dica = erro;
         else {
-          for (const c of area(mapa, forma, posAtor, hover)) casas.set(chave(c.x, c.y), COR_SKILL[s.categoria]);
+          // teleporte de criatura grande: mostra o corpo inteiro onde ela reaparece
+          const casasArea = s.categoria === "Teleporte" && tAtor > 1 ? corpo(hover, tAtor) : area(mapa, forma, de(hover), hover);
+          for (const c of casasArea) casas.set(chave(c.x, c.y), COR_SKILL[s.categoria]);
           dica = s.nome;
         }
       }
@@ -320,12 +335,13 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
           {efeitoCasas}
           {vivos.map((p) => {
             const at = cena.atores[p.id];
+            const t = tamanhoDe(p); // criatura grande ocupa t×t casas
             const ec = emCena(p, (at?.dx ?? 0) * tamanho * 0.38, (at?.dy ?? 0) * tamanho * 0.38);
             return (
-            <div key={p.id} className={`token-lugar ${p.vidaAtual <= 0 ? "no-chao" : ""} ${andando[p.id] ? (andando[p.id].passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
-              style={{ left: px(p) * tamanho, top: py(p) * tamanho, width: tamanho, height: tamanho, zIndex: p.vidaAtual > 0 ? 10 + Math.round(py(p)) + (at ? 30 : 0) : 2, ...ec.estilo }}
+            <div key={p.id} className={`token-lugar ${t > 1 ? `grande t${t}` : ""} ${p.vidaAtual <= 0 ? "no-chao" : ""} ${andando[p.id] ? (andando[p.id].passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
+              style={{ left: px(p) * tamanho, top: py(p) * tamanho, width: tamanho * t, height: tamanho * t, zIndex: p.vidaAtual > 0 ? 10 + Math.round(py(p) + t - 1) + (at ? 30 : 0) : 2, ...ec.estilo }}
               title={`${p.nome} — ${p.vidaAtual}/${p.calc.vidaMax} HP`}>
-              <Token p={p} tamanho={tamanho} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} imagem={ec.imagem} />
+              <Token p={p} tamanho={tamanho * t} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} imagem={ec.imagem} />
               {barraVida(p)}
               {condicoesDe(p.id) && <span className="token-cond">{condicoesDe(p.id)}</span>}
               {tamanho >= 40 && <span className="token-nome">{p.nome}</span>}
@@ -335,7 +351,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
           {cena.numeros.map((n) => {
             const p = mesa.personagens.find((x) => x.id === n.alvoId);
             if (!p || p.x === null || p.y === null) return null;
-            return <div key={n.chave} className="numero-lugar" style={{ left: (p.x + 0.5) * tamanho, top: (p.y - 0.45) * tamanho }}>{numeroDe(n)}</div>;
+            return <div key={n.chave} className="numero-lugar" style={{ left: (p.x + tamanhoDe(p) / 2) * tamanho, top: (p.y - 0.45) * tamanho }}>{numeroDe(n)}</div>;
           })}
           {projetil((x, y) => ({ X: (x + 0.5) * tamanho, Y: (y + 0.2) * tamanho }))}
           {clima}
@@ -411,20 +427,22 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
 
         {/* bonecos em pé */}
         {vivos.map((p) => {
-          const c = centro(px(p), py(p));
+          const t = tamanhoDe(p); // criatura grande: o boneco fica no meio do corpo e cresce junto
+          const c = centro(px(p) + (t - 1) / 2, py(p) + (t - 1) / 2);
+          const lb = larguraBoneco * (t > 1 ? t * 0.85 : 1);
           const vivo = p.vidaAtual > 0;
           const a = andando[p.id];
           const at = cena.atores[p.id];
           const bote = tamanho * 0.38;
           const ec = emCena(p, at ? ((at.dx - at.dy) / R2) * bote : 0, at ? ((K * (at.dx + at.dy)) / R2) * bote : 0);
           return (
-            <div key={p.id} className={`token-iso ${vivo ? "" : "no-chao"} ${a ? (a.passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
-              style={{ left: c.X - larguraBoneco / 2, top: c.Y - larguraBoneco * 1.2 * (103 / 120), width: larguraBoneco, zIndex: vivo ? 11 + Math.round(px(p) + py(p)) * 2 + (a || at ? 1 : 0) : 9, ...ec.estilo }}
+            <div key={p.id} className={`token-iso ${t > 1 ? `grande t${t}` : ""} ${vivo ? "" : "no-chao"} ${a ? (a.passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
+              style={{ left: c.X - lb / 2, top: c.Y - lb * 1.2 * (103 / 120), width: lb, zIndex: vivo ? 11 + Math.round(px(p) + py(p) + 2 * (t - 1)) * 2 + (a || at ? 1 : 0) : 9, ...ec.estilo }}
               title={`${p.nome} — ${p.vidaAtual}/${p.calc.vidaMax} HP`}
               onMouseEnter={() => mudarHover({ x: p.x!, y: p.y! })}
               onContextMenu={(e) => apontar({ x: p.x!, y: p.y! }, e)}
               onClick={(e) => { e.stopPropagation(); if (e.altKey) apontar({ x: p.x!, y: p.y! }, e); else clicar({ x: p.x!, y: p.y! }); }}>
-              <Token p={p} tamanho={larguraBoneco} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} semAjuste imagem={ec.imagem} />
+              <Token p={p} tamanho={lb} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} semAjuste imagem={ec.imagem} />
               {barraVida(p)}
               {condicoesDe(p.id) && <span className="token-cond">{condicoesDe(p.id)}</span>}
               {tamanho >= 30 && <span className="token-nome">{p.nome}</span>}
@@ -443,8 +461,9 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         {cena.numeros.map((n) => {
           const p = mesa.personagens.find((x) => x.id === n.alvoId);
           if (!p || p.x === null || p.y === null) return null;
-          const c = centro(p.x, p.y);
-          return <div key={n.chave} className="numero-lugar" style={{ left: c.X, top: c.Y - tamanho * 1.55 }}>{numeroDe(n)}</div>;
+          const t = tamanhoDe(p);
+          const c = centro(p.x + (t - 1) / 2, p.y + (t - 1) / 2);
+          return <div key={n.chave} className="numero-lugar" style={{ left: c.X, top: c.Y - tamanho * (t > 1 ? 1.2 * t : 1.55) }}>{numeroDe(n)}</div>;
         })}
         {pings.filter((pg) => pg.onde === "tabuleiro").map((pg) => {
           const c = centro(pg.x, pg.y);

@@ -33,12 +33,14 @@ Inspirado no combate de *Divinity: Original Sin*.
     decidir as skills de ninguém.
   - Equipamento do jeito do D&D: duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
     consumíveis e pergaminhos.
-  - Nenhum conteúdo pronto vem junto: magias, itens, personagens e monstros são criados pela mesa, com uma ajuda
-    que avisa quando algo foge do comum no D&D e botões que preenchem o padrão (matriz de atributos, vida, espaços de magia).
+  - A mesa nova vem com **skills de exemplo**: magias clássicas (Raio de Fogo, Mísseis Mágicos, Bola de Fogo,
+    Relâmpago, Curar Ferimentos...), golpes de guerreiro com usos por descanso e golpes próprios para cada monstro.
+    O resto (e o que mais quiserem) a mesa cria, com uma ajuda que avisa quando algo foge do comum no D&D.
 - **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
   antigas, mas não recebe novidades.
 
 **Combate (nos dois sistemas)**
+- **Criaturas grandes** (2×2, 3×3, 4×4): ocupam as casas todas, só passam onde cabem e são atingidas por qualquer lado.
 - Movimento em grade com diagonal alternada, linha de visão e cenário (pedra, árvore, muro, barril,
   cerca, arbusto, buraco, lago), cada um bloqueando passagem e/ou visão.
 - Ataques e magias em alvo único, só em si mesmo, explosão, linha reta, cone ou **formato desenhado**
@@ -271,8 +273,9 @@ e molduras sem mexer nas regras. O resumo de uma linha e os filtros ficam na tel
 
 A mecânica do sistema D&D é inspirada no System Reference Document 5.1 da Wizards of the Coast LLC,
 disponível em https://dnd.wizards.com/resources/systems-reference-document e publicado sob a licença
-Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Nenhum texto, magia,
-item ou monstro do documento foi copiado.
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). As skills de exemplo
+(Bola de Fogo, Mísseis Mágicos, Curar Ferimentos...) usam nomes e números de magias desse documento, adaptados
+ao tabuleiro; as descrições são nossas. Nenhum texto do documento foi copiado.
 
 Os sons gravados ficam em `web/public/sons/` e são todos de domínio público (CC0): Kenney (kenney.nl) e
 SFX Kit by Wyzowl. A lista de cada arquivo está em `web/public/sons/CREDITOS.txt`. Para trocar um som,

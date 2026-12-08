@@ -128,7 +128,7 @@ export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
             <div className="item-texto">
               <strong>{m.nome}</strong>
               <span className="sutil">{mesa.sistema === "dnd" && m.dnd
-                ? `nível ${m.level} · ${m.dnd.vidaMax} HP · CA ${m.dnd.ca} · FOR ${m.dnd.for} DES ${m.dnd.des} CON ${m.dnd.con}`
+                ? `nível ${m.level}${(m.tamanho ?? 1) > 1 ? ` · ${["", "", "Grande", "Enorme", "Imenso"][m.tamanho!]} ${m.tamanho}×${m.tamanho}` : ""} · ${m.dnd.vidaMax} HP · CA ${m.dnd2?.ca ?? m.dnd.ca} · FOR ${m.dnd.for} DES ${m.dnd.des} CON ${m.dnd.con}`
                 : `nível ${m.level} · ${m.calc.vidaMax} HP · FOR ${m.for} DES ${m.des} CON ${m.con} INT ${m.int} · ${m.calc.xpRecompensa} XP`}</span>
             </div>
             <div className="item-botoes">

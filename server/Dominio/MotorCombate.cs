@@ -70,7 +70,7 @@ public partial class MotorCombate(Dados dados)
         if (origem == destino) return;
 
         var (inimigos, ocupadas) = Ocupacao(m, p);
-        var caminho = Grade.MenorCaminho(m.Mapa, origem, destino, inimigos, ocupadas)
+        var caminho = Grade.MenorCaminho(m.Mapa, origem, destino, inimigos, ocupadas, p.Tam)
                       ?? throw new RegraException("Não há caminho até lá.");
 
         int extra = Math.Max(0, caminho.Custo - est.MovimentoRestante);
@@ -150,13 +150,14 @@ public partial class MotorCombate(Dados dados)
             if (alcance <= 1)
             {
                 // corpo a corpo: sair de perto
-                if (Grade.Distancia(pg, de) > 1 || Grade.Distancia(pg, para) <= 1) continue;
+                if (Grade.DistanciaCorpos(pg, g.Tam, de, p.Tam) > 1 || Grade.DistanciaCorpos(pg, g.Tam, para, p.Tam) <= 1) continue;
                 onde = de;
             }
             else
             {
                 // à distância: se mexer dentro do alcance, com visão
-                if (Grade.Distancia(pg, para) > alcance || !Grade.LinhaDeVisao(m.Mapa, pg, para)) continue;
+                var par = Grade.MelhorPar(m.Mapa, pg, g.Tam, para, p.Tam);
+                if (par.dist > alcance || !par.visao) continue;
                 onde = para;
             }
             eg.Alerta = false;
@@ -208,10 +209,10 @@ public partial class MotorCombate(Dados dados)
         int qtd = arma?.Quantidade ?? 1, faces = arma?.Faces ?? 3, alcance = arma?.Alcance ?? 1;
         var atributo = arma?.Atributo ?? Atributo.For;
 
-        var origem = new Pos(p.X!.Value, p.Y!.Value);
-        int dist = Grade.Distancia(origem, alvoPos);
+        // corpos grandes: conta da casa mais perto de um até a do outro
+        var (_, _, dist, visao) = Grade.MelhorPar(m.Mapa, p.Ancora, p.Tam, alvo.Ancora, alvo.Tam);
         if (dist > alcance) throw new RegraException($"Fora do alcance de {nomeArma} ({dist}/{alcance} casas).");
-        if (!Grade.LinhaDeVisao(m.Mapa, origem, alvoPos)) throw new RegraException("Algo bloqueia a visão.");
+        if (!visao) throw new RegraException("Algo bloqueia a visão.");
 
         p.PaAtual -= Regras.CustoAtaque;
 
@@ -244,17 +245,17 @@ public partial class MotorCombate(Dados dados)
         if (est.Recargas.TryGetValue(skillId, out var rec) && rec > 0)
             throw new RegraException($"[{skill.Nome}] ainda está recarregando ({rec} turno{(rec > 1 ? "s" : "")}).");
 
-        var origem = new Pos(p.X!.Value, p.Y!.Value);
+        // corpo grande: a skill sai da casa do corpo mais perto da mira
+        var origem = Grade.MaisPerto(p.Ancora, p.Tam, alvoPos);
         var formato = skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : skill.Formato;
         var skillMira = formato == skill.Formato ? skill : Clonar(skill, formato);
         var erro = Grade.ValidarMira(m.Mapa, skillMira, origem, alvoPos);
         if (erro != null) throw new RegraException(erro);
 
-        if (skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao)
-        {
-            if (m.Mapa.Bloqueado(alvoPos.X, alvoPos.Y) || PersonagemEm(m, alvoPos) != null)
-                throw new RegraException("Essa casa está ocupada.");
-        }
+        if (skill.Categoria == CategoriaSkill.Teleporte && !CabeAli(m, alvoPos, p.Tam, p.Id))
+            throw new RegraException(p.Tam > 1 ? $"{p.Nome} não cabe ali ({p.Tam}×{p.Tam} casas)." : "Essa casa está ocupada.");
+        if (skill.Categoria == CategoriaSkill.Invocacao && (m.Mapa.Bloqueado(alvoPos.X, alvoPos.Y) || PersonagemEm(m, alvoPos) != null))
+            throw new RegraException("Essa casa está ocupada.");
         Personagem? modeloInvocacao = null;
         if (skill.Categoria == CategoriaSkill.Invocacao)
             modeloInvocacao = m.Modelos.FirstOrDefault(x => x.Id == skill.ModeloId)
@@ -448,11 +449,15 @@ public partial class MotorCombate(Dados dados)
     {
         var c = m.Combate!;
         int qtd = Math.Clamp(skill.Quantidade, 1, Regras.InvocacaoMax);
-        var casas = CasasLivres(m, alvo).Take(qtd).ToList();
         int depois = c.Ordem.IndexOf(p.Id);
         int ja = m.Personagens.Count(x => x.InvocadoPor == p.Id);
-        foreach (var (casa, i) in casas.Select((x, i) => (x, i)))
+        var casas = new List<Pos>();
+        for (int i = 0; i < qtd; i++)
         {
+            // uma por vez: a criatura grande precisa caber, e a próxima não pode ficar em cima da anterior
+            var casa = CasasLivres(m, alvo).FirstOrDefault(x => CabeAli(m, x, modelo.Tam));
+            if (casa == null) break;
+            casas.Add(casa);
             var n = System.Text.Json.JsonSerializer.Deserialize<Personagem>(System.Text.Json.JsonSerializer.Serialize(modelo))!;
             n.Id = m.NovoId();
             n.Nome = qtd == 1 && ja == 0 ? $"{modelo.Nome} de {p.Nome}" : $"{modelo.Nome} {ja + i + 1} de {p.Nome}";
@@ -467,7 +472,7 @@ public partial class MotorCombate(Dados dados)
             c.Ordem.Insert(depois + 1 + i, n.Id); // joga logo depois de quem chamou
             if (depois + 1 + i <= c.Indice) c.Indice++;
         }
-        if (casas.Count == 0) throw new RegraException("Não há espaço livre ali.");
+        if (casas.Count == 0) throw new RegraException(modelo.Tam > 1 ? $"Não há espaço para {modelo.Nome} ({modelo.Tam}×{modelo.Tam} casas) ali." : "Não há espaço livre ali.");
         Registrar(m, "acao", Narrador.Invocacao(p.Nome, skill, modelo.Nome, casas.Count, skill.DuracaoBuff), autor: p).Som = "sombra";
     }
 
@@ -480,7 +485,7 @@ public partial class MotorCombate(Dados dados)
         {
             var c = fila.Dequeue();
             if (m.Mapa.Dentro(c.X, c.Y) && !m.Mapa.Bloqueado(c.X, c.Y) && PersonagemEm(m, c) == null) yield return c;
-            if (Grade.Distancia(inicio, c) >= 2) continue;
+            if (Grade.Distancia(inicio, c) >= 3) continue;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
             {
                 var v = new Pos(c.X + dx, c.Y + dy);
@@ -588,8 +593,13 @@ public partial class MotorCombate(Dados dados)
         return (p, c.Estado(p.Id));
     }
 
+    /// <summary>Quem (vivo) está nessa casa. Criatura grande responde por todas as casas do corpo.</summary>
     public static Personagem? PersonagemEm(Mesa m, Pos pos) =>
-        m.Personagens.FirstOrDefault(p => p.Vivo && p.X == pos.X && p.Y == pos.Y);
+        m.Personagens.FirstOrDefault(p => p.Vivo && p.Ocupa(pos));
+
+    /// <summary>O corpo de tamanho t cabe com a ponta em a: dentro do mapa, sem obstáculo e sem ninguém vivo (fora quem está se mexendo).</summary>
+    public static bool CabeAli(Mesa m, Pos a, int t, int? quemId = null) =>
+        Grade.Cabe(m.Mapa, a, t) && Grade.Corpo(a, t).All(c => !m.Personagens.Any(o => o.Id != quemId && o.Vivo && o.Ocupa(c)));
 
     /// <summary>Inimigos vivos bloqueiam a passagem; qualquer vivo ocupa a casa.</summary>
     public static (HashSet<Pos> inimigos, HashSet<Pos> ocupadas) Ocupacao(Mesa m, Personagem quem)
@@ -598,9 +608,11 @@ public partial class MotorCombate(Dados dados)
         var ocupadas = new HashSet<Pos>();
         foreach (var o in m.Personagens.Where(o => o.Vivo && o.NoTabuleiro && o.Id != quem.Id))
         {
-            var pos = new Pos(o.X!.Value, o.Y!.Value);
-            ocupadas.Add(pos);
-            if (!Regras.Aliados(quem, o)) inimigos.Add(pos);
+            foreach (var pos in Grade.Corpo(o.Ancora, o.Tam))
+            {
+                ocupadas.Add(pos);
+                if (!Regras.Aliados(quem, o)) inimigos.Add(pos);
+            }
         }
         return (inimigos, ocupadas);
     }

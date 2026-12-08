@@ -237,6 +237,12 @@ public class Personagem
 
     public bool Vivo => VidaAtual > 0;
     public bool NoTabuleiro => X != null && Y != null;
+    /// <summary>Tamanho em casas de lado: 1 (pequeno/médio), 2 (grande), 3 (enorme), 4 (imenso). X/Y é a casa de cima à esquerda.</summary>
+    public int Tamanho { get; set; } = 1;
+    [System.Text.Json.Serialization.JsonIgnore] public int Tam => Math.Clamp(Tamanho, 1, 4);
+    /// <summary>A casa faz parte do corpo dele?</summary>
+    public bool Ocupa(Pos c) => X != null && Y != null && c.X >= X && c.X < X + Tam && c.Y >= Y && c.Y < Y + Tam;
+    [System.Text.Json.Serialization.JsonIgnore] public Pos Ancora => new(X ?? 0, Y ?? 0);
 }
 
 /// <summary>

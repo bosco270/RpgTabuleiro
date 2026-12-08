@@ -43,7 +43,7 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       <p className="sutil">
         {emCombate ? "Encerre o combate para trocar. " : ""}
         Cada personagem guarda as duas fichas, e skills de um sistema não aparecem no outro: dá para trocar e voltar sem perder nada.
-        {atual === "dnd" && " Mecânica inspirada no SRD 5e da Wizards of the Coast (CC-BY 4.0); nenhum conteúdo pronto é usado."}
+        {atual === "dnd" && " Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos."}
       </p>
       {atual === "dnd" && (
         <div className="sorte-suave">
@@ -356,7 +356,7 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
       )}
       {dano && (
         <label className="check" title="Como num ataque com arma: soma o modificador do atributo escolhido no dano">
-          <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Soma o modificador do atributo no dano
+          <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Golpe: usa o atributo acima no acerto, na CD e no dano (como uma arma)
         </label>
       )}
       {aviso && <p className={`aviso-equilibrio ${aviso.nivel}`}>{aviso.nivel === "ok" ? "✓ " : "⚠ "}{aviso.texto}</p>}

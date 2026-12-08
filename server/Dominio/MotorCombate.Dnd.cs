@@ -43,9 +43,8 @@ public partial class MotorCombate
         if (RegrasDnd.Caido(alvo, m)) { v++; porque.Add($"{alvo.Nome} está caído"); }
         if (aDistancia && atacante.NoTabuleiro)
         {
-            var pa = new Pos(atacante.X!.Value, atacante.Y!.Value);
             bool colado = m.Personagens.Any(o => o.Vivo && o.NoTabuleiro && !Regras.Aliados(o, atacante)
-                && Grade.Distancia(pa, new Pos(o.X!.Value, o.Y!.Value)) <= 1);
+                && Grade.DistanciaCorpos(atacante.Ancora, atacante.Tam, o.Ancora, o.Tam) <= 1);
             if (colado) { d++; porque.Add("atirando com inimigo colado"); }
         }
         return (v, d, porque);
@@ -194,10 +193,10 @@ public partial class MotorCombate
         var arma = m.Equipamento(secundaria ? p.SecundariaId : p.ArmaId);
         string nomeArma = arma?.Nome ?? "Punhos";
         int alcance = arma?.Alcance ?? 1;
-        var origem = new Pos(p.X!.Value, p.Y!.Value);
-        int dist = Grade.Distancia(origem, alvoPos);
+        // corpos grandes: conta da casa mais perto de um até a do outro
+        var (_, _, dist, visao) = Grade.MelhorPar(m.Mapa, p.Ancora, p.Tam, alvo.Ancora, alvo.Tam);
         if (dist > alcance) throw new RegraException($"Fora do alcance de {nomeArma} ({dist}/{alcance} casas).");
-        if (!Grade.LinhaDeVisao(m.Mapa, origem, alvoPos)) throw new RegraException("Algo bloqueia a visão.");
+        if (!visao) throw new RegraException("Algo bloqueia a visão.");
         // ataque extra: a mesma ação ainda tem golpes sobrando (dá para andar entre eles)
         int porAcao = RegrasDnd.AtaquesPorAcao(p);
         bool continuacao = !secundaria && est.Atacou && est.AtaquesFeitos < porAcao;
@@ -223,7 +222,7 @@ public partial class MotorCombate
         int nat = r.Naturais[0];
         bool caido = RegrasDnd.Caido(alvo, m);
         // caído: golpe de perto que acerta é sempre crítico
-        bool dePerto = caido && Grade.Distancia(new Pos(p.X!.Value, p.Y!.Value), new Pos(alvo.X!.Value, alvo.Y!.Value)) <= 1;
+        bool dePerto = caido && Grade.DistanciaCorpos(p.Ancora, p.Tam, alvo.Ancora, alvo.Tam) <= 1;
         bool acertou = nat != 1 && (nat == 20 || r.Total >= ca), critico = acertou && (nat == 20 || dePerto);
         if (critico && nat != 20) porque.Add("golpe de perto em quem está caído é crítico");
         var txt = $"╭─ Acerto: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "");
@@ -258,7 +257,7 @@ public partial class MotorCombate
             var arma = m.Equipamento(g.ArmaId);
             if ((arma?.Alcance ?? 1) > 1) continue; // só corpo a corpo
             var pg = new Pos(g.X!.Value, g.Y!.Value);
-            if (Grade.Distancia(pg, de) > 1 || Grade.Distancia(pg, para) <= 1) continue; // saiu de perto
+            if (Grade.DistanciaCorpos(pg, g.Tam, de, p.Tam) > 1 || Grade.DistanciaCorpos(pg, g.Tam, para, p.Tam) <= 1) continue; // saiu de perto
             eg.ReacaoUsada = true;
             p.X = de.X; p.Y = de.Y;
             c.AutorForcado = g.Id;
@@ -291,12 +290,14 @@ public partial class MotorCombate
         if (pergaminho == null && RegrasDnd.UsosLivres(p, skill) == 0)
             throw new RegraException($"{p.Nome} já usou [{skill.Nome}] {skill.UsosPorDescanso}× — volta no descanso {(skill.VoltaNoDescanso == "longo" ? "longo" : "curto")}.");
 
-        var origem = new Pos(p.X!.Value, p.Y!.Value);
+        // corpo grande: a skill sai da casa do corpo mais perto da mira
+        var origem = Grade.MaisPerto(p.Ancora, p.Tam, alvoPos);
         var formato = skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : skill.Formato;
         var skillMira = formato == skill.Formato ? skill : Clonar(skill, formato);
         if (Grade.ValidarMira(m.Mapa, skillMira, origem, alvoPos) is { } erro) throw new RegraException(erro);
-        if (skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao
-            && (m.Mapa.Bloqueado(alvoPos.X, alvoPos.Y) || PersonagemEm(m, alvoPos) != null))
+        if (skill.Categoria == CategoriaSkill.Teleporte && !CabeAli(m, alvoPos, p.Tam, p.Id))
+            throw new RegraException(p.Tam > 1 ? $"{p.Nome} não cabe ali ({p.Tam}×{p.Tam} casas)." : "Essa casa está ocupada.");
+        if (skill.Categoria == CategoriaSkill.Invocacao && (m.Mapa.Bloqueado(alvoPos.X, alvoPos.Y) || PersonagemEm(m, alvoPos) != null))
             throw new RegraException("Essa casa está ocupada.");
         Personagem? modelo = null;
         if (skill.Categoria == CategoriaSkill.Invocacao)
@@ -345,7 +346,7 @@ public partial class MotorCombate
     }
 
     private static Personagem? CaidoEm(Mesa m, Pos pos) =>
-        m.Personagens.FirstOrDefault(p => RegrasDnd.Caido(p, m) && p.X == pos.X && p.Y == pos.Y);
+        m.Personagens.FirstOrDefault(p => RegrasDnd.Caido(p, m) && p.Ocupa(pos));
 
     /// <summary>Dano de magia: ataque contra a CA de cada alvo, ou cada alvo rola resistência. Devolve quem levou o efeito cheio.</summary>
     private List<Personagem> DndSkillDano(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
@@ -357,11 +358,14 @@ public partial class MotorCombate
         int mod = s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0;
         // o dano é rolado uma vez para todos (como no D&D); crítico rola os dados extras só para aquele alvo
         var dano = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
+        // golpe (soma o modificador): acerto e CD usam o atributo da própria skill, como um ataque com arma
+        int acertoSkill = s.SomaModificador ? RegrasDnd.Prof(p) + mod : RegrasDnd.AcertoMagia(p, m);
+        int cdSkill = s.SomaModificador ? 8 + RegrasDnd.Prof(p) + mod : RegrasDnd.Cd(p, m);
         string comoTesta = s.Teste switch
         {
-            "resistencia" => $"cada alvo testa {Regras.Sigla(s.Resistencia)} contra CD {RegrasDnd.Cd(p, m)}",
+            "resistencia" => $"cada alvo testa {Regras.Sigla(s.Resistencia)} contra CD {cdSkill}",
             "nenhum" => "acerta sempre",
-            _ => $"ataque de magia {RegrasDnd.Sinal(RegrasDnd.AcertoMagia(p, m))}"
+            _ => s.SomaModificador ? $"ataque {RegrasDnd.Sinal(acertoSkill)} ({Regras.Sigla(s.Atributo)})" : $"ataque de magia {RegrasDnd.Sinal(acertoSkill)}"
         };
         foreach (var a in alvos)
         {
@@ -376,7 +380,7 @@ public partial class MotorCombate
             }
             else if (s.Teste == "resistencia")
             {
-                int cd = RegrasDnd.Cd(p, m);
+                int cd = cdSkill;
                 var (r, todas, modo) = RolarD20(m, a, RegrasDnd.Resistencia(a, s.Resistencia, m), $"Resistência · {a.Nome}", 0, 0);
                 rolagens.AddRange(todas);
                 bool passou = r.Total >= cd;
@@ -394,10 +398,10 @@ public partial class MotorCombate
             {
                 int ca = RegrasDnd.Ca(a, m);
                 var (v, d, porque) = Situacao(m, p, a, s.Alcance > 1);
-                var (r, todas, modo) = RolarD20(m, p, RegrasDnd.AcertoMagia(p, m), $"Acerto · {p.Nome}", v, d);
+                var (r, todas, modo) = RolarD20(m, p, acertoSkill, $"Acerto · {p.Nome}", v, d);
                 rolagens.AddRange(todas);
                 int nat = r.Naturais[0];
-                bool dePerto = caido && Grade.Distancia(new Pos(p.X!.Value, p.Y!.Value), new Pos(a.X!.Value, a.Y!.Value)) <= 1;
+                bool dePerto = caido && Grade.DistanciaCorpos(p.Ancora, p.Tam, a.Ancora, a.Tam) <= 1;
                 bool acertou = nat != 1 && (nat == 20 || r.Total >= ca), critico = acertou && (nat == 20 || dePerto);
                 critou = critico;
                 if (!acertou) { m.Combate!.Erros.Add(a.Id); valor = 0; }

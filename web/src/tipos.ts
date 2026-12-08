@@ -88,6 +88,8 @@ export interface Limites {
 }
 
 export interface Personagem {
+  /** Tamanho em casas de lado: 1 (pequeno/médio), 2 (grande), 3 (enorme), 4 (imenso). x/y é a casa de cima à esquerda. */
+  tamanho?: number;
   id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
   historia: string; imagem: string | null;
   /** Poses opcionais: na hora do golpe e na hora de conjurar. */

@@ -61,6 +61,10 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
 - **Truque de buff vira buff permanente**: como o truque é à vontade, dá para renovar todo turno. Usar de novo não
   acumula, só renova a duração. Por isso buff que dura deve gastar espaço de magia, ter usos por descanso ou ser curto (1 turno).
   A tela avisa quando um buff é criado como truque.
+- **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
+  a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
+- A mesa nova vem com **skills de exemplo** (magias clássicas, golpes de guerreiro e de monstro). Em mesas antigas,
+  o botão "Trazer as skills de exemplo" em Preparar → Skills acrescenta as que faltam, sem dar a ninguém.
 - Os espaços livres aparecem na barra de ações (losango cheio = livre, vazio = gasto).
 
 ## Cair e morrer
@@ -154,6 +158,25 @@ O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modif
 - **Não dá para cortar quina** de obstáculo na diagonal.
 - **Aliados podem ser atravessados**; inimigos bloqueiam a passagem. Ninguém para em cima de ninguém.
 - **Obstáculos bloqueiam a visão.** Personagens não bloqueiam.
+
+## Criaturas grandes
+Qualquer personagem ou monstro tem um **Tamanho** (no Editar), como no D&D:
+
+| Tamanho | Casas | Exemplos |
+|---|---|---|
+| Médio (ou pequeno) | 1×1 | gente, goblin, lobo |
+| Grande | 2×2 | ogro, urso, aranha gigante |
+| Enorme | 3×3 | gigante, dragão jovem |
+| Imenso | 4×4 | dragão ancião, kraken |
+
+- A posição é a casa de **cima à esquerda** do corpo; ao mover, a prévia mostra o corpo inteiro onde ele vai parar.
+- **Só anda onde o corpo inteiro cabe**: um 2×2 não passa num corredor de 1 casa. Ninguém atravessa as casas dela (inimigo),
+  e ela não para em cima de ninguém.
+- **Alcance, corpo a corpo e ataque de oportunidade** contam da casa mais perto de um corpo até a do outro. Dá para bater
+  numa criatura grande por qualquer lado, e ela ataca e lança magias a partir da casa do corpo mais perto do alvo.
+- **Visão:** basta ver qualquer casa dela.
+- **Áreas:** se a área pega qualquer casa do corpo, ela é atingida, uma vez só.
+- Posicionar, teleportar, invocar e trocar de mapa respeitam o tamanho: se não couber, o app avisa.
 
 ## Cenário
 | Objeto | Anda? | Vê / mira através? |

@@ -23,7 +23,7 @@ import { SECOES, type Aba, type ModoMesa } from "./componentes/PainelMestre";
 import { promptBonequinho } from "./jogo/imagem";
 import { useAnimando } from "./jogo/efeitos";
 import { ehDnd, motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
-import { desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
+import { desgirarAncora, desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 import { Guia, type SecaoGuia } from "./componentes/Guia";
 
 /** Para onde aponta o topo original do mapa na tela (graus, horário a partir de cima). */
@@ -405,6 +405,13 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const mostrarEntrar = janelaEntrar ?? papel === "visitante";
   const rolagemAtual = animar ? novasRolagens[0] : undefined;
   const desgirar = (c: Pos) => (mesa ? desgirarPos(c, giro, mesa.mapa.largura, mesa.mapa.altura) : c);
+  // mover, posicionar ou teleportar criatura grande: a casa clicada é a ponta do corpo na tela, que vira outra ponta no jogo
+  const desgirarClique = (c: Pos) => {
+    const quemId = modo.tipo === "posicionar" ? modo.personagemId
+      : modo.tipo === "mover" || (modo.tipo === "skill" && modo.skill.categoria === "Teleporte") ? ator?.id : undefined;
+    const t = quemId !== undefined ? mesa.personagens.find((p) => p.id === quemId)?.tamanho ?? 1 : 1;
+    return desgirarAncora(c, t, giro, mesa.mapa.largura, mesa.mapa.altura);
+  };
 
   return (
     <div className={`mesa ${preparando ? "modo-preparar com-painel" : painelAberto && papel === "mestre" ? "com-painel" : ""}`}>
@@ -487,7 +494,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {cena === "tabuleiro" ? (
           <Tabuleiro vista={vista} mesa={mesaNaTela!} modo={modo} ator={ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator)}
             selecionadoId={selecionadoId} corAnel={corAnel}
-            aoClicarCasa={(c, p) => aoClicarCasa(desgirar(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p))}
+            aoClicarCasa={(c, p) => aoClicarCasa(desgirarClique(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p))}
             mestre={papel === "mestre"} pings={girarPings(pings, giro, mesa.mapa)} aoPintar={(casas) => aoPintar(casas.map(desgirar))} segurar={!!rolagemAtual}
             giroAnim={giroAnim}
             aoApontar={(c0) => { const c = desgirar(c0); apontar("tabuleiro", c.x, c.y, meuNome, minhaCor); }}

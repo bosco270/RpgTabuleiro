@@ -161,9 +161,10 @@ public static class Endpoints
                 p.X = p.Y = null; return;
             }
             int x = dto.X.Value, y = dto.Y.Value;
-            if (!m.Mapa.Dentro(x, y) || m.Mapa.Bloqueado(x, y)) throw new RegraException("Não dá pra ficar aí.");
-            var ocupante = m.Personagens.FirstOrDefault(o => o.Id != pid && o.X == x && o.Y == y && o.Vivo);
-            if (ocupante != null) throw new RegraException($"{ocupante.Nome} já está nessa casa.");
+            if (!Grade.Cabe(m.Mapa, new Pos(x, y), p.Tam))
+                throw new RegraException(p.Tam > 1 ? $"{p.Nome} ocupa {p.Tam}×{p.Tam} casas e não cabe aí." : "Não dá pra ficar aí.");
+            var ocupante = m.Personagens.FirstOrDefault(o => o.Id != pid && o.Vivo && Grade.Corpo(new Pos(x, y), p.Tam).Any(o.Ocupa));
+            if (ocupante != null) throw new RegraException($"{ocupante.Nome} já está ali.");
             p.X = x; p.Y = y;
             if (!p.Npc && MotorCombate.PegarSaque(m, p) is { } pegou) MotorCombate.Registrar(m, "efeito", pegou, autor: p).Som = "moeda";
         }));
@@ -251,6 +252,17 @@ public static class Endpoints
             var s = new Skill { Id = m.NovoId(), Sistema = m.Sistema };
             CopiarSkill(dto, s);
             m.Skills.Add(s);
+        }));
+
+        // skills de exemplo do D&D para mesas antigas: só acrescenta as que faltam (pelo nome); não dá a ninguém
+        mesa.MapPost("/skills/exemplos", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (!m.EhDnd) throw new RegraException("As skills de exemplo são do sistema D&D.");
+            var novas = Exemplos.SkillsDndExemplo(m).Where(s => !m.Skills.Any(x => x.Nome == s.Nome && x.Sistema == Sistemas.Dnd)).ToList();
+            if (novas.Count == 0) throw new RegraException("A mesa já tem todas as skills de exemplo.");
+            m.Skills.AddRange(novas);
+            MotorCombate.Registrar(m, "sistema", $"✨ {novas.Count} skills de exemplo do D&D chegaram em Preparar → Skills.");
         }));
 
         // ------------------------------------------------ propostas de skill dos jogadores
@@ -350,7 +362,7 @@ public static class Endpoints
             m.Mapa.Altura = Math.Clamp(dto.Altura, m.EhDnd ? RegrasDnd.MapaAlturaMin : 4, 40);
             m.Mapa.ImagemFundo = dto.ImagemFundo;
             m.Mapa.Obstaculos.RemoveAll(o => !m.Mapa.Dentro(o.X, o.Y));
-            foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && !m.Mapa.Dentro(p.X!.Value, p.Y!.Value)))
+            foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && !m.Mapa.Dentro(p.X!.Value + p.Tam - 1, p.Y!.Value + p.Tam - 1)))
                 p.X = p.Y = null;
         }));
 
@@ -387,7 +399,7 @@ public static class Endpoints
             // quem ficou fora do mapa novo ou em cima de uma pedra sai do tabuleiro
             int tirados = 0;
             foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
-                if (!m.Mapa.Dentro(p.X!.Value, p.Y!.Value) || m.Mapa.Bloqueado(p.X.Value, p.Y.Value)) { p.X = p.Y = null; tirados++; }
+                if (!Grade.Cabe(m.Mapa, p.Ancora, p.Tam)) { p.X = p.Y = null; tirados++; }
             MotorCombate.Registrar(m, "sistema", $"🗺️ O mestre abriu o mapa \"{s.Nome}\"." +
                 (tirados > 0 ? $" {tirados} personage{(tirados == 1 ? "m saiu" : "ns saíram")} do tabuleiro (ficaram fora do mapa ou em cima de algo)." : ""));
         }));
@@ -407,7 +419,7 @@ public static class Endpoints
             foreach (var c in dto.Casas.Take(2000))
             {
                 if (!m.Mapa.Dentro(c.X, c.Y)) continue;
-                if (!apagar && ObjetosMapa.De(dto.Tipo).BloqueiaPasso && m.Personagens.Any(p => p.Vivo && p.X == c.X && p.Y == c.Y)) { pulou++; continue; }
+                if (!apagar && ObjetosMapa.De(dto.Tipo).BloqueiaPasso && m.Personagens.Any(p => p.Vivo && p.Ocupa(c))) { pulou++; continue; }
                 m.Mapa.Obstaculos.RemoveAll(o => o.X == c.X && o.Y == c.Y);
                 if (!apagar) m.Mapa.Obstaculos.Add(new ObjetoMapa(c.X, c.Y, dto.Tipo!));
             }
@@ -811,6 +823,9 @@ public static class Endpoints
         p.JogadorId = !p.Npc && m.Jogadores.Any(j => j.Id == d.JogadorId) ? d.JogadorId : null;
         p.Historia = Limitar(d.Historia ?? "", 1000);
         p.Level = d.Level;
+        p.Tamanho = Math.Clamp(d.Tamanho, 1, 4);
+        if (p.NoTabuleiro && p.Tam > 1 && !MotorCombate.CabeAli(m, p.Ancora, p.Tam, p.Id))
+            throw new RegraException($"{p.Nome} ficaria com {p.Tam}×{p.Tam} casas e não cabe onde está. Mova para um lugar mais aberto (ou tire do tabuleiro) e tente de novo.");
         p.For = d.For; p.Des = d.Des; p.Con = d.Con; p.Int = d.Int;
         if (Regras.ValidarFicha(p) is { } erro) throw new RegraException(erro);
         p.ArmaId = Tipo(m, d.ArmaId, TipoEquipamento.Arma);

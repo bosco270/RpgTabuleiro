@@ -684,11 +684,15 @@ Teste("D&D: movimento não passa do deslocamento; disparada dá mais", () =>
     motor.Mover(m, 10, new Pos(8, 2));
     Igual(8, m.Personagem(10)!.X);
 });
-Teste("mesa nova nasce no D&D, com mapa 24×16, fichas D&D e sem skills", () =>
+Teste("mesa nova nasce no D&D, com mapa 24×16, fichas D&D e as skills de exemplo do D&D", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
     Verdade(m.EhDnd, "sistema"); Igual(24, m.Mapa.Largura); Igual(16, m.Mapa.Altura);
-    Igual(0, m.Skills.Count);
+    Verdade(m.Skills.Count > 20 && m.Skills.All(s => s.Sistema == Sistemas.Dnd), "só skills do D&D (nada do Legado)");
+    Verdade(m.Personagens.Concat(m.Modelos).All(p => p.SkillIds.All(id => m.Skill(id) != null)), "skill fantasma");
+    Verdade(m.Personagens.Where(p => !p.Npc).All(p => p.SkillIds.Count >= 3), "cada herói começa com skills");
+    Verdade(m.Modelos.Any(p => p.Nome == "Aranha Gigante") && m.Modelos.Any(p => p.Nome == "Esqueleto") && m.Modelos.Any(p => p.Nome == "Chefe Goblin"), "bestiário novo");
+    Verdade(m.Consumiveis.Any(c => c.Efeito == "Pergaminho" && c.SkillId is int sid && m.Skill(sid)?.Nome == "Bola de Fogo"), "pergaminho de bola de fogo");
     Igual(12, Regras.VidaMax(m.Personagens.First(p => p.Nome == "Bram"), m));
     foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
     {
@@ -888,6 +892,125 @@ Teste("D&D: subir de nível deixa uma nota só para o mestre", () =>
     var orc = m.Personagem(11)!; int antes = m.Log.Count(x => x.Texto.StartsWith("📈"));
     motor.DarXp(m, orc, 1000);
     Igual(antes, m.Log.Count(x => x.Texto.StartsWith("📈")), "NPC não gera nota");
+});
+
+Teste("D&D: Bola de Fogo do pergaminho pega todo mundo na área e quem passa leva metade", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    var motor = new MotorCombate(new Dados(new Random(3)));
+    var lyra = m.Personagens.First(p => p.Nome == "Lyra");
+    var perg = lyra.Inventario.First(i => m.Consumiveis.FirstOrDefault(c => c.Id == i.RefId)?.Efeito == "Pergaminho");
+    var orc = m.Personagens.First(p => p.Nome == "Orc Brutamontes");
+    // a Lyra vai para uma casa livre com visão do orc, a 8 casas
+    var lugar = Enumerable.Range(0, m.Mapa.Largura).SelectMany(x => Enumerable.Range(0, m.Mapa.Altura).Select(y => new Pos(x, y)))
+        .First(c => Grade.Distancia(c, new Pos(orc.X!.Value, orc.Y!.Value)) == 8 && !m.Mapa.Bloqueado(c.X, c.Y)
+            && !m.Personagens.Any(p => p.X == c.X && p.Y == c.Y) && Grade.LinhaDeVisao(m.Mapa, c, new Pos(orc.X.Value, orc.Y.Value)));
+    lyra.X = lugar.X; lyra.Y = lugar.Y;
+    motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(lyra.Id);
+    motor.UsarItem(m, lyra.Id, perg.Id, new Pos(orc.X!.Value, orc.Y!.Value));
+    var e = m.Log.Last(x => x.Tipo == "acao");
+    Verdade(e.Texto.Contains("Bola de Fogo") && e.Texto.Contains("pergaminho"), "crônica cita o pergaminho");
+    Verdade(e.Rolagens.Any(r => r.Faces == 6 && r.Naturais.Count == 8), "rolou 8d6");
+    Verdade(!lyra.Inventario.Any(i => i.Id == perg.Id), "pergaminho some depois de usado");
+});
+Teste("D&D: golpe que soma o modificador usa o atributo da skill no acerto (não o de magia)", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    var motor = new MotorCombate(new Dados(new Random(5)));
+    var bram = m.Personagens.First(p => p.Nome == "Bram");
+    var goblin = m.Personagens.First(p => p.Nome == "Goblin Batedor");
+    bram.X = goblin.X - 1; bram.Y = goblin.Y;
+    motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(bram.Id);
+    var golpe = m.Skills.First(s => s.Nome == "Golpe Poderoso");
+    motor.UsarSkill(m, bram.Id, golpe.Id, new Pos(goblin.X!.Value, goblin.Y!.Value));
+    var acerto = m.Log.Last(x => x.Tipo == "acao").Rolagens.First(r => r.Faces == 20);
+    Igual(RegrasDnd.Prof(bram) + RegrasDnd.ModDe(bram, Atributo.For, m), acerto.Bonus, "acerto = prof + FOR");
+});
+
+Teste("D&D: cada skill de exemplo funciona com quem a tem (sem erro)", () =>
+{
+    var usadas = new List<string>();
+    var base0 = new Mesa(); Exemplos.Preencher(base0); Exemplos.ParaDnd(base0);
+    foreach (var sk in base0.Skills)
+    {
+        var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+        var s = m.Skills.First(x => x.Nome == sk.Nome);
+        var quem = m.Personagens.FirstOrDefault(p => p.SkillIds.Contains(s.Id));
+        if (quem == null)
+        {
+            // skill de monstro do bestiário ou sem dono: dá para o Xamã (que é NPC) ou para a Lyra
+            quem = m.Personagens.First(p => p.Nome == (s.Afeta == AlvoPermitido.Inimigos ? "Xamã Goblin" : "Lyra"));
+            quem.SkillIds.Add(s.Id);
+        }
+        quem.Level = 5; quem.Dnd.Espacos = new() { 4, 3, 2, 0, 0, 0, 0, 0, 0 };
+        // abre espaço: todo mundo fora do tabuleiro, menos quem usa e um alvo do outro lado
+        foreach (var p in m.Personagens) { p.X = null; p.Y = null; }
+        var alvo = m.Personagens.First(p => p.Npc != quem.Npc && p.InvocadoPor == null);
+        var amigo = m.Personagens.First(p => p.Npc == quem.Npc && p.Id != quem.Id && p.InvocadoPor == null);
+        m.Mapa.Obstaculos.Clear(); m.Mapa.Superficies.Clear();
+        quem.X = 5; quem.Y = 5; alvo.X = 6; alvo.Y = 5; amigo.X = 5; amigo.Y = 6;
+        new MotorCombate(new Dados(new Random(1))).Iniciar(m);
+        var motor = new MotorCombate(new Dados(new Random(2)));
+        m.Combate!.Indice = m.Combate.Ordem.IndexOf(quem.Id);
+        var mira = s.Categoria switch
+        {
+            CategoriaSkill.Teleporte or CategoriaSkill.Invocacao => new Pos(5, 3),
+            CategoriaSkill.Cura or CategoriaSkill.Buff => s.Afeta == AlvoPermitido.Proprio || s.Alcance == 0 ? new Pos(5, 5) : new Pos(5, 6),
+            _ => new Pos(6, 5),
+        };
+        int antes = m.Log.Count;
+        motor.UsarSkill(m, quem.Id, s.Id, mira);
+        Verdade(m.Log.Count > antes, $"{s.Nome}: nada na crônica");
+        usadas.Add(s.Nome);
+    }
+    Igual(base0.Skills.Count, usadas.Count, "todas usadas");
+});
+
+Teste("criatura grande: ocupa 2×2, é atingida por qualquer casa e conta distância do corpo", () =>
+{
+    var (m, motor) = DuploDnd();
+    var orc = m.Personagem(11)!; orc.Tamanho = 2; orc.X = 2; orc.Y = 1;   // ocupa (2,1) (3,1) (2,2) (3,2)
+    Verdade(new[] { new Pos(2, 1), new Pos(3, 1), new Pos(2, 2), new Pos(3, 2) }.All(c => MotorCombate.PersonagemEm(m, c) == orc), "as 4 casas são dele");
+    Verdade(MotorCombate.PersonagemEm(m, new Pos(4, 2)) == null, "fora do corpo");
+    Igual(1, Grade.DistanciaCorpos(new Pos(1, 2), 1, orc.Ancora, 2), "casa (1,2) fica colada no corpo");
+    Igual(2, Grade.DistanciaCorpos(new Pos(0, 2), 1, orc.Ancora, 2), "casa (0,2) fica a 2");
+    Igual(0 + 1, Grade.DistanciaCorpos(new Pos(4, 3), 1, orc.Ancora, 2), "a diagonal de baixo também é colada");
+    motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    m.Personagem(10)!.X = 1; m.Personagem(10)!.Y = 2;
+    motor.Atacar(m, 10, new Pos(3, 1)); // clica na casa mais longe do orc: vale, é o mesmo corpo
+    Verdade(m.Log.Last(x => x.Tipo == "acao").Texto.Contains("Orc"), "atacou o orc");
+});
+Teste("criatura grande: só anda onde o corpo cabe e não atravessa corredor estreito", () =>
+{
+    var (m, motor) = DuploDnd();
+    var orc = m.Personagem(11)!; orc.Tamanho = 2; orc.X = 6; orc.Y = 0;
+    m.Personagem(10)!.X = 0; m.Personagem(10)!.Y = 4;
+    // parede em x=5, com um buraco de 1 casa em y=2
+    foreach (var y in new[] { 0, 1, 3, 4 }) m.Mapa.Obstaculos.Add(new ObjetoMapa(5, y, "muro"));
+    motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(11);
+    m.Combate.Estado(11).MovimentoRestante = 20;
+    try { motor.Mover(m, 11, new Pos(2, 1)); throw new Exception("passou pelo buraco de 1 casa"); } catch (RegraException) { }
+    motor.Mover(m, 11, new Pos(8, 3));
+    Igual(8, orc.X); Igual(3, orc.Y);
+    try { motor.Mover(m, 11, new Pos(9, 3)); throw new Exception("saiu do mapa pela metade"); } catch (RegraException) { }
+    // a guerreira (1 casa) passa pelo buraco
+    m.Combate.Indice = m.Combate.Ordem.IndexOf(10); m.Combate.Estado(10).MovimentoRestante = 20;
+    motor.Mover(m, 10, new Pos(6, 2));
+    Igual(6, m.Personagem(10)!.X);
+});
+Teste("criatura grande: bola de fogo que pega duas casas dela dá dano uma vez só", () =>
+{
+    var (m, motor) = DuploDnd();
+    var orc = m.Personagem(11)!; orc.Tamanho = 2; orc.X = 5; orc.Y = 1; orc.Dnd.VidaMax = 200; orc.VidaAtual = 200;
+    motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    motor.UsarSkill(m, 10, 5, new Pos(5, 2)); // raio 1 em volta de (5,2) pega (5,1) (6,1) (5,2) (6,2)
+    var e = m.Log.Last(x => x.Tipo == "acao");
+    Igual(1, e.Rolagens.Count(r => r.Rotulo.StartsWith("Resistência")), "uma resistência só");
 });
 
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");

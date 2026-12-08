@@ -154,7 +154,7 @@ function Mestre() {
     <>
       <h3>Antes de tudo</h3>
       <ol>
-        <li>Na tela inicial, dê um nome e clique em <B>Criar mesa como mestre</B>. A mesa já vem com heróis, inimigos, itens e um mapa de exemplo.</li>
+        <li>Na tela inicial, dê um nome e clique em <B>Criar mesa como mestre</B>. A mesa já vem com heróis, inimigos, magias e golpes, itens e um mapa de exemplo.</li>
         <li>Clique em <B>Link do mestre</B> e guarde esse link num lugar seguro: é ele que abre a mesa como mestre em outro aparelho. <strong>Nunca mande para os jogadores.</strong></li>
         <li>No topo, alterne entre <B>🛠 Preparar</B> (montar a aventura) e <B>⚔️ Jogar</B> (conduzir a sessão).</li>
       </ol>
@@ -166,7 +166,8 @@ function Mestre() {
         <dt>🧭 Arquétipos</dt>
         <dd>Modelos opcionais (Combatente, Conjurador, Especialista, Híbrido) para montar fichas rápido. Edite, duplique ou ignore.</dd>
         <dt>🐺 Bestiário</dt>
-        <dd>Modelos de monstros para colocar no mapa quantas vezes quiser, e <B>Encontros salvos</B> com o grupo de inimigos pronto.</dd>
+        <dd>Modelos de monstros para colocar no mapa quantas vezes quiser, e <B>Encontros salvos</B> com o grupo de inimigos pronto.
+          Monstro grande (ogro, dragão) tem o <strong>Tamanho</strong> no Editar: 2×2, 3×3 ou 4×4 casas.</dd>
         <dt>✨ Skills</dt>
         <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). As propostas dos jogadores também chegam aqui.</dd>
         <dt>🎒 Itens</dt>

@@ -89,7 +89,7 @@ public static class Visao
 
     private static object Personagem(Personagem p, Mesa m) => new
     {
-        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
+        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Tamanho, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.For, p.Des, p.Con, p.Int,
         p.Dnd,
         Dnd2 = m.EhDnd ? new

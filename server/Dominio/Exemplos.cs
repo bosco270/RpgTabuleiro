@@ -281,6 +281,137 @@ public static class Exemplos
         m.Consumiveis.RemoveAll(c => livros.Contains(c.Id));
         foreach (var p in todos) p.Inventario.RemoveAll(i => i.Tipo == "consumivel" && livros.Contains(i.RefId));
         if (m.Arquetipos.Count == 0) m.Arquetipos.AddRange(ArquetiposPadrao(m));
+        ConteudoDnd(m);
+    }
+
+    // =====================================================================
+    //  Conteúdo de exemplo do D&D: magias e golpes clássicos (mecânica inspirada no SRD 5.1, CC-BY 4.0;
+    //  os textos são nossos), monstros com golpes próprios e mais três criaturas no bestiário.
+    // =====================================================================
+
+    /// <summary>As skills de exemplo do D&D (heróis e monstros). Só cria; quem dá a quem é o ConteudoDnd.</summary>
+    public static List<Skill> SkillsDndExemplo(Mesa m)
+    {
+        Skill S(string nome, string historia, CategoriaSkill cat, FormatoArea formato, int alc, int area, int q, int f,
+            Atributo at = Atributo.Int, string teste = "ataque", Atributo res = Atributo.Des, bool metade = true, int nivel = 0,
+            string uso = "acao", int usos = 0, string volta = "curto", AlvoPermitido afeta = AlvoPermitido.Inimigos,
+            string cond = "", string sup = "", string som = "", bool soma = false, int dur = 2) => new()
+        {
+            Id = m.NovoId(), Nome = nome, Historia = historia, Sistema = Sistemas.Dnd, Categoria = cat, Formato = formato,
+            Alcance = alc, TamanhoArea = area, Quantidade = q, Faces = f, Atributo = at, Teste = teste, Resistencia = res,
+            MetadeSePassar = metade, NivelMagia = usos > 0 ? 0 : nivel, Uso = uso, UsosPorDescanso = usos, VoltaNoDescanso = volta,
+            Afeta = afeta, Condicao = cond, Superficie = sup, Som = som, SomaModificador = soma, DuracaoBuff = dur,
+        };
+        const CategoriaSkill D = CategoriaSkill.Dano, C = CategoriaSkill.Cura, B = CategoriaSkill.Buff, T = CategoriaSkill.Teleporte;
+        const FormatoArea A = FormatoArea.Alvo, R = FormatoArea.Raio, L = FormatoArea.Linha, Co = FormatoArea.Cone;
+        var lista = new List<Skill>
+        {
+            // ---------- conjuradores
+            S("Raio de Fogo", "Um dardo de chamas atirado com a ponta dos dedos.", D, A, 24, 0, 1, 10, som: "fogo"),
+            S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 12, 0, 1, 8, cond: "lento", som: "gelo"),
+            S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo.", D, A, 24, 0, 3, 4, teste: "nenhum", nivel: 1, som: "luz"),
+            S("Onda Trovejante", "Um estrondo à sua frente que empurra e machuca quem estiver perto.", D, Co, 3, 3, 2, 8,
+                teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, som: "impacto"),
+            S("Passo Nebuloso", "Some numa névoa prateada e reaparece alguns metros adiante.", T, A, 6, 0, 1, 1, nivel: 2, uso: "bonus", som: "sombra"),
+            S("Bola de Fogo", "Uma conta de fogo voa até o ponto escolhido e explode. O fogo não escolhe lado.", D, R, 30, 4, 8, 6,
+                teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "fogo"),
+            S("Relâmpago", "Um raio em linha reta atravessa tudo que estiver no caminho.", D, L, 20, 1, 8, 6,
+                teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "raio"),
+            S("Chama Sagrada", "Uma luz desce do céu sobre o alvo. Não adianta se esconder atrás do escudo.", D, A, 12, 0, 1, 8,
+                at: Atributo.Sab, teste: "resistencia", metade: false, som: "luz"),
+            S("Curar Ferimentos", "Um toque que fecha cortes e devolve o fôlego.", C, A, 1, 0, 1, 8, at: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Aliados, som: "luz"),
+            S("Palavra Curativa", "Uma palavra de ânimo dita de longe já faz diferença.", C, A, 12, 0, 1, 4, at: Atributo.Sab, nivel: 1, uso: "bonus", afeta: AlvoPermitido.Aliados, som: "luz"),
+            // ---------- combatentes (usos por descanso)
+            S("Golpe Poderoso", "Tudo que se tem, num golpe só.", D, A, 1, 0, 2, 8, at: Atributo.For, usos: 2, soma: true, som: "impacto"),
+            S("Retomar o Fôlego", "Respira fundo no meio da luta e se recompõe.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, afeta: AlvoPermitido.Proprio),
+            S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 2),
+            S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 16, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
+            S("Chuva de Flechas", "Várias flechas para o alto. Quem estiver embaixo que se esquive.", D, R, 16, 1, 2, 6,
+                at: Atributo.Des, teste: "resistencia", usos: 1, soma: true, som: "flecha"),
+            // ---------- monstros
+            S("Fuga Ágil", "Goblin não luta limpo: some entre as pernas de todo mundo.", T, A, 3, 0, 1, 1, uso: "bonus", som: "sombra"),
+            S("Pedrada Atordoante", "Uma pedra bem no meio da testa.", D, A, 6, 0, 1, 4, at: Atributo.Des, usos: 1, soma: true, cond: "atordoado", som: "impacto"),
+            S("Cuspe do Pântano", "Um jato de lodo podre que queima a pele.", D, A, 12, 0, 1, 8, at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, metade: false, som: "veneno"),
+            S("Nuvem Venenosa", "Uma fumaça verde que gruda na garganta e no chão.", D, R, 8, 1, 3, 6,
+                at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, cond: "envenenado", sup: "veneno", som: "veneno"),
+            S("Investida Brutal", "Abaixa a cabeça e passa por cima.", D, A, 1, 0, 2, 12, at: Atributo.For, usos: 1, soma: true, cond: "sangrando", som: "impacto"),
+            S("Fúria Orc", "Os olhos ficam vermelhos e os braços, mais fortes (+2 FOR).", B, A, 0, 0, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio, dur: 3),
+            S("Mordida que Derruba", "Morde a perna e puxa: a presa mal consegue andar.", D, A, 1, 0, 2, 4, at: Atributo.Des, usos: 1, soma: true, cond: "lento", som: "corte"),
+            S("Teia", "Fios grudentos caem do alto e prendem quem estiver embaixo.", D, R, 12, 1, 2, 4,
+                at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "lento", som: "sombra"),
+            S("Picada Venenosa", "Presas que injetam um veneno que arde por dentro.", D, A, 1, 0, 1, 6, at: Atributo.Des, cond: "envenenado", som: "veneno"),
+        };
+        // invocação: só se o lobo estiver no bestiário
+        if (m.Modelos.FirstOrDefault(x => x.Nome == "Lobo") is { } lobo)
+        {
+            var chamar = S("Chamar o Lobo", "Um assobio longo. Da mata vem um lobo cinzento lutar ao seu lado.", CategoriaSkill.Invocacao, A, 2, 0, 1, 1,
+                at: Atributo.Sab, usos: 1, volta: "longo", som: "sombra", dur: 10);
+            chamar.ModeloId = lobo.Id;
+            lista.Add(chamar);
+        }
+        return lista;
+    }
+
+    /// <summary>Mesa nova do D&D: põe as skills de exemplo, dá a heróis e monstros, e completa o bestiário.</summary>
+    private static void ConteudoDnd(Mesa m)
+    {
+        // bestiário novo primeiro (a Teia e a Picada vão para a aranha)
+        var presas = new Equipamento { Id = m.NovoId(), Nome = "Presas de Aranha", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 8, Alcance = 1,
+            Atributo = Atributo.Des, Propriedades = new() { "acuidade" }, Descricao = "Duas presas curvas, sempre molhadas." };
+        m.Equipamentos.Add(presas);
+        int? Eq(string nome) => m.Equipamentos.FirstOrDefault(e => e.Nome == nome)?.Id;
+        void Modelo(string nome, string classe, string historia, int fo, int de, int co, int @in, int sa, int ca, int vida, int caBase,
+            int? arma, int? armadura = null, int? secundaria = null, Atributo magia = Atributo.Sab, int tamanho = 1)
+        {
+            var p = new Personagem
+            {
+                Id = m.NovoId(), Nome = nome, Classe = classe, Cor = "#7f1d1d", Npc = true, Historia = historia,
+                ArmaId = arma, ArmaduraId = armadura, SecundariaId = secundaria, Tamanho = tamanho,
+                Dnd = new FichaDnd { For = fo, Des = de, Con = co, Int = @in, Sab = sa, Car = ca, VidaMax = vida, Ca = caBase, DadoVida = 8, Conjurador = "nenhum", AtributoMagia = magia },
+            };
+            p.VidaAtual = p.Dnd.VidaMax;
+            m.Modelos.Add(p);
+        }
+        Modelo("Esqueleto", "morto-vivo", "Ossos velhos que ainda lembram como se segura um arco.", 10, 14, 15, 6, 8, 5, 13, 13, Eq("Arco Curto"));
+        // a picada é "magia" de DES: o acerto usa a DES da aranha
+        Modelo("Aranha Gigante", "fera", "Do tamanho de um cavalo. Prefere atacar de cima.", 14, 16, 12, 2, 11, 4, 26, 14, presas.Id, magia: Atributo.Des, tamanho: 2);
+        // criatura grande (2×2): um chefe para grupo de nível 1 a 3
+        var tora = new Equipamento { Id = m.NovoId(), Nome = "Tora de Ogro", Tipo = TipoEquipamento.Arma, Quantidade = 2, Faces = 8, Alcance = 1,
+            Atributo = Atributo.For, Propriedades = new() { "pesada", "duasMaos" }, Descricao = "Um tronco com raiz e tudo." };
+        m.Equipamentos.Add(tora);
+        Modelo("Ogro", "orc", "Grande, faminto e sem pressa. Quem fica na frente leva.", 19, 8, 16, 5, 7, 7, 59, 11, tora.Id, tamanho: 2);
+        Modelo("Chefe Goblin", "chefe", "Manda nos outros goblins porque grita mais alto.", 10, 14, 10, 10, 8, 10, 21, 13,
+            Eq("Espada Longa"), Eq("Gibão de Couro"), Eq("Escudo de Carvalho"));
+
+        var skills = SkillsDndExemplo(m);
+        m.Skills.AddRange(skills);
+        Skill K(string nome) => skills.First(x => x.Nome == nome);
+        var todos = m.Personagens.Concat(m.Modelos).ToList();
+        void Dar(string quem, params string[] nomes)
+        {
+            foreach (var p in todos.Where(x => x.Nome == quem))
+                foreach (var n in nomes) if (skills.Any(x => x.Nome == n) && !p.SkillIds.Contains(K(n).Id)) p.SkillIds.Add(K(n).Id);
+        }
+        Dar("Bram", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra");
+        Dar("Lyra", "Raio de Fogo", "Raio de Gelo", "Mísseis Mágicos", "Onda Trovejante");
+        Dar("Kael", "Tiro Certeiro", "Chuva de Flechas", "Chamar o Lobo");
+        Dar("Irmã Sol", "Chama Sagrada", "Curar Ferimentos", "Palavra Curativa");
+        Dar("Goblin Batedor", "Fuga Ágil"); Dar("Goblin", "Fuga Ágil");
+        Dar("Goblin Fundeiro", "Fuga Ágil", "Pedrada Atordoante");
+        Dar("Xamã Goblin", "Cuspe do Pântano", "Nuvem Venenosa", "Curar Ferimentos");
+        Dar("Orc Brutamontes", "Investida Brutal", "Fúria Orc"); Dar("Orc", "Investida Brutal", "Fúria Orc");
+        Dar("Lobo", "Mordida que Derruba");
+        Dar("Aranha Gigante", "Teia", "Picada Venenosa");
+        Dar("Ogro", "Investida Brutal");
+        Dar("Chefe Goblin", "Grito de Guerra", "Fuga Ágil", "Golpe Poderoso");
+
+        // um livro e um pergaminho para a Lyra: aprender o Passo Nebuloso e ver uma Bola de Fogo antes do nível 5
+        var livro = Cons(m, "Grimório da Névoa", "Páginas que parecem molhadas. Ensina o Passo Nebuloso.", "Livro", 1, 1);
+        livro.SkillId = K("Passo Nebuloso").Id;
+        var perg = Cons(m, "Pergaminho de Bola de Fogo", "Usar lê a magia uma vez, sem gastar espaço, e o pergaminho vira cinza.", "Pergaminho", 1, 1);
+        perg.SkillId = K("Bola de Fogo").Id;
+        Exemplos.Dar(m, "Lyra", livro, 1);
+        Exemplos.Dar(m, "Lyra", perg, 1);
     }
 
     private static Consumivel Cons(Mesa m, string nome, string desc, string efeito, int q, int f,

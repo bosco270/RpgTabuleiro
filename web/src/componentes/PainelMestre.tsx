@@ -199,6 +199,14 @@ function EquipDnd({ mesa, p, muda }: { mesa: Mesa; p: Personagem; muda: <K exten
   );
 }
 
+/** Tamanhos do D&D: casas de lado, nome e exemplos. */
+const TAMANHOS: [number, string, string][] = [
+  [1, "Médio", "Pequeno ou médio: gente, goblin, lobo"],
+  [2, "Grande", "Grande: ogro, urso, cavalo, aranha gigante"],
+  [3, "Enorme", "Enorme: gigante, dragão jovem, elemental"],
+  [4, "Imenso", "Imenso: dragão ancião, kraken, titã"],
+];
+
 function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial: Personagem; chamar: Chamar; aoFechar: () => void }) {
   const [p, setP] = useState<Personagem>({ ...inicial, skillIds: [...inicial.skillIds] });
   const muda = <K extends keyof Personagem>(k: K, v: Personagem[K]) => setP((a) => ({ ...a, [k]: v }));
@@ -249,6 +257,21 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
           </select>
         </label>
       </div>
+
+      <fieldset className="tamanho-criatura">
+        <legend>Tamanho <span className="sutil">(quantas casas ocupa no tabuleiro)</span></legend>
+        {TAMANHOS.map(([t, nome, ex]) => (
+          <button type="button" key={t} className={(p.tamanho ?? 1) === t ? "ativo" : ""} aria-pressed={(p.tamanho ?? 1) === t}
+            onClick={() => muda("tamanho", t)} title={ex}>
+            <span className="tamanho-grade" style={{ ["--t" as string]: t }} aria-hidden>
+              {Array.from({ length: 16 }, (_, i) => <i key={i} className={i % 4 < t && Math.floor(i / 4) < t ? "pintada" : ""} />)}
+            </span>
+            <strong>{nome}</strong>
+            <span className="sutil">{t}×{t}</span>
+          </button>
+        ))}
+        <p className="sutil">{TAMANHOS.find(([t]) => t === (p.tamanho ?? 1))?.[2]}. Criatura grande só anda onde o corpo inteiro cabe, e é atingida por qualquer casa dele.</p>
+      </fieldset>
 
       {!p.npc && (
         <label>Jogador
@@ -341,6 +364,9 @@ export const novaSkill = (): Skill => ({
   quantidade: 2, faces: 6, atributo: "Int", afeta: "Inimigos", duracaoBuff: 2, recarga: 0, custoPa: 0, som: "", condicao: "", superficie: "",
 });
 
+/** Algumas das skills de exemplo do D&D: se faltar alguma, a seção oferece trazer. */
+const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos", "Golpe Poderoso", "Fuga Ágil"];
+
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
   const dnd = ehDnd(mesa);
@@ -349,6 +375,12 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const propostas = propostasDeSkill(mesa);
   return (
     <div className="aba">
+      {ehDnd(mesa) && !FALTAM_EXEMPLOS.every((n) => lista.some((x) => x.nome === n)) && (
+        <p className="sutil">
+          Quer um ponto de partida? <button className="botao mini" onClick={() => chamar("POST", "/skills/exemplos", undefined, "Skills de exemplo na mesa")}>Trazer as skills de exemplo</button>
+          {" "}Bola de Fogo, Mísseis Mágicos, Curar Ferimentos, golpes de guerreiro e golpes de monstro. Elas chegam sem dono; edite à vontade.
+        </p>
+      )}
       {propostas.length > 0 && (
         <section className="propostas">
           <h3>💡 Propostas dos jogadores <span className="sutil">{propostas.length}</span></h3>
@@ -360,7 +392,7 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       <button className="botao principal" onClick={() => setEditando(dnd ? { ...novaSkill(), sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true, quantidade: 1, faces: 10 } : novaSkill())}>
         {dnd ? "Novo ataque ou magia" : "Nova skill"}
       </button>
-      {dnd && lista.length === 0 && <p className="sutil">A mesa D&D começa sem magias: tudo é criado do zero. Ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
+      {dnd && lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
       <ul className="lista-itens">
         {lista.map((s) => (
           <li key={s.id}>

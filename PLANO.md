@@ -26,10 +26,12 @@ Em ordem de prioridade (dá para mudar):
 - A escolha do sistema é **por mesa**, feita pelo mestre na aba Mesa, só fora do combate. Todos jogam no mesmo.
 - O **D&D é o padrão** das mesas novas. O **Legado está arquivado**: continua funcionando nas mesas antigas e
   dá para voltar a ele, mas não recebe novidades. Mesas que já existiam continuam no Legado.
-- Do D&D vem **só a mecânica**, inspirada no SRD 5.1 (CC-BY 4.0, com o crédito no README).
-  **Nenhum conteúdo pronto é importado** (magias, itens, monstros): tudo é criado pela mesa, com uma ajuda que
-  compara com as faixas comuns do D&D e avisa quando algo foge muito.
-- Nenhuma skill do Legado vai para o D&D: a mesa D&D começa sem magias.
+- A mecânica do D&D é inspirada no SRD 5.1 (CC-BY 4.0, com o crédito no README).
+- **Skills de exemplo (mudou em 08/12)**: antes a mesa D&D começava sem magias. Agora vem um pacote de exemplo com
+  magias clássicas (nomes e números do SRD, adaptados ao tabuleiro, descrições nossas), golpes de guerreiro e golpes
+  de monstro. É ponto de partida: o grupo edita, apaga e cria as próprias. Mesas antigas trazem pelo botão
+  "Trazer as skills de exemplo" em Preparar → Skills.
+- Nenhuma skill do Legado vai para o D&D.
 
 **Classes (decidido em 08/12)**
 - A essência do projeto é o grupo criar as próprias skills junto com o mestre. Por isso **não há classes
@@ -116,4 +118,22 @@ Em ordem de prioridade (dá para mudar):
 - Botão "📖 Guia" no topo da mesa, na tela inicial e na paleta de comandos, com seis partes: começar (com glossário),
   jogador (entrar, bonequinho, ficha, skills), jogador no combate, mestre preparando, mestre conduzindo e dúvidas/atalhos.
 - Na primeira visita de cada navegador, um aviso convida a abrir o guia. Ele abre na parte do papel de quem está vendo.
+
+**Skills e monstros de exemplo (08/12)**
+- 25 skills de D&D na mesa nova: magias de conjurador (Raio de Fogo, Raio de Gelo, Mísseis Mágicos, Onda Trovejante,
+  Passo Nebuloso, Bola de Fogo, Relâmpago, Chama Sagrada, Curar Ferimentos, Palavra Curativa), golpes com usos por
+  descanso (Golpe Poderoso, Retomar o Fôlego, Grito de Guerra, Tiro Certeiro, Chuva de Flechas, Chamar o Lobo) e
+  golpes de monstro (Fuga Ágil, Pedrada Atordoante, Cuspe do Pântano, Nuvem Venenosa, Investida Brutal, Fúria Orc,
+  Mordida que Derruba, Teia, Picada Venenosa).
+- Cada herói e monstro de exemplo já vem com as suas; a Lyra ganha um Grimório (Passo Nebuloso) e um Pergaminho de Bola de Fogo.
+- Bestiário com Esqueleto, Aranha Gigante e Chefe Goblin.
+- Golpes que somam o atributo agora usam esse atributo também no acerto e na CD (antes usavam o de magia).
+- A ajuda de equilíbrio conta o atributo dos golpes e o valor das condições (atordoar, deixar lento, envenenar).
+
+**Criaturas grandes (08/12)**
+- Campo Tamanho no Editar (Médio 1×1, Grande 2×2, Enorme 3×3, Imenso 4×4), com a grade pintada.
+- O corpo ocupa todas as casas: caminho só onde cabe, alcance e oportunidade contados do corpo, áreas atingem uma vez,
+  posicionar/teleportar/invocar respeitam o tamanho, e o mapa girado continua certo.
+- No bestiário: Aranha Gigante agora é Grande e entrou o Ogro (Grande, chefe para grupo de nível 1 a 3).
+- Formato livre (cobra 1×4, corpo em L) ficou de fora de propósito: complica giro, caminho e desenho.
 

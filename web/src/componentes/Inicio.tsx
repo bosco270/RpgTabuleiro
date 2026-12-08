@@ -38,7 +38,7 @@ export function Inicio() {
           <input id="nome-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="A Cripta de Valdren" maxLength={60} />
           <button className="botao principal" disabled={criando}>{criando ? "Criando…" : "Criar mesa como mestre"}</button>
         </div>
-        <p className="sutil">A mesa já vem com heróis, inimigos, itens e um mapa de exemplo. Apague e crie os seus quando quiser.</p>
+        <p className="sutil">A mesa já vem com heróis, inimigos, magias, itens e um mapa de exemplo. Apague e crie os seus quando quiser.</p>
         {erro && <p className="erro">{erro}</p>}
       </form>
 

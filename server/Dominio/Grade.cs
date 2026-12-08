@@ -20,6 +20,47 @@ public static class Grade
 
     public static int Distancia(Pos a, Pos b) => Distancia(a.X, a.Y, b.X, b.Y);
 
+    // ---------------------- Corpos maiores que uma casa ----------------------
+    // Criatura grande ocupa um quadrado de t×t casas; a posição dela é a casa de cima à esquerda.
+
+    /// <summary>As casas do corpo de tamanho t com a ponta em a.</summary>
+    public static IEnumerable<Pos> Corpo(Pos a, int t)
+    {
+        for (int dx = 0; dx < t; dx++) for (int dy = 0; dy < t; dy++) yield return new Pos(a.X + dx, a.Y + dy);
+    }
+
+    /// <summary>Distância entre dois corpos: da casa mais perto de um até a casa mais perto do outro.</summary>
+    public static int DistanciaCorpos(Pos a, int ta, Pos b, int tb)
+    {
+        int dx = Math.Max(0, Math.Max(a.X - (b.X + tb - 1), b.X - (a.X + ta - 1)));
+        int dy = Math.Max(0, Math.Max(a.Y - (b.Y + tb - 1), b.Y - (a.Y + ta - 1)));
+        return Math.Max(dx, dy) + Math.Min(dx, dy) / 2;
+    }
+
+    /// <summary>A casa do corpo mais perto de um ponto (de onde sai o golpe ou a magia).</summary>
+    public static Pos MaisPerto(Pos a, int ta, Pos alvo) =>
+        new(Math.Clamp(alvo.X, a.X, a.X + ta - 1), Math.Clamp(alvo.Y, a.Y, a.Y + ta - 1));
+
+    /// <summary>
+    /// Melhor par de casas entre dois corpos para um ataque: o mais perto que tem linha de visão.
+    /// Sem nenhum par com visão, devolve o mais perto e visao = false.
+    /// </summary>
+    public static (Pos de, Pos ate, int dist, bool visao) MelhorPar(Mapa mapa, Pos a, int ta, Pos b, int tb)
+    {
+        (Pos, Pos, int, bool)? semVisao = null, comVisao = null;
+        foreach (var x in Corpo(a, ta))
+            foreach (var y in Corpo(b, tb))
+            {
+                int d = Distancia(x, y);
+                if (semVisao == null || d < semVisao.Value.Item3) semVisao = (x, y, d, false);
+                if ((comVisao == null || d < comVisao.Value.Item3) && LinhaDeVisao(mapa, x, y)) comVisao = (x, y, d, true);
+            }
+        return comVisao ?? semVisao!.Value;
+    }
+
+    /// <summary>O corpo de tamanho t cabe com a ponta em a (dentro do mapa e sem obstáculo)?</summary>
+    public static bool Cabe(Mapa mapa, Pos a, int t) => Corpo(a, t).All(c => mapa.Dentro(c.X, c.Y) && !mapa.Bloqueado(c.X, c.Y));
+
     // ---------------------- Caminho ----------------------
 
     public record Caminho(List<Pos> Passos, int Custo);
@@ -30,13 +71,13 @@ public static class Grade
     /// dá para parar em cima deles. Não corta quina de obstáculo.
     /// </summary>
     public static Caminho? MenorCaminho(Mapa mapa, Pos origem, Pos destino,
-        ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas)
+        ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas, int tam = 1)
     {
-        if (!mapa.Dentro(destino.X, destino.Y) || mapa.Bloqueado(destino.X, destino.Y)) return null;
-        if (bloqueiosInimigos.Contains(destino) || (ocupadas.Contains(destino) && destino != origem)) return null;
+        if (!Cabe(mapa, destino, tam)) return null;
+        if (Corpo(destino, tam).Any(c => bloqueiosInimigos.Contains(c) || ocupadas.Contains(c)) && destino != origem) return null;
         if (origem == destino) return new Caminho(new List<Pos> { origem }, 0);
 
-        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out var anterior);
+        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out var anterior, tam);
         // melhor paridade que chega no destino
         (int x, int y, int p) melhor = (-1, -1, -1);
         int melhorCusto = int.MaxValue;
@@ -58,22 +99,25 @@ public static class Grade
     }
 
     /// <summary>Custo mínimo para chegar em cada casa (para mostrar onde dá pra andar).</summary>
-    public static Dictionary<Pos, int> Alcancaveis(Mapa mapa, Pos origem, ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas, int custoMaximo)
+    public static Dictionary<Pos, int> Alcancaveis(Mapa mapa, Pos origem, ISet<Pos> bloqueiosInimigos, ISet<Pos> ocupadas, int custoMaximo, int tam = 1)
     {
-        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out _);
+        var custos = CustosAPartirDe(mapa, origem, bloqueiosInimigos, out _, tam);
         var r = new Dictionary<Pos, int>();
         foreach (var ((x, y, _), c) in custos)
         {
             var pos = new Pos(x, y);
-            if (c > custoMaximo || (ocupadas.Contains(pos) && pos != origem)) continue;
+            if (c > custoMaximo || (pos != origem && Corpo(pos, tam).Any(ocupadas.Contains))) continue;
             if (!r.TryGetValue(pos, out var atual) || c < atual) r[pos] = c;
         }
         return r;
     }
 
     private static Dictionary<(int, int, int), int> CustosAPartirDe(Mapa mapa, Pos origem,
-        ISet<Pos> bloqueios, out Dictionary<(int x, int y, int p), (int x, int y, int p)> anterior)
+        ISet<Pos> bloqueios, out Dictionary<(int x, int y, int p), (int x, int y, int p)> anterior, int tam = 1)
     {
+        // corpo grande: a ponta só passa onde o corpo inteiro cabe
+        bool Obstaculo(int x, int y) => tam == 1 ? !mapa.Dentro(x, y) || mapa.Bloqueado(x, y) : !Cabe(mapa, new Pos(x, y), tam);
+        bool Inimigo(int x, int y) => tam == 1 ? bloqueios.Contains(new Pos(x, y)) : Corpo(new Pos(x, y), tam).Any(bloqueios.Contains);
         var dist = new Dictionary<(int, int, int), int>();
         anterior = new();
         var fila = new PriorityQueue<(int x, int y, int p), int>();
@@ -88,11 +132,12 @@ public static class Grade
             {
                 if (dx == 0 && dy == 0) continue;
                 int nx = u.x + dx, ny = u.y + dy;
-                if (!mapa.Dentro(nx, ny) || mapa.Bloqueado(nx, ny)) continue;
-                if (bloqueios.Contains(new Pos(nx, ny))) continue;
+                if (Obstaculo(nx, ny)) continue;
+                if (Inimigo(nx, ny)) continue;
 
                 bool diagonal = dx != 0 && dy != 0;
-                if (diagonal && (mapa.Bloqueado(u.x + dx, u.y) || mapa.Bloqueado(u.x, u.y + dy))) continue;
+                if (diagonal && (tam == 1 ? mapa.Bloqueado(u.x + dx, u.y) || mapa.Bloqueado(u.x, u.y + dy)
+                                          : Obstaculo(u.x + dx, u.y) || Obstaculo(u.x, u.y + dy))) continue;
 
                 int passo = diagonal ? (u.p == 0 ? 1 : 2) : 1;
                 int np = diagonal ? 1 - u.p : u.p;

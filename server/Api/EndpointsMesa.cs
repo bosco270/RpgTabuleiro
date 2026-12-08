@@ -414,7 +414,6 @@ public static class EndpointsMesa
             var modelo = m.Modelos.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Modelo não encontrado.");
             int qtd = Math.Clamp(dto.Quantidade, 1, 12);
             var perto = new Pos(dto.X ?? m.Mapa.Largura - 3, dto.Y ?? m.Mapa.Altura / 2);
-            var livres = CasasLivresPerto(m, perto).Take(qtd).ToList();
             int ja = m.Personagens.Count(p => SemNumero(p.Nome) == modelo.Nome);
             for (int i = 0; i < qtd; i++)
             {
@@ -422,7 +421,8 @@ public static class EndpointsMesa
                 n.Id = m.NovoId();
                 n.Nome = qtd == 1 && ja == 0 ? modelo.Nome : $"{modelo.Nome} {ja + i + 1}";
                 n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m); n.Dnd.Morto = false;
-                if (i < livres.Count) { n.X = livres[i].X; n.Y = livres[i].Y; }
+                // um por vez, para a criatura grande não cair em cima da anterior
+                if (CasasLivresPerto(m, perto, n.Tam).FirstOrDefault() is { } livre) { n.X = livre.X; n.Y = livre.Y; }
                 m.Personagens.Add(n);
             }
             MotorCombate.Registrar(m, "narracao", $"👹 {(qtd == 1 ? modelo.Nome : $"{qtd}× {modelo.Nome}")} apareceu!").Som = "sombra";
@@ -459,7 +459,7 @@ public static class EndpointsMesa
             foreach (var h in m.Personagens.Where(p => !p.Npc && p.NoTabuleiro))
             {
                 bool ruim = !m.Mapa.Dentro(h.X!.Value, h.Y!.Value) || m.Mapa.Bloqueado(h.X.Value, h.Y.Value) ||
-                            m.Personagens.Any(o => o.Id != h.Id && o.Vivo && o.X == h.X && o.Y == h.Y);
+                            m.Personagens.Any(o => o.Id != h.Id && o.Vivo && Grade.Corpo(h.Ancora, h.Tam).Any(o.Ocupa));
                 if (ruim && CasasLivresPerto(m, new Pos(1, m.Mapa.Altura / 2)).FirstOrDefault() is { } c) { h.X = c.X; h.Y = c.Y; }
                 else if (ruim) h.X = h.Y = null;
             }
@@ -635,12 +635,12 @@ public static class EndpointsMesa
     private static string SemNumero(string nome) => System.Text.RegularExpressions.Regex.Replace(nome, @"\s+\d+$", "");
 
     /// <summary>Casas livres em volta de um ponto, das mais perto para as mais longe.</summary>
-    private static IEnumerable<Pos> CasasLivresPerto(Mesa m, Pos centro)
+    private static IEnumerable<Pos> CasasLivresPerto(Mesa m, Pos centro, int tam = 1)
     {
         var todas = new List<Pos>();
         for (int x = 0; x < m.Mapa.Largura; x++)
             for (int y = 0; y < m.Mapa.Altura; y++)
-                if (!m.Mapa.Bloqueado(x, y) && !m.Personagens.Any(p => p.Vivo && p.X == x && p.Y == y)) todas.Add(new Pos(x, y));
+                if (MotorCombate.CabeAli(m, new Pos(x, y), tam)) todas.Add(new Pos(x, y));
         return todas.OrderBy(p => Grade.Distancia(p, centro));
     }
 
