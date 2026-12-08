@@ -56,6 +56,8 @@ public class Mesa
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
     public string NotasMestre { get; set; } = "";
+    /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
+    public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
     // mecânicas
     public List<Consumivel> Consumiveis { get; set; } = new();
@@ -77,6 +79,25 @@ public class Mesa
     public Personagem? Personagem(int id) => Personagens.FirstOrDefault(p => p.Id == id);
     public Skill? Skill(int id) => Skills.FirstOrDefault(s => s.Id == id);
     public Equipamento? Equipamento(int? id) => id == null ? null : Equipamentos.FirstOrDefault(e => e.Id == id);
+}
+
+/// <summary>Um mapa de batalha guardado: o cenário inteiro, sem quem está nele.</summary>
+public class MapaSalvo
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public DateTime SalvoEm { get; set; } = DateTime.UtcNow;
+    public Mapa Mapa { get; set; } = new();
+
+    public const int Maximo = 40;
+
+    /// <summary>Cópia do cenário, sem o que é da batalha (saques, casas reveladas, fogo que ia apagar).</summary>
+    public static Mapa Copiar(Mapa m) => new()
+    {
+        Largura = m.Largura, Altura = m.Altura, ImagemFundo = m.ImagemFundo, Clima = m.Clima, Nevoa = m.Nevoa,
+        Obstaculos = m.Obstaculos.Select(o => new ObjetoMapa(o.X, o.Y, o.Tipo)).ToList(),
+        Superficies = m.Superficies.Where(s => s.Rodadas < 0).Select(s => new Superficie { X = s.X, Y = s.Y, Tipo = s.Tipo, Rodadas = s.Rodadas }).ToList(),
+    };
 }
 
 public class Mapa

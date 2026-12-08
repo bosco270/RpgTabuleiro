@@ -29,6 +29,15 @@ A ordem sugerida está no fim.
   ritmo da caminhada com som do chão (terra, pedra, água, mato, gelo), o golpe e o impacto tocam junto com
   a animação. Volumes separados de efeitos e ambiente (em Ajustes). Sem arquivo, toca o sintetizado.
 
+- **Golpe antes da queda:** quem leva o golpe só cai (vida, cinza, saquinho, som de "caiu", fim de combate)
+  quando a animação chega nele.
+- **Crônica sempre desce** quando chega coisa nova.
+- **Girar o mapa** (item 5): botões ⟲ ⟳ no canto do tabuleiro e teclas Q / E, nas duas vistas. Só a tela de
+  cada um gira (`web/src/jogo/girar.ts`); o servidor não muda.
+- **Mapas salvos:** no painel Mapa, guardar o cenário de agora com nome, abrir, atualizar, renomear e apagar
+  (até 40). Guarda tamanho, fundo, clima, névoa e objetos; saques, casas reveladas e fogo que ia apagar ficam de fora.
+  Abrir só fora do combate; quem fica fora do mapa novo ou em cima de algo sai do tabuleiro.
+
 **Ainda falta nos itens 4, 7 e 8:** pulinho na esquiva e tombo ao cair; filtro "Só os meus" na crônica;
 dados e ambiente (chuva, taverna...) ainda são sintetizados: não achei gravações CC0 deles nas fontes que
 deu para baixar daqui (Kenney e OpenGameArt estavam bloqueados). Dá para trocar depois só pondo os
@@ -176,5 +185,6 @@ Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação,
 2. ~~Crônica nova, limpa (item 4).~~ Feito.
 3. ~~Som novo com arquivos gravados (item 7).~~ Feito (dados e ambiente ainda sintetizados).
 4. Terminar o Preparar (mestre-detalhe, formulários padronizados).
-5. Girar o mapa (item 5) e extras do construtor de skill (item 6).
-6. Sistema D&D (item 10).
+5. ~~Girar o mapa (item 5)~~ Feito. Extras do construtor de skill (item 6).
+6. Sistema D&D (item 10): **próximo**. Escolha entre Legado e D&D em ⚙ Ajustes. As skills de hoje não
+   vêm junto: no D&D a mesa começa sem skills (decidir depois se adapta).

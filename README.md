@@ -232,6 +232,7 @@ molduras sem mexer nas regras.
 | `I` / `F`    | ficha e mochila                       |
 | `P`          | passar o turno                        |
 | `V`          | trocar a vista (Normal / Precisão)    |
+| `Q` / `E`    | girar o mapa 90° (só na sua tela)     |
 | `Ctrl+Z`     | desfazer (mestre)                     |
 | `Ctrl+K`, `/`| paleta de comandos                    |
 | `Esc`        | cancelar / fechar                     |

@@ -43,15 +43,22 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
 
   useEffect(() => { if (papel === "mestre") setModo("narrar"); }, [papel]);
 
-  // acompanha o fim do log, a não ser que a pessoa tenha rolado pra cima
+  // chegou coisa nova: desce sempre, mesmo que a pessoa tenha rolado pra cima antes
+  const ultimaId = entradas.length ? entradas[entradas.length - 1].id : 0;
   useEffect(() => {
     const el = lista.current;
-    if (!el || !colado) return;
+    if (!el) return;
     const descer = () => { el.scrollTop = el.scrollHeight; ultimoScroll.current = el.scrollTop; };
+    setColado(true);
     descer();
     const t = setTimeout(descer, 120); // fontes e dadinhos podem crescer depois
     return () => clearTimeout(t);
-  }, [entradas.length, colado]);
+  }, [ultimaId]);
+  // o botão "Ir para o fim" (ou trocar de filtro) também desce
+  useEffect(() => {
+    const el = lista.current;
+    if (el && colado) { el.scrollTop = el.scrollHeight; ultimoScroll.current = el.scrollTop; }
+  }, [colado, filtro]);
 
   const linhas = useMemo(() => montarCronica(entradas, mesa, filtro), [entradas, mesa, filtro]);
   const pode = papel !== "visitante";

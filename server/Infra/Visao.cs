@@ -56,6 +56,7 @@ public static class Visao
             Revelacao = veRevelacao ? rev : null,
             m.Ambiente,
             NotasMestre = mestre ? m.NotasMestre : null,
+            MapasSalvos = mestre ? m.MapasSalvos : null,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,

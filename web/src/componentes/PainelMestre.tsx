@@ -9,7 +9,7 @@ import { area, chave, distancia } from "../jogo/grade";
 import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
-import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis } from "./PainelMestreExtras";
+import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 export type Aba = "combate" | "aovivo" | "personagens" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
@@ -22,7 +22,7 @@ export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
     ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
     ["skills", "✨", "Skills", "Magias, golpes e habilidades"],
     ["itens", "🎒", "Itens", "Armas, armaduras, amuletos e consumíveis"],
-    ["mapa", "🗺️", "Mapa", "Tamanho, fundo, cenário, clima e névoa"],
+    ["mapa", "🗺️", "Mapa", "Mapas salvos, tamanho, fundo, cenário, clima e névoa"],
     ["mesa", "📒", "Mesa", "Anotações, backup e biblioteca"],
   ],
   jogar: [
@@ -663,6 +663,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
 
   return (
     <div className="aba form">
+      <SecaoMapasSalvos mesa={mesa} chamar={chamar} />
       <h3>Tamanho</h3>
       <div className="linha">
         <label>Colunas<input type="number" min={4} max={40} value={larg} onChange={(e) => setLarg(Number(e.target.value))} /></label>

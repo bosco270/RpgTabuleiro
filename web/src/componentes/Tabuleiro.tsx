@@ -115,7 +115,15 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     return () => ro.disconnect();
   }, [mapa.largura, mapa.altura, vista]);
 
-  const vivos = mesa.personagens.filter((p) => p.x !== null && p.y !== null);
+  // quem ainda vai levar o golpe aparece com a vida de antes (não cai antes da hora)
+  const vivos = useMemo(() => mesa.personagens.filter((p) => p.x !== null && p.y !== null).map((p) => {
+    const d = cena.aindaNao[p.id];
+    return d ? { ...p, vidaAtual: Math.max(0, p.vidaAtual - d) } : p;
+  }), [mesa.personagens, cena.aindaNao]);
+  // o saquinho de quem ainda não caiu na tela também espera
+  const saquesEscondidos = useMemo(() => new Set(vivos.filter((p) => cena.aindaNao[p.id] && p.vidaAtual > 0
+    && (mesa.personagens.find((x) => x.id === p.id)?.vidaAtual ?? 1) <= 0).map((p) => chave(p.x!, p.y!))), [vivos, cena.aindaNao, mesa.personagens]);
+  const saques = (mapa.saques ?? []).filter((s) => !saquesEscondidos.has(chave(s.x, s.y)));
   const porCasa = useMemo(() => {
     const m = new Map<string, Personagem>();
     for (const p of vivos) if (p.vidaAtual > 0 || !m.has(chave(p.x!, p.y!))) m.set(chave(p.x!, p.y!), p);
@@ -235,7 +243,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
       {objetos.filter(({ o }) => vista === "cima" || OBJETOS_NO_CHAO.has(o.tipo)).map(({ o, viz }) => (
         <ObjetoDeCima key={chave(o.x, o.y)} o={o} viz={viz} tamanho={tamanho} left={o.x * tamanho} top={o.y * tamanho} />
       ))}
-      {vista === "cima" && (mapa.saques ?? []).map((s) => (
+      {vista === "cima" && saques.map((s) => (
         <Saquinho key={`saque${s.id}`} tamanho={tamanho} left={(s.x + 0.5) * tamanho} top={(s.y + 0.62) * tamanho} />
       ))}
       {mapa.superficies.map((s) => (
@@ -347,7 +355,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         </div>
         {clima}
 
-        {(mapa.saques ?? []).map((s) => {
+        {saques.map((s) => {
           const c = centro(s.x, s.y);
           return <Saquinho key={`saque${s.id}`} tamanho={tamanho} left={c.X} top={c.Y} z={10 + (s.x + s.y) * 2} emPe />;
         })}

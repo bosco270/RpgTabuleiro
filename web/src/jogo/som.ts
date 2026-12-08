@@ -437,6 +437,18 @@ const animacaoToca = () => tabuleirosNaTela > 0 && !window.matchMedia?.("(prefer
 
 const GOLPES = new Set(["", "corte", "impacto"]);
 
+// "caiu!", saque e vitória da mesma ação esperam o golpe chegar (quem toca é a animação)
+const esperandoGolpe = new Set<number>();
+export function marcarParaDepois(id: number) { esperandoGolpe.add(id); }
+export function tocarDepoisDaAnimacao(e: EntradaLog) {
+  esperandoGolpe.delete(e.id);
+  if (!cfg.ligado) return;
+  if (e.som === "morte") som.morte();
+  else if (e.som === "moeda") som.moeda();
+  else if (e.som === "vitoria") som.vitoria();
+  else if (e.som === "derrota") som.derrota();
+}
+
 export function somDaAcao(a: Animacao, fase: "soltar" | "impacto") {
   if (!cfg.ligado) return;
   const el = a.elemento;
@@ -463,6 +475,7 @@ export function tocarEntrada(e: EntradaLog, minhaVez: boolean, chao?: (p: Pos) =
   if (!cfg.ligado) return;
   // a animação do tabuleiro cuida do som desta ação
   if (e.animacao && animacaoToca()) return;
+  if (esperandoGolpe.has(e.id)) return;
   const el = ELEMENTOS[e.som];
   if (el) {
     el();

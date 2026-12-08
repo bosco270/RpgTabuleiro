@@ -1,6 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Animacao, EntradaLog, Pos } from "../tipos";
-import { somDaAcao, tabuleiroNaTela } from "./som";
+import { marcarParaDepois, somDaAcao, tabuleiroNaTela, tocarDepoisDaAnimacao } from "./som";
+
+// ------------------------------------------------------------ "está animando?"
+// Outras partes da tela (fim de combate, anúncio da vez) esperam a animação acabar.
+let animandoAgora = false;
+const ouvintes = new Set<() => void>();
+function mudarAnimando(v: boolean) {
+  if (v === animandoAgora) return;
+  animandoAgora = v;
+  ouvintes.forEach((f) => f());
+}
+export function useAnimando() {
+  return useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => animandoAgora);
+}
+
+/** Linhas da mesma ação que só devem "acontecer" depois do golpe (alguém caiu, saque, vitória). */
+const DEPOIS = new Set(["morte", "moeda", "vitoria", "derrota"]);
 
 /** O que o tabuleiro precisa desenhar neste momento. */
 export interface Cena {
@@ -14,9 +30,14 @@ export interface Cena {
   casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number }[];
   /** Flecha ou bola de magia voando de quem age até a mira. */
   projetil: { chave: string; de: Pos; para: Pos; elemento: string; ms: number } | null;
+  /**
+   * Dano/cura que já aconteceu no servidor mas ainda não "bateu" na tela.
+   * A vida mostrada é a vida atual menos isso: assim ninguém cai antes do golpe chegar.
+   */
+  aindaNao: Record<number, number>;
 }
 
-const VAZIA: Cena = { atores: {}, atingidos: {}, numeros: [], casas: [], projetil: null };
+const VAZIA: Omit<Cena, "aindaNao"> = { atores: {}, atingidos: {}, numeros: [], casas: [], projetil: null };
 
 /** Elementos que viajam até o alvo quando ele está longe. */
 const VOAM = new Set(["flecha", "fogo", "gelo", "raio", "sombra", "veneno", "luz", "maldicao"]);
@@ -32,11 +53,13 @@ const FIM = 1500;      // tudo some
  */
 export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
   const visto = useRef<number | null>(null);
-  const fila = useRef<{ id: number; a: Animacao }[]>([]);
+  const fila = useRef<{ id: number; a: Animacao; depois: EntradaLog[] }[]>([]);
   const tocando = useRef(false);
   const timers = useRef<number[]>([]);
-  const [cena, setCena] = useState<Cena>(VAZIA);
+  const [cena, setCena] = useState<Omit<Cena, "aindaNao">>(VAZIA);
   const [versao, setVersao] = useState(0);
+  // ações cujo golpe ainda não chegou (na fila ou voando)
+  const [pendentes, setPendentes] = useState<{ id: number; a: Animacao }[]>([]);
 
   useEffect(() => {
     const ultimo = log.length ? log[log.length - 1].id : 0;
@@ -44,16 +67,39 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
     visto.current = ultimo;
     if (antes === null) return; // ao abrir a página nada é tocado
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let novos = false;
-    for (const e of log) if (e.id > antes && e.animacao) { fila.current.push({ id: e.id, a: e.animacao }); novos = true; }
-    if (fila.current.length > 4) fila.current = fila.current.slice(-4); // muita coisa de uma vez: só as últimas
+    type Item = { id: number; a: Animacao; depois: EntradaLog[] };
+    const novos: Item[] = [];
+    for (const e of log) {
+      if (e.id <= antes) continue;
+      if (e.animacao) novos.push({ id: e.id, a: e.animacao, depois: [] });
+      else if (novos.length && DEPOIS.has(e.som)) {
+        // o "caiu!" e o saque desta ação tocam quando o golpe chegar
+        novos[novos.length - 1].depois.push(e);
+        marcarParaDepois(e.id);
+      }
+    }
+    if (!novos.length) return;
+    fila.current.push(...novos);
+    let fora: Item[] = [];
+    if (fila.current.length > 4) {
+      // muita coisa de uma vez: só as últimas; as outras "batem" na hora
+      fora = fila.current.slice(0, -4);
+      fila.current = fila.current.slice(-4);
+      fora.forEach((f) => f.depois.forEach(tocarDepoisDaAnimacao));
+    }
+    setPendentes((ps) => [...ps.filter((p) => !fora.some((f) => f.id === p.id)), ...novos.filter((n) => !fora.includes(n)).map(({ id, a }) => ({ id, a }))]);
+    mudarAnimando(true);
     // espera um instante: os dados dessa mesma ação ainda vão aparecer e segurar a cena
-    if (novos) timers.current.push(window.setTimeout(() => setVersao((v) => v + 1), 90));
+    timers.current.push(window.setTimeout(() => setVersao((v) => v + 1), 90));
   }, [log]);
 
+  const pendentesRef = useRef(pendentes);
+  pendentesRef.current = pendentes;
+
   useEffect(() => {
-    if (segurar || tocando.current || !fila.current.length) return;
-    const { id, a } = fila.current.shift()!;
+    if (segurar || tocando.current) return;
+    if (!fila.current.length) { if (!pendentesRef.current.length) mudarAnimando(false); return; }
+    const { id, a, depois } = fila.current.shift()!;
     tocando.current = true;
     const t = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
 
@@ -74,7 +120,12 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
     const voo = longe >= 1.5 && VOAM.has(elemento) && a.tipo !== "item" ? Math.round(Math.min(480, Math.max(160, longe * (elemento === "raio" ? 25 : 55)))) : 0;
     if (voo) t(saida - 60, () => setCena((c) => ({ ...c, projetil: { chave: `${id}-p`, de: a.de!, para: alvo!, elemento, ms: voo } })));
     const chegada = saida + voo;
-    t(chegada, () => somDaAcao(a, "impacto"));
+    t(chegada, () => {
+      somDaAcao(a, "impacto");
+      // o golpe chegou: agora a vida pode cair na tela
+      setPendentes((ps) => ps.filter((p) => p.id !== id));
+    });
+    t(chegada + 380, () => depois.forEach(tocarDepoisDaAnimacao));
     t(chegada, () => {
       // a área se espalha a partir do centro da mira
       const centro = a.casas[0];
@@ -107,10 +158,12 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
 
   useEffect(() => {
     tabuleiroNaTela(true);
-    return () => { tabuleiroNaTela(false); timers.current.forEach(clearTimeout); };
+    return () => { tabuleiroNaTela(false); timers.current.forEach(clearTimeout); mudarAnimando(false); };
   }, []);
 
-  return cena;
+  const aindaNao: Record<number, number> = {};
+  for (const { a } of pendentes) for (const [k, v] of Object.entries(a.vida)) aindaNao[Number(k)] = (aindaNao[Number(k)] ?? 0) + v;
+  return { ...cena, aindaNao };
 }
 
 /** Imagem do boneco para a pose do momento (sem a pose desenhada, fica a imagem normal). */

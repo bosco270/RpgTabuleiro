@@ -537,6 +537,18 @@ Teste("livro de habilidade ensina a skill fora do combate e some", () =>
     heroi.Inventario.Add(new ItemInventario { Id = 72, Tipo = "consumivel", RefId = 70 });
     try { motor.UsarItem(m, 10, 72, null); throw new Exception("aprendeu duas vezes"); } catch (RegraException) { }
 });
+Teste("mapa salvo guarda o cenário e deixa de fora o que é da batalha", () =>
+{
+    var m = MapaVazio();
+    m.Obstaculos.Add(new(2, 2, "arvore"));
+    m.Superficies.Add(new Superficie { X = 1, Y = 1, Tipo = "agua", Rodadas = -1 });
+    m.Superficies.Add(new Superficie { X = 3, Y = 3, Tipo = "fogo", Rodadas = 2 });
+    m.Reveladas.Add(new(0, 0));
+    var c = MapaSalvo.Copiar(m);
+    Igual(1, c.Obstaculos.Count); Igual(1, c.Superficies.Count); Igual(0, c.Reveladas.Count);
+    m.Obstaculos.Clear();
+    Igual(1, c.Obstaculos.Count); // é uma cópia de verdade
+});
 Teste("ataque deixa o roteiro da animação na crônica", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m);

@@ -13,6 +13,8 @@ export interface ObjetoMapa { x: number; y: number; tipo: string }
 
 export interface Superficie { x: number; y: number; tipo: string; rodadas: number }
 
+export interface MapaSalvo { id: number; nome: string; salvoEm: string; mapa: Mapa }
+
 export interface Mapa {
   largura: number;
   altura: number;
@@ -141,6 +143,8 @@ export interface Mesa {
   revelacao: Revelacao | null;
   ambiente: string;
   notasMestre: string | null;
+  /** Só o mestre: mapas de batalha guardados. */
+  mapasSalvos?: MapaSalvo[] | null;
   consumiveis: Consumivel[];
   testes: PedidoTeste[];
   modelos: Personagem[] | null;

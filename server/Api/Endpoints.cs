@@ -8,6 +8,7 @@ public record EntrarDto(string Nome, string? Cor, string? Skin);
 public record EuDto(string? Nome, string? Cor, string? Skin);
 public record PosicaoDto(int? X, int? Y);
 public record AjusteDto(int? Vida, int? Pa);
+public record NomeMapaDto(string? Nome);
 public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId);
 public record PassarDto(int PersonagemId);
 public record TextoDto(string Texto, int? ComoPersonagemId = null, int? ParaJogadorId = null, bool ParaMestre = false);
@@ -248,6 +249,49 @@ public static class Endpoints
             m.Mapa.Obstaculos.RemoveAll(o => !m.Mapa.Dentro(o.X, o.Y));
             foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && !m.Mapa.Dentro(p.X!.Value, p.Y!.Value)))
                 p.X = p.Y = null;
+        }));
+
+        // ---------------------------------------------------- mapas salvos (slots de batalha)
+        mesa.MapPost("/mapas", (string id, NomeMapaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.MapasSalvos.Count >= MapaSalvo.Maximo) throw new RegraException($"Já tem {MapaSalvo.Maximo} mapas guardados. Apague algum antes.");
+            var nome = (dto.Nome ?? "").Trim();
+            if (nome.Length == 0) nome = $"Mapa {m.MapasSalvos.Count + 1}";
+            m.MapasSalvos.Add(new MapaSalvo { Id = m.NovoId(), Nome = nome[..Math.Min(60, nome.Length)], Mapa = MapaSalvo.Copiar(m.Mapa) });
+        }));
+        mesa.MapPut("/mapas/{mid:int}", (string id, int mid, NomeMapaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var s = m.MapasSalvos.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Mapa não encontrado.");
+            var nome = (dto.Nome ?? "").Trim();
+            if (nome.Length > 0) s.Nome = nome[..Math.Min(60, nome.Length)];
+        }));
+        // guarda o mapa da mesa por cima de um mapa salvo
+        mesa.MapPost("/mapas/{mid:int}/atualizar", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var s = m.MapasSalvos.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Mapa não encontrado.");
+            s.Mapa = MapaSalvo.Copiar(m.Mapa);
+            s.SalvoEm = DateTime.UtcNow;
+        }));
+        mesa.MapPost("/mapas/{mid:int}/carregar", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar de mapa.");
+            var s = m.MapasSalvos.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Mapa não encontrado.");
+            m.Mapa = MapaSalvo.Copiar(s.Mapa);
+            // quem ficou fora do mapa novo ou em cima de uma pedra sai do tabuleiro
+            int tirados = 0;
+            foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
+                if (!m.Mapa.Dentro(p.X!.Value, p.Y!.Value) || m.Mapa.Bloqueado(p.X.Value, p.Y.Value)) { p.X = p.Y = null; tirados++; }
+            MotorCombate.Registrar(m, "sistema", $"🗺️ O mestre abriu o mapa \"{s.Nome}\"." +
+                (tirados > 0 ? $" {tirados} personage{(tirados == 1 ? "m saiu" : "ns saíram")} do tabuleiro (ficaram fora do mapa ou em cima de algo)." : ""));
+        }));
+        mesa.MapDelete("/mapas/{mid:int}", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.MapasSalvos.RemoveAll(x => x.Id == mid);
         }));
 
         // pincel do mestre: pinta um tipo de objeto nas casas arrastadas ("" apaga)

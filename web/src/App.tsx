@@ -21,6 +21,8 @@ import { ResumoDoCombate, abrirResumo } from "./componentes/ResumoCombate";
 import { PaletaComandos, type Comando } from "./componentes/PaletaComandos";
 import { SECOES, type Aba, type ModoMesa } from "./componentes/PainelMestre";
 import { promptBonequinho } from "./jogo/imagem";
+import { useAnimando } from "./jogo/efeitos";
+import { desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 
 export default function App() {
   const m = location.pathname.match(/^\/mesa\/([a-z0-9]+)/i);
@@ -85,6 +87,13 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     try { localStorage.setItem("rpg-tabuleiro:vista", v); } catch { /* ignora */ }
   };
   const trocarVista = () => usarVista(vista === "cima" ? "inclinada" : "cima");
+  // giro do mapa (só a tela de cada um; 0 a 3 vezes 90°)
+  const [giro, setGiro] = useState<Giro>(() => (Number(localStorage.getItem("rpg-tabuleiro:giro")) % 4) as Giro || 0);
+  const girarPara = useCallback((lado: 1 | -1) => setGiro((g) => {
+    const n = (((g + lado) % 4) + 4) % 4 as Giro;
+    try { localStorage.setItem("rpg-tabuleiro:giro", String(n)); } catch { /* ignora */ }
+    return n;
+  }), []);
   // Ctrl+Z: o mestre desfaz a última ação de combate
   const podeDesfazer = papel === "mestre" && (mesa?.desfazer?.quantos ?? 0) > 0;
   useEffect(() => {
@@ -100,6 +109,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if ((e.target instanceof Element && e.target.closest("input, textarea, select")) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() === "q") girarPara(-1);
+      if (e.key.toLowerCase() === "e") girarPara(1);
       if (e.key.toLowerCase() === "v") setVista((v) => {
         const nova = v === "cima" ? "inclinada" : "cima";
         try { localStorage.setItem("rpg-tabuleiro:vista", nova); } catch { /* ignora */ }
@@ -221,6 +232,10 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   if (erro && !mesa) {
     return <main className="inicio"><h1>Mesa não encontrada</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
   }
+  // golpe ainda acontecendo na tela: fim de combate e anúncio da vez esperam
+  const animando = useAnimando();
+  // o tabuleiro desenha a mesa girada; cliques voltam para as casas do jogo
+  const mesaNaTela = useMemo(() => (mesa ? girarMesa(mesa, giro) : mesa), [mesa, giro]);
   if (!mesa) return <main className="carregando"><p>Abrindo a mesa…</p></main>;
 
   const selecionado = mesa.personagens.find((p) => p.id === selecionadoId) ?? null;
@@ -351,6 +366,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
 
   const mostrarEntrar = janelaEntrar ?? papel === "visitante";
   const rolagemAtual = animar ? novasRolagens[0] : undefined;
+  const desgirar = (c: Pos) => (mesa ? desgirarPos(c, giro, mesa.mapa.largura, mesa.mapa.altura) : c);
 
   return (
     <div className={`mesa ${preparando ? "modo-preparar com-painel" : painelAberto && papel === "mestre" ? "com-painel" : ""}`}>
@@ -429,9 +445,11 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         <JanelaRevelacao mesa={mesa} papel={papel} chamar={acao} />
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (
-          <Tabuleiro vista={vista} mesa={mesa} modo={modo} ator={ator} selecionadoId={selecionadoId} corAnel={corAnel} aoClicarCasa={aoClicarCasa}
-            mestre={papel === "mestre"} pings={pings} aoPintar={aoPintar} segurar={!!rolagemAtual}
-            aoApontar={(c) => apontar("tabuleiro", c.x, c.y, meuNome, minhaCor)}
+          <Tabuleiro vista={vista} mesa={mesaNaTela!} modo={modo} ator={ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator)}
+            selecionadoId={selecionadoId} corAnel={corAnel}
+            aoClicarCasa={(c, p) => aoClicarCasa(desgirar(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p))}
+            mestre={papel === "mestre"} pings={girarPings(pings, giro, mesa.mapa)} aoPintar={(casas) => aoPintar(casas.map(desgirar))} segurar={!!rolagemAtual}
+            aoApontar={(c0) => { const c = desgirar(c0); apontar("tabuleiro", c.x, c.y, meuNome, minhaCor); }}
             overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
               aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
         ) : (
@@ -441,6 +459,11 @@ function MesaTela({ mesaId }: { mesaId: string }) {
               aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
         )}
         {cena === "tabuleiro" && (
+          <div className="canto-vista">
+          <div className="girar-mapa" role="group" aria-label="Girar o mapa">
+            <button onClick={() => girarPara(-1)} title="Girar o mapa para a esquerda (tecla Q)" aria-label="Girar para a esquerda">⟲</button>
+            <button onClick={() => girarPara(1)} title="Girar o mapa para a direita (tecla E)" aria-label="Girar para a direita">⟳</button>
+          </div>
           <button className={`troca-vista ${vista === "cima" ? "precisao" : ""}`} onClick={trocarVista}
             title={vista === "cima" ? "Voltar para a vista normal (tecla V)" : "Ver de cima, casa por casa (tecla V)"}>
             {vista === "cima" ? (
@@ -451,6 +474,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             <span>{vista === "cima" ? "Precisão" : "Normal"}</span>
             <kbd>V</kbd>
           </button>
+          </div>
         )}
         {cena === "tabuleiro" && papel === "mestre" && !preparando && mesa.desfazer && mesa.desfazer.quantos > 0 && (
           <button className="botao-desfazer" onClick={() => acao("POST", "/desfazer")}
@@ -458,8 +482,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             ↩️ Desfazer <span>{mesa.desfazer.ultima}</span> <kbd>Ctrl+Z</kbd>
           </button>
         )}
-        <ResumoDoCombate mesa={mesa} mestre={papel === "mestre"} chamar={acao} esperar={!!rolagemAtual} />
-        {cena === "tabuleiro" && !preparando && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual} />}
+        <ResumoDoCombate mesa={mesa} mestre={papel === "mestre"} chamar={acao} esperar={!!rolagemAtual || animando} />
+        {cena === "tabuleiro" && !preparando && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual || animando} />}
         {modo.tipo !== "nada" && (
           <div className="modo-aviso">
             {modo.tipo === "mover" && "Escolha para onde andar. Verde é de graça, amarelo gasta PA."}
