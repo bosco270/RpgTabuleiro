@@ -5,47 +5,57 @@ controla os inimigos; os jogadores entram por um link de convite e jogam ao mesm
 combate por turnos num tabuleiro e uma crônica que narra cada golpe com os dados rolados.
 Inspirado no combate de *Divinity: Original Sin*.
 
-- O **mestre** cria a mesa, os personagens, os inimigos, os itens, as skills e o mapa, e joga pelos NPCs.
+- O **mestre** cria a mesa, os personagens, os inimigos, os itens, as magias e o mapa, e joga pelos NPCs.
 - Cada **jogador** entra pelo link de convite, escolhe nome, cor e dados, e pega um personagem.
 - Tudo atualiza **na hora** para todo mundo (SignalR), sem recarregar a página.
-- A **crônica** conta cada golpe com os dados, o piso, o aparo e o dano, e os **dados rolam na tela**
-  com os mesmos valores que o servidor tirou.
-- **Bonequinhos em miniatura** pintados com a cor de cada jogador (o equipamento muda com a classe),
-  ou uma **imagem própria**, que o navegador recorta e ajusta antes de enviar.
-- **Som** gerado na hora, sem arquivos de áudio.
-- Duas vistas: **Normal** (inclinada) e **Precisão** (de cima). Dois temas: **Noite** e **Pergaminho**.
+- Os **dados rolam na tela** com os mesmos valores que o servidor tirou, e a **crônica** conta cada ação
+  numa linha (clique para ver os dados, a CA, a resistência e o dano).
+- **Bonequinhos em miniatura** pintados com a cor de cada jogador, ou uma **imagem própria**, que o navegador
+  recorta e ajusta antes de enviar. A imagem pode ter **3 poses** (parado, golpe e conjurando).
+- **Animações** de ataque e de magia por elemento (fogo, gelo, raio, veneno, luz, sombra...), com projétil,
+  área se espalhando e número de dano em quem apanha.
+- **Sons gravados** de domínio público, com passos que mudam conforme o chão.
+- Duas vistas: **Normal** (inclinada) e **Precisão** (de cima), e o mapa **gira** de 90 em 90 graus.
+  Dois temas: **Noite** e **Pergaminho**.
 
 ## O que tem
 
-**Combate**
+**Dois sistemas de regras** (o mestre escolhe por mesa, na aba Mesa)
+- **D&D** (padrão das mesas novas): mecânica inspirada no SRD 5e.
+  - d20 contra a CA, crítico no 20, vantagem e desvantagem.
+  - Turno com ação, ação bônus, movimento e reação (ataque de oportunidade).
+  - Magias com ataque ou teste de resistência, espaços de magia por nível e truques à vontade.
+  - Testes contra a morte, descanso curto e longo, pontos de atributo nos níveis 4, 8, 12, 16 e 19.
+  - Equipamento do jeito do D&D: duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
+    consumíveis e pergaminhos.
+  - Nenhum conteúdo pronto vem junto: magias, itens e monstros são criados pela mesa, com uma ajuda que
+    avisa quando o dano ou o bônus foge do comum no D&D.
+- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
+  antigas, mas não recebe novidades.
+
+**Combate (nos dois sistemas)**
 - Movimento em grade com diagonal alternada, linha de visão e cenário (pedra, árvore, muro, barril,
   cerca, arbusto, buraco, lago), cada um bloqueando passagem e/ou visão.
-- Ataques e skills em alvo único, explosão, linha reta, cone ou **formato desenhado** (o mestre pinta
-  a hitbox); cura, buffs, teleporte e invocação de criaturas.
+- Ataques e magias em alvo único, só em si mesmo, explosão, linha reta, cone ou **formato desenhado**
+  (o mestre pinta a hitbox); cura, buffs, teleporte e invocação de criaturas.
 - **Condições** (envenenado, queimando, atordoado, lento...) e **superfícies** no chão (fogo, óleo,
   água, gelo, veneno) que reagem entre si: fogo no óleo explode, gelo na água congela.
-- **Alerta** (ataque de oportunidade), **saque** dos inimigos, **XP** e nível automáticos,
-  **resumo** no fim de cada combate e **desfazer** para o mestre.
-
-**Dois sistemas de regras** (o mestre escolhe por mesa)
-- **D&D** (padrão das mesas novas): mecânica inspirada no SRD 5e: d20 contra a CA, vantagem e desvantagem, ação, ação bônus e
-  reação, testes de resistência, espaços de magia e testes contra a morte. Nenhum conteúdo pronto vem junto:
-  magias, itens e monstros são criados pela mesa, com uma ajuda que avisa quando o dano foge do comum.
-- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas antigas.
+- **Saque** dos inimigos, **XP** e nível automáticos, **resumo** no fim de cada combate e **desfazer** para o mestre.
 
 **Mesa**
-- O mestre alterna entre **Preparar** (montar personagens, monstros, skills, itens e mapa) e **Jogar**
+- O mestre alterna entre **Preparar** (montar personagens, monstros, magias, itens e mapa) e **Jogar**
   (conduzir a sessão, só com as ferramentas de jogo).
 - **Paleta de comandos** (`Ctrl+K` ou `/`): digite o que quer fazer, como "iniciar combate" ou "ficha lyra".
-- **Ficha do personagem** com atributos, skills e mochila; **livros de habilidade** que ensinam skills.
-- **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar skills,
+- **Ficha do personagem** com atributos, magias e mochila; **livros** que ensinam magias.
+- **Mapas salvos** para trocar de cenário entre um combate e outro.
+- **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar magias,
   itens e monstros para outra mesa; **backup** da mesa inteira.
 - **Diário** de sessões com arquivo, **wiki** do mundo com segredos do mestre e **jornada**
   (o grupo andando num mapa do mundo).
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
-As regras e os limites estão no [REGRAS.md](REGRAS.md) (o D&D está no fim). O que vem pela frente está no [PLANO.md](PLANO.md).
+As regras estão no [REGRAS.md](REGRAS.md): o D&D primeiro, o que vale nos dois sistemas e o Legado no fim. O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 
@@ -84,8 +94,8 @@ sudo ufw allow 8090/tcp
 
 ### 3. Começar a jogar
 
-1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem com
-   heróis, inimigos, itens e skills de exemplo.
+1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem no
+   sistema D&D, com heróis, inimigos e itens de exemplo e um mapa de 24×16. As magias são criadas pela mesa.
 2. Guarde o **link do mestre** (botão "Link do mestre"). É ele que dá acesso de mestre.
 3. Mande para os jogadores o **convite** (botão "Copiar convite").
 
@@ -182,50 +192,55 @@ cd tests
 dotnet run
 ```
 
-São 68 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
-condições, superfícies, invocação, alerta, saque e resumo. Não precisam de pacote extra.
+São 88 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
+condições, superfícies, invocação, alerta, saque, resumo e as regras do D&D (acerto contra a CA,
+resistência, espaços de magia, testes contra a morte, descanso, duas armas, armaduras, sintonização
+e subida de nível). Não precisam de pacote extra.
 
 ---
 
 ## Onde fica cada coisa
 
 ```
-server/                     ASP.NET Core 8 (sem pacotes externos)
+server/                       ASP.NET Core 8 (sem pacotes externos)
   Dominio/
-    Regras.cs               todos os números do jogo (limites, custos, fórmulas)
-    Narrador.cs             o texto da crônica: só frases, sem regra nenhuma
-    MotorCombate.cs         iniciativa, mover, atacar, skills, alerta, turnos, vitória
-    MotorCombate.Efeitos.cs condições, superfícies, XP, itens e livros
-    MotorCombate.Resumo.cs  saque e resumo do fim do combate
-    Grade.cs                distância, caminho, linha de visão, áreas
-    Dados.cs                rolagem com piso
-    Exemplos.cs             o que vem em toda mesa nova
-    Modelos.cs              as classes (Mesa, Personagem, Skill...)
+    Regras.cs                 os números do Legado e o que vale nos dois (limites, custos, fórmulas)
+    RegrasDnd.cs              as contas do D&D (modificador, proficiência, CA, CD, níveis)
+    Narrador.cs               o texto da crônica: só frases, sem regra nenhuma
+    MotorCombate.cs           iniciativa, mover, atacar, skills, alerta, turnos, vitória
+    MotorCombate.Dnd.cs       o combate do D&D (acerto, resistência, magias, morte, descanso)
+    MotorCombate.Efeitos.cs   condições, superfícies, XP, itens e livros
+    MotorCombate.Animacao.cs  o roteiro da animação que vai junto com cada ação
+    MotorCombate.Resumo.cs    saque e resumo do fim do combate
+    Grade.cs                  distância, caminho, linha de visão, áreas
+    Dados.cs                  rolagem (com piso no Legado)
+    Exemplos.cs               o que vem em toda mesa nova
+    Modelos.cs                as classes (Mesa, Personagem, Skill, FichaDnd...)
   Infra/
-    MesaStore.cs            guarda as mesas em JSON, desfazer e tempo real
-    Visao.cs                o que cada um recebe (mestre, jogador, visitante)
-  Api/                      as rotas /api/...
-tests/                      testes do motor
-web/                        React + TypeScript + Vite
-  src/componentes/          telas (tabuleiro, crônica, ficha, painel do mestre...)
-  src/jogo/                 contas da grade (iguais às do servidor), sons, imagens, animação
+    MesaStore.cs              guarda as mesas em JSON, desfazer e tempo real
+    Visao.cs                  o que cada um recebe (mestre, jogador, visitante)
+  Api/                        as rotas /api/...
+tests/                        testes do motor
+web/                          React + TypeScript + Vite
+  public/sons/                os sons gravados, a lista (sons.json) e os créditos
+  src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...)
+  src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D
 ```
 
 ### Exemplo da crônica
 
+Na crônica aparece uma linha por ação, e o detalhe abre ao clicar:
+
 ```
 ⚔️ Bram atacou Goblin Batedor com [Espada Longa]!
-╭─ Ataque: [1↑2,4] = 6 + FOR 6 = 12
-╰─ Defesa: Armadura 2 = 2
-
-💥 Dano final: 10
+╭─ Acerto: d20 [14] +5 = 19 contra CA 13 → acertou
+╰─ Dano: [7] = 7 +3 FOR → 💥 10
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🗡️  Bram [Fúria(2t)]
-🛡️  Goblin Batedor: 18/28 HP
+🛡️  Goblin Batedor: 8/18 HP
 ```
 
-O `Narrador.cs` só recebe o que aconteceu e escreve o texto: dá para mudar frases, emojis e
-molduras sem mexer nas regras.
+O `Narrador.cs` e os textos do `MotorCombate` só descrevem o que aconteceu: dá para mudar frases, emojis
+e molduras sem mexer nas regras. O resumo de uma linha e os filtros ficam na tela (`web/src/jogo/cronica.ts`).
 
 ## Atalhos
 
@@ -233,8 +248,9 @@ molduras sem mexer nas regras.
 |--------------|---------------------------------------|
 | `M`          | mover                                 |
 | `A`          | atacar                                |
-| `1`–`9`      | skills                                |
-| `L`          | alerta (ataque de oportunidade)       |
+| `1`–`9`      | magias e skills                       |
+| `D`          | Disparada (D&D: gasta a ação para andar de novo) |
+| `L`          | alerta (só no Legado; no D&D o ataque de oportunidade é automático) |
 | `I` / `F`    | ficha e mochila                       |
 | `P`          | passar o turno                        |
 | `V`          | trocar a vista (Normal / Precisão)    |
@@ -252,7 +268,8 @@ item ou monstro do documento foi copiado.
 
 Os sons gravados ficam em `web/public/sons/` e são todos de domínio público (CC0): Kenney (kenney.nl) e
 SFX Kit by Wyzowl. A lista de cada arquivo está em `web/public/sons/CREDITOS.txt`. Para trocar um som,
-substitua o arquivo ou acrescente variações em `web/public/sons/sons.json`.
+substitua o arquivo ou acrescente variações em `web/public/sons/sons.json`. Os dados e o som ambiente
+ainda são gerados na hora, e qualquer som sem arquivo cai na versão gerada.
 
 ## Segurança
 

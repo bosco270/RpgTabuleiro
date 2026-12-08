@@ -1,15 +1,216 @@
 # Regras do RPG Tabuleiro
 
-Este é o manual das regras. Todos os números ficam em um lugar só, o arquivo
-`server/Dominio/Regras.cs`. Para balancear, mude lá e rode os testes (`tests/`).
+Este é o manual das regras. Cada mesa joga num de dois sistemas, escolhido pelo mestre na aba **Mesa**
+do Preparar (só fora do combate):
 
-A ideia continua a mesma do RpgCombatLog: **o dado decide, o atributo garante**.
-A sorte importa, mas um personagem bem montado sente que a montagem valeu.
+- **D&D** (padrão das mesas novas): d20 contra a CA, ação e ação bônus, espaços de magia. As contas ficam em
+  `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
+- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
+  antigas, mas não recebe novidades. Os números ficam em `server/Dominio/Regras.cs`.
+
+Cada personagem guarda as duas fichas e cada skill pertence a um sistema, então dá para trocar e voltar sem perder
+nada. Para balancear, mude os números no arquivo do sistema e rode os testes (`tests/`).
+
+O manual tem três partes: [o sistema D&D](#parte-1-sistema-dd), [o que vale nos dois](#parte-2-o-que-vale-nos-dois-sistemas)
+e [o Legado](#parte-3-sistema-legado-arquivado).
 
 ---
 
-## Atributos
+# Parte 1: Sistema D&D
 
+## Ficha
+- **6 atributos** (FOR, DES, CON, INT, SAB, CAR), de 1 a 30. **Modificador = (valor − 10) ÷ 2**, para baixo.
+- **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Sem classes por enquanto:
+  todo mundo é proficiente com as próprias armas.
+- **Vida máxima, CA e deslocamento** são escritos na ficha. A CA escrita vale para quem está sem armadura;
+  com armadura do D&D, a CA é calculada por ela (veja Equipamento).
+- **Testes de resistência**: modificador + proficiência nos marcados.
+- **Magia**: CD = 8 + proficiência + modificador do atributo de magia; acerto de magia = proficiência + modificador.
+
+## Mapa
+- Mesa nova nasce no D&D com mapa **24×16**. Mínimo no D&D: **18×12** (o mapa cresce sozinho ao trocar para o D&D).
+- A conta: cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns 2 turnos de distância (~12 casas)
+  com folga atrás de cada lado (18 de largura); a altura precisa de 2 movimentos para dar a volta e flanquear (12).
+
+## Turno
+- **Iniciativa**: 1d20 + DES.
+- Cada um tem **1 ação** (atacar, magia, item, Disparada), **1 ação bônus** (magias marcadas como bônus),
+  o **movimento** (6 casas = 30 pés) e **1 reação** fora da vez.
+- **Disparada**: gasta a ação para andar o deslocamento de novo.
+- **Ataque de oportunidade**: automático. Quem sai do lado de um inimigo com arma corpo a corpo leva um ataque
+  dele, que gasta a reação.
+
+## Acertar
+- **Ataque**: 1d20 + modificador (FOR, ou DES se a arma pedir) + proficiência, contra a **CA**. Igualou, acertou.
+- **20 natural**: crítico, rola os dados de dano em dobro. **1 natural**: erra sempre. Errou, nada de dano.
+- **Vantagem** (rola 2d20, fica com o maior): alvo atordoado ou congelado, ou o mestre deu.
+  **Desvantagem** (fica com o menor): atirar à distância com inimigo colado, ou o mestre deu. As duas juntas se anulam.
+- **Magia por resistência**: cada alvo rola 1d20 + resistência contra a CD de quem usou. Passou, leva metade
+  (ou nada, se a magia não dá metade). As condições da magia só pegam em quem falhou.
+
+## Magias
+- Nível 0 (**truque**) é à vontade. Nível 1 a 9 gasta um **espaço de magia** daquele nível.
+- A **cura** soma o modificador do atributo de magia e levanta herói caído.
+- Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
+- **Atinge** pode ser inimigos, aliados, todo mundo ou **só em si mesmo**. A última é para autobuff: a magia é usada
+  direto no botão, sem escolher casa no mapa.
+- **Truque de buff vira buff permanente**: como o truque é à vontade, dá para renovar todo turno. Usar de novo não
+  acumula, só renova a duração. Por isso buff que dura deve gastar espaço de magia, ou ser curto (1 turno).
+  A tela avisa quando um buff é criado como truque.
+- Os espaços livres aparecem na barra de ações (losango cheio = livre, vazio = gasto).
+
+## Cair e morrer
+- **Inimigo** a 0 de vida morre.
+- **Herói** a 0 de vida cai. Na vez dele rola d20: 10 ou mais é sucesso, 20 levanta com 1 de vida, 1 conta duas falhas.
+  3 sucessos: estabiliza. 3 falhas: morre. Qualquer cura levanta e zera a contagem.
+
+## Subir de nível
+- A vida máxima cresce a média do dado de vida + CON (ex.: d10 e CON +2 = +8).
+- Nos níveis **4, 8, 12, 16 e 19** o personagem ganha **2 pontos de atributo**. Quem joga com ele (ou o mestre)
+  distribui na ficha, no **+** de cada atributo, fora do combate. Máximo 20 em cada. Subir a CON aumenta a vida de todos os níveis.
+- A proficiência sobe nos níveis 5, 9, 13 e 17.
+
+## Descanso
+- **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
+- **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.
+
+## Equipamento
+- **Mãos**: arma na mão principal; na outra, um **escudo** (+2 na CA) ou uma segunda arma **leve**.
+  Arma de **duas mãos** não deixa usar escudo.
+- **Duas armas leves**: depois de atacar com a ação, a outra mão ataca com a **ação bônus** (sem somar o atributo no dano).
+- **Propriedades**: acuidade (usa a melhor entre FOR e DES), leve, pesada, duas mãos, alcance (2 casas).
+  Arma à distância usa DES. Arma mágica +1 a +3 soma no acerto e no dano.
+- **Armadura**: leve = CA base + DES; média = CA base + DES até +2; pesada = só a CA base. Mágica soma +1 a +3.
+  Sem armadura, vale a CA da ficha.
+- **Itens mágicos**: raridade, bônus em atributos, na CA e em todos os testes de resistência.
+  Os que pedem **sintonização** são no máximo **3** por personagem.
+- **Consumíveis**: dado + bônus fixo; gastam ação ou ação bônus. Os de dano podem pedir **teste de resistência**
+  (CD do item; quem passa leva metade). Poção de cura levanta herói caído.
+- **Pergaminho**: lança uma magia uma vez, sem gastar espaço e sem precisar conhecer.
+- Ao criar qualquer item, a tela compara com faixas comuns do D&D e avisa quando foge muito.
+
+## Teste de atributo
+O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modificador** e passa se tirar a CD ou mais.
+20 natural sempre passa; 1 natural sempre falha. CDs comuns: 10 fácil, 15 média, 20 difícil, 25 muito difícil.
+
+## Ainda não tem
+- Classes e o que cada uma ganha por nível.
+- Atacar herói caído (hoje não dá para mirar nele).
+- Usos por descanso (1 vez por descanso curto ou longo) para golpes de guerreiro.
+
+---
+
+# Parte 2: O que vale nos dois sistemas
+
+## O tabuleiro
+- **Distância com diagonal alternada:** a 1ª diagonal custa 1 casa, a 2ª custa 2,
+  a 3ª custa 1 de novo... Na prática, distância = lado maior + metade do menor.
+  Assim andar na diagonal não fica barato demais, e não precisa de regra de xadrez.
+- **Não dá para cortar quina** de obstáculo na diagonal.
+- **Aliados podem ser atravessados**; inimigos bloqueiam a passagem. Ninguém para em cima de ninguém.
+- **Obstáculos bloqueiam a visão.** Personagens não bloqueiam.
+
+## Cenário
+| Objeto | Anda? | Vê / mira através? |
+|---|---|---|
+| 🪨 Pedra, 🌳 Árvore, 🧱 Muro | não | não |
+| 🛢️ Barril, 🚧 Cerca, 🕳️ Buraco, 🌊 Lago | não | sim |
+| 🌿 Arbusto | sim | não (esconde quem está atrás) |
+
+Fogo queima arbusto (vira chão em chamas). Gelo congela o lago, que vira gelo e dá para andar por cima.
+
+## Skills em linha
+A linha sempre vai reta: para frente, para o lado ou na diagonal. Se o jogador mira "torto",
+ela segue a direção mais próxima dessas 8 — nunca faz curva. Para na primeira coisa sólida
+(e no primeiro arbusto, acertando quem está nele). Bola de fogo, cone e alvo único não mudam.
+
+## Skill com formato desenhado (hitbox)
+No formulário da skill, o formato **Desenhar** abre uma grade com quem usa no meio, olhando para a frente (▲).
+O mestre pinta as casas que a skill acerta (até 25, até 5 casas de distância). Na hora de usar, o jogador
+mira para um lado e o desenho gira para lá: frente, direita, trás ou esquerda.
+Pedras, árvores e muros bloqueiam as casas atrás deles. O alcance é calculado pela casa mais distante. No Legado, o custo em PA sobe com o número de casas
+(até 1 casa: +0 · até 5: +1 · até 12: +2 · mais: +3).
+
+## Condições
+Ficam no personagem por alguns turnos e aparecem em cima do bonequinho.
+
+| Condição | Efeito | Dura |
+|---|---|---|
+| 🤢 Envenenado | −1d4 de vida no começo de cada turno | 3 |
+| 🔥 Queimando | −1d6 de vida no começo de cada turno | 2 |
+| 🩸 Sangrando | −1d3 de vida no começo de cada turno | 3 |
+| 💫 Atordoado | perde a vez | 1 |
+| 🐌 Lento | anda só metade do movimento grátis | 2 |
+| 🧊 Congelado | não anda de graça | 1 |
+| 🌿 Regenerando | +1d4 de vida no começo de cada turno | 3 |
+
+Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins.
+
+No D&D, atacar quem está atordoado ou congelado dá **vantagem**.
+
+## Superfícies
+Ficam nas casas do tabuleiro. Quem pisa ou começa o turno nelas sofre o efeito.
+
+| Superfície | Efeito |
+|---|---|
+| 🔥 Fogo | queimando; some depois de algumas rodadas |
+| 🛢️ Óleo | lento |
+| 💧 Água | nada sozinha... |
+| ❄️ Gelo | lento |
+| ☠️ Veneno | envenenado |
+
+Uma skill que deixa superfície pode dizer quantas **rodadas** ela fica (até 10). Sem isso, vale o padrão:
+fogo some em 3 rodadas, o resto fica até alguém apagar.
+
+**Reações** (pelo elemento da skill — fogo, gelo ou raio — ou pela superfície que ela deixa):
+fogo + óleo/veneno = **explosão** (1d6 em quem está em cima, e vira fogo) ·
+fogo + água = vapor · fogo + gelo = água · gelo + água = gelo e congela quem está nela ·
+gelo + fogo = apaga · raio + água = atordoa quem está molhado.
+
+## Invocação
+Skill que chama criaturas do **bestiário** (salve um NPC como modelo para ele aparecer na lista).
+- Até 3 criaturas por uso. No D&D gasta a ação (ou a ação bônus) como qualquer magia; no Legado custa 3 PA para uma,
+  +2 por criatura a mais, +1 se ficar mais de 3 turnos.
+- A criatura entra na casa escolhida (e nas vizinhas livres), fica do lado de quem chamou,
+  é controlada pelo mesmo jogador e joga logo depois dele na iniciativa.
+- Some quando os turnos acabam (0 = até o fim do combate), quando cai, quando quem chamou cai
+  ou quando o combate termina. Não dá XP e não conta para a vitória.
+
+## Saque
+O que estiver na **mochila de um inimigo** (ouro e itens) cai num saquinho 💰 na casa dele quando ele é derrubado.
+Quem parar em cima pega tudo. Para montar o saque, o mestre põe os itens na mochila do NPC
+(ou do modelo do bestiário: cada cópia invocada leva o mesmo saque).
+
+## Resumo do combate
+Quando o combate termina aparece um quadro com o dano causado, o dano recebido, a cura, os inimigos derrubados,
+o XP de cada herói e o destaque da luta. O mestre pode guardar esse quadro no diário da sessão.
+O dano conta só a vida que o alvo realmente perdeu; dano em aliado não conta; as criaturas invocadas contam para quem chamou.
+
+## Desfazer
+O mestre pode desfazer as últimas 10 ações de combate (mover, atacar, skill, item, alerta, Disparada, passar, iniciar e encerrar),
+pelo botão ↩️ no canto do tabuleiro ou Ctrl+Z. Se o mestre mexer no tabuleiro de outro jeito (editar ficha, pincel...),
+a lista de desfazer recomeça.
+
+## XP e nível
+Cada NPC derrubado dá XP a todos os heróis vivos no combate (mais forte o NPC, mais XP).
+Para passar do nível N para o N+1 são precisos 100 × N de XP; o nível sobe sozinho.
+O que o nível traz depende do sistema (veja a parte de cada um). O mestre também pode dar XP pela mochila do personagem.
+
+## O que o mestre pode fazer a qualquer momento
+- Jogar pelos NPCs na vez deles (e por qualquer personagem, se precisar).
+- Mudar a vida de alguém na hora ("o teto desabou: −5").
+- Mover peças, criar e editar tudo, trocar o fundo, desenhar obstáculos.
+- Narrar na crônica e rolar dados livres.
+- Fazer o grupo descansar fora do combate. No D&D há descanso curto e longo; no Legado, vida e PA voltam cheios.
+
+---
+
+# Parte 3: Sistema Legado (arquivado)
+
+A ideia do Legado é a do RpgCombatLog: **o dado decide, o atributo garante**.
+A sorte importa, mas um personagem bem montado sente que a montagem valeu.
+
+## Atributos
 | Atributo | O que faz |
 |---|---|
 | **FOR** (força) | Dano das armas pesadas, um pouco de vida |
@@ -21,7 +222,6 @@ Equipamentos podem somar ou tirar pontos (as Placas Antigas tiram 1 de DES, por 
 Buffs somam enquanto duram.
 
 ## Limites (para ninguém virar deus)
-
 | | Limite |
 |---|---|
 | Nível | 1 a 20. O mestre sobe o nível com o botão **+ Nível** (recupera vida e PA) |
@@ -36,7 +236,6 @@ distribui os pontos do seu herói, fora do combate. Os números ficam em `Regras
 (procure "Limites").
 
 ## Números derivados
-
 | | Conta |
 |---|---|
 | Vida máxima | 18 + CON×3 + FOR + 1,5×nível |
@@ -46,15 +245,8 @@ distribui os pontos do seu herói, fora do combate. Os números ficam em `Regras
 | Skills por turno | 1 + INT/6 + DES/6 |
 | Iniciativa | 1d6 + DES, rolada uma vez no começo do combate |
 
-## O tabuleiro
-
-- **Distância com diagonal alternada:** a 1ª diagonal custa 1 casa, a 2ª custa 2,
-  a 3ª custa 1 de novo... Na prática, distância = lado maior + metade do menor.
-  Assim andar na diagonal não fica barato demais, e não precisa de regra de xadrez.
-- **Não dá para cortar quina** de obstáculo na diagonal.
-- **Aliados podem ser atravessados**; inimigos bloqueiam a passagem. Ninguém para em cima de ninguém.
-- **Obstáculos bloqueiam a visão.** Personagens não bloqueiam.
-- **Movimento extra:** depois do movimento grátis, cada **1 PA compra 2 casas**.
+## Movimento extra
+Depois do movimento grátis, cada **1 PA compra 2 casas**.
 
 ## Atacar com a arma
 
@@ -92,7 +284,6 @@ bastante; com 3 dados, é raro e memorável.
 - Todo golpe que acerta tira **pelo menos 1** de vida (aparece no log como "de raspão").
 
 ## Skills
-
 O mestre cria as skills: uma **historinha**, o que ela faz, o formato e o dado.
 
 | O que faz | Efeito |
@@ -116,32 +307,7 @@ O mestre cria as skills: uma **historinha**, o que ela faz, o formato e o dado.
   O mestre não precisa balancear na mão (a fórmula está em `Regras.CustoSkill`).
   Recarga de 3 ou mais deixa a skill 1 PA mais barata.
 
-## Cenário
-
-| Objeto | Anda? | Vê / mira através? |
-|---|---|---|
-| 🪨 Pedra, 🌳 Árvore, 🧱 Muro | não | não |
-| 🛢️ Barril, 🚧 Cerca, 🕳️ Buraco, 🌊 Lago | não | sim |
-| 🌿 Arbusto | sim | não (esconde quem está atrás) |
-
-Fogo queima arbusto (vira chão em chamas). Gelo congela o lago, que vira gelo e dá para andar por cima.
-
-## Skills em linha
-
-A linha sempre vai reta: para frente, para o lado ou na diagonal. Se o jogador mira "torto",
-ela segue a direção mais próxima dessas 8 — nunca faz curva. Para na primeira coisa sólida
-(e no primeiro arbusto, acertando quem está nele). Bola de fogo, cone e alvo único não mudam.
-
-## Skill com formato desenhado (hitbox)
-
-No formulário da skill, o formato **Desenhar** abre uma grade com quem usa no meio, olhando para a frente (▲).
-O mestre pinta as casas que a skill acerta (até 25, até 5 casas de distância). Na hora de usar, o jogador
-mira para um lado e o desenho gira para lá: frente, direita, trás ou esquerda.
-Pedras, árvores e muros bloqueiam as casas atrás deles. O alcance é calculado pela casa mais distante
-e o custo sobe com o número de casas (até 1 casa: +0 · até 5: +1 · até 12: +2 · mais: +3).
-
 ## Alerta (ataque de oportunidade)
-
 No fim do turno, quem ainda tem **1 PA** pode ficar **em alerta** (botão 🛡️ ou tecla L). Isso gasta o PA e encerra o turno.
 Até a próxima vez dele, ataca uma vez, com a arma, o primeiro inimigo que:
 - **corpo a corpo** (arma de alcance 1): sair de uma casa ao lado dele;
@@ -150,84 +316,13 @@ Até a próxima vez dele, ataca uma vez, com a arma, o primeiro inimigo que:
 O inimigo continua andando, a não ser que caia. Magos atacam com o cajado: o alerta é a arma, não as skills.
 Teleporte não dispara alerta.
 
-## Saque
-
-O que estiver na **mochila de um inimigo** (ouro e itens) cai num saquinho 💰 na casa dele quando ele é derrubado.
-Quem parar em cima pega tudo. Para montar o saque, o mestre põe os itens na mochila do NPC
-(ou do modelo do bestiário: cada cópia invocada leva o mesmo saque).
-
-## Resumo do combate
-
-Quando o combate termina aparece um quadro com o dano causado, o dano recebido, a cura, os inimigos derrubados,
-o XP de cada herói e o destaque da luta. O mestre pode guardar esse quadro no diário da sessão.
-O dano conta só a vida que o alvo realmente perdeu; dano em aliado não conta; as criaturas invocadas contam para quem chamou.
-
-## Desfazer
-
-O mestre pode desfazer as últimas 10 ações de combate (mover, atacar, skill, item, alerta, passar, iniciar e encerrar),
-pelo botão ↩️ no canto do tabuleiro ou Ctrl+Z. Se o mestre mexer no tabuleiro de outro jeito (editar ficha, pincel...),
-a lista de desfazer recomeça.
-
-## Invocação
-
-Skill que chama criaturas do **bestiário** (salve um NPC como modelo para ele aparecer na lista).
-- Até 3 criaturas por uso; custo: 3 PA para uma, +2 por criatura a mais, +1 se ficar mais de 3 turnos.
-- A criatura entra na casa escolhida (e nas vizinhas livres), fica do lado de quem chamou,
-  é controlada pelo mesmo jogador e joga logo depois dele na iniciativa.
-- Some quando os turnos acabam (0 = até o fim do combate), quando cai, quando quem chamou cai
-  ou quando o combate termina. Não dá XP e não conta para a vitória.
-
-## Condições
-
-Ficam no personagem por alguns turnos e aparecem em cima do bonequinho.
-
-| Condição | Efeito | Dura |
-|---|---|---|
-| 🤢 Envenenado | −1d4 de vida no começo de cada turno | 3 |
-| 🔥 Queimando | −1d6 de vida no começo de cada turno | 2 |
-| 🩸 Sangrando | −1d3 de vida no começo de cada turno | 3 |
-| 💫 Atordoado | perde a vez | 1 |
-| 🐌 Lento | anda só metade do movimento grátis | 2 |
-| 🧊 Congelado | não anda de graça | 1 |
-| 🌿 Regenerando | +1d4 de vida no começo de cada turno | 3 |
-
-Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins.
-
-## Superfícies
-
-Ficam nas casas do tabuleiro. Quem pisa ou começa o turno nelas sofre o efeito.
-
-| Superfície | Efeito |
-|---|---|
-| 🔥 Fogo | queimando; some depois de algumas rodadas |
-| 🛢️ Óleo | lento |
-| 💧 Água | nada sozinha... |
-| ❄️ Gelo | lento |
-| ☠️ Veneno | envenenado |
-
-Uma skill que deixa superfície pode dizer quantas **rodadas** ela fica (até 10). Sem isso, vale o padrão:
-fogo some em 3 rodadas, o resto fica até alguém apagar.
-
-**Reações** (pelo elemento da skill — fogo, gelo ou raio — ou pela superfície que ela deixa):
-fogo + óleo/veneno = **explosão** (1d6 em quem está em cima, e vira fogo) ·
-fogo + água = vapor · fogo + gelo = água · gelo + água = gelo e congela quem está nela ·
-gelo + fogo = apaga · raio + água = atordoa quem está molhado.
-
 ## Teste de atributo
-
 Fora (ou dentro) do combate, o mestre pede: "teste de DES, dificuldade 13".
 O jogador rola **2d6 + atributo** e passa se tirar a dificuldade ou mais.
 Dois 6 sempre passam; dois 1 sempre falham.
 Dificuldades: 10 fácil · 13 média · 16 difícil · 19 heroica.
 
-## XP e nível
-
-Cada NPC derrubado dá XP a todos os heróis vivos no combate (mais forte o NPC, mais XP).
-Para passar do nível N para o N+1 são precisos 100 × N de XP; o nível sobe sozinho e traz
-pontos novos para distribuir. O mestre também pode dar XP pela mochila do personagem.
-
 ## Turnos
-
 1. O mestre coloca os personagens no tabuleiro e clica em **Iniciar combate**.
 2. Todo mundo rola iniciativa; a ordem vale para o combate inteiro.
 3. No começo do seu turno: ganha PA, o movimento grátis volta e as recargas diminuem.
@@ -235,86 +330,3 @@ pontos novos para distribuir. O mestre também pode dar XP pela mochila do perso
 5. **Passar turno** encerra; os seus buffs perdem 1 turno de duração.
 6. Quando um lado inteiro cai, o combate acaba sozinho com vitória ou derrota.
    O mestre também pode encerrar quando quiser.
-
-## O que o mestre pode fazer a qualquer momento
-- Jogar pelos NPCs na vez deles (e por qualquer personagem, se precisar).
-- Mudar a vida de alguém na hora ("o teto desabou: −5").
-- Mover peças, criar e editar tudo, trocar o fundo, desenhar obstáculos.
-- Narrar na crônica e rolar dados livres.
-- Fazer o grupo descansar fora do combate (vida e PA cheios).
-
-
----
-
-# Sistema D&D
-
-A mesa pode trocar para o sistema D&D (aba **Mesa** do Preparar, só fora do combate). Cada personagem guarda
-as duas fichas e cada skill pertence a um sistema, então dá para trocar e voltar sem perder nada.
-As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
-
-## Ficha
-- **6 atributos** (FOR, DES, CON, INT, SAB, CAR), de 1 a 30. **Modificador = (valor − 10) ÷ 2**, para baixo.
-- **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Sem classes por enquanto:
-  todo mundo é proficiente com as próprias armas.
-- **Vida máxima, CA e deslocamento** são escritos na ficha. A armadura equipada soma na CA.
-- **Testes de resistência**: modificador + proficiência nos marcados.
-- **Magia**: CD = 8 + proficiência + modificador do atributo de magia; acerto de magia = proficiência + modificador.
-
-## Mapa
-- Mesa nova nasce no D&D com mapa **24×16**. Mínimo no D&D: **18×12** (o mapa cresce sozinho ao trocar para o D&D).
-- A conta: cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns 2 turnos de distância (~12 casas)
-  com folga atrás de cada lado (18 de largura); a altura precisa de 2 movimentos para dar a volta e flanquear (12).
-
-## Turno
-- **Iniciativa**: 1d20 + DES.
-- Cada um tem **1 ação** (atacar, magia, item, Disparada), **1 ação bônus** (magias marcadas como bônus),
-  o **movimento** (6 casas = 30 pés) e **1 reação** fora da vez.
-- **Disparada**: gasta a ação para andar o deslocamento de novo.
-- **Ataque de oportunidade**: automático. Quem sai do lado de um inimigo com arma corpo a corpo leva um ataque
-  dele, que gasta a reação.
-
-## Acertar
-- **Ataque**: 1d20 + modificador (FOR, ou DES se a arma pedir) + proficiência, contra a **CA**. Igualou, acertou.
-- **20 natural**: crítico, rola os dados de dano em dobro. **1 natural**: erra sempre. Errou, nada de dano.
-- **Vantagem** (rola 2d20, fica com o maior): alvo atordoado ou congelado, ou o mestre deu.
-  **Desvantagem** (fica com o menor): atirar à distância com inimigo colado, ou o mestre deu. As duas juntas se anulam.
-- **Magia por resistência**: cada alvo rola 1d20 + resistência contra a CD de quem usou. Passou, leva metade
-  (ou nada, se a magia não dá metade). As condições da magia só pegam em quem falhou.
-
-## Magias
-- Nível 0 (**truque**) é à vontade. Nível 1 a 9 gasta um **espaço de magia** daquele nível.
-- A **cura** soma o modificador do atributo de magia e levanta herói caído.
-- Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
-
-## Cair e morrer
-- **Inimigo** a 0 de vida morre.
-- **Herói** a 0 de vida cai. Na vez dele rola d20: 10 ou mais é sucesso, 20 levanta com 1 de vida, 1 conta duas falhas.
-  3 sucessos: estabiliza. 3 falhas: morre. Qualquer cura levanta e zera a contagem.
-
-## Subir de nível
-- A vida máxima cresce a média do dado de vida + CON (ex.: d10 e CON +2 = +8).
-- Nos níveis **4, 8, 12, 16 e 19** o personagem ganha **2 pontos de atributo**. Quem joga com ele (ou o mestre)
-  distribui na ficha, no **+** de cada atributo, fora do combate. Máximo 20 em cada. Subir a CON aumenta a vida de todos os níveis.
-- A proficiência sobe nos níveis 5, 9, 13 e 17.
-
-## Descanso
-- **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
-- **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.
-
-## Equipamento
-- **Mãos**: arma na mão principal; na outra, um **escudo** (+2 na CA) ou uma segunda arma **leve**.
-  Arma de **duas mãos** não deixa usar escudo.
-- **Duas armas leves**: depois de atacar com a ação, a outra mão ataca com a **ação bônus** (sem somar o atributo no dano).
-- **Propriedades**: acuidade (usa a melhor entre FOR e DES), leve, pesada, duas mãos, alcance (2 casas).
-  Arma à distância usa DES. Arma mágica +1 a +3 soma no acerto e no dano.
-- **Armadura**: leve = CA base + DES; média = CA base + DES até +2; pesada = só a CA base. Mágica soma +1 a +3.
-  Sem armadura, vale a CA da ficha.
-- **Itens mágicos**: raridade, bônus em atributos, na CA e em todos os testes de resistência.
-  Os que pedem **sintonização** são no máximo **3** por personagem.
-- **Consumíveis**: dado + bônus fixo; gastam ação ou ação bônus. Os de dano podem pedir **teste de resistência**
-  (CD do item; quem passa leva metade). Poção de cura levanta herói caído.
-- **Pergaminho**: lança uma magia uma vez, sem gastar espaço e sem precisar conhecer.
-- Ao criar qualquer item, a tela compara com faixas comuns do D&D e avisa quando foge muito.
-
-## Ainda não tem
-- Classes e o que cada uma ganha por nível; atacar herói caído.
