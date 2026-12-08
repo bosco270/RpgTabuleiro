@@ -14,6 +14,14 @@ public static class RegrasDnd
     // Limites das magias no D&D (maiores que no Legado: uma bola de fogo tem 8d6 e vai longe)
     public const int SkillDadosMax = 20, SkillAlcanceMax = 30, SkillRaioMax = 6, SkillConeMax = 8;
 
+    /// <summary>
+    /// Tamanho do mapa no D&D. Cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns
+    /// 2 turnos de distância (~12 casas) com 2–3 casas de folga atrás de cada lado: 18 de largura.
+    /// A altura precisa de pelo menos 2 movimentos (12) para dar a volta e flanquear.
+    /// Bom para jogar: 24×16 (dá para manobrar sem que tudo fique a um passo).
+    /// </summary>
+    public const int MapaLarguraMin = 18, MapaAlturaMin = 12, MapaLarguraBoa = 24, MapaAlturaBoa = 16;
+
     /// <summary>Modificador: (valor − 10) ÷ 2, arredondando para baixo. 10 = +0, 14 = +2, 8 = −1.</summary>
     public static int Mod(int valor) => (int)Math.Floor((valor - 10) / 2.0);
 

@@ -63,6 +63,7 @@ public class MesaStore
             CodigoMestre = Guid.NewGuid().ToString("N")
         };
         Exemplos.Preencher(m);
+        Exemplos.ParaDnd(m); // mesa nova joga no D&D (o Legado está arquivado, mas dá para voltar na aba Mesa)
         MotorCombate.Registrar(m, "narracao", $"📜 A mesa \"{m.Nome}\" foi criada. Que comecem as histórias.");
         _mesas[m.Id] = m;
         await Salvar(m);

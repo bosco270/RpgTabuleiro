@@ -25,6 +25,16 @@ import { useAnimando } from "./jogo/efeitos";
 import { ehDnd, motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
 import { desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 
+/** Para onde aponta o topo original do mapa na tela (graus, horário a partir de cima). */
+function anguloNorte(voltas: number, vista: "cima" | "inclinada") {
+  if (vista === "cima") return voltas * 90;
+  // na vista inclinada o chão está girado 45° e achatado: projeta a direção "para cima" do mapa girado
+  const g = ((voltas % 4) + 4) % 4, a = (g * Math.PI) / 2;
+  const vx = Math.sin(a), vy = -Math.cos(a), c = Math.SQRT1_2;
+  const X = vx * c - vy * c, Y = 0.56 * (vx * c + vy * c);
+  return (Math.atan2(X, -Y) * 180) / Math.PI + 360 * Math.floor(voltas / 4);
+}
+
 export default function App() {
   const m = location.pathname.match(/^\/mesa\/([a-z0-9]+)/i);
   if (!m) return <Inicio />;
@@ -90,11 +100,18 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const trocarVista = () => usarVista(vista === "cima" ? "inclinada" : "cima");
   // giro do mapa (só a tela de cada um; 0 a 3 vezes 90°)
   const [giro, setGiro] = useState<Giro>(() => (Number(localStorage.getItem("rpg-tabuleiro:giro")) % 4) as Giro || 0);
-  const girarPara = useCallback((lado: 1 | -1) => setGiro((g) => {
-    const n = (((g + lado) % 4) + 4) % 4 as Giro;
-    try { localStorage.setItem("rpg-tabuleiro:giro", String(n)); } catch { /* ignora */ }
-    return n;
-  }), []);
+  // o giro acontece na tela (animação) e a rosa dos ventos acompanha; "voltas" não zera para a rosa girar sempre pelo caminho curto
+  const [giroAnim, setGiroAnim] = useState<{ lado: 1 | -1; chave: number } | null>(null);
+  const [voltas, setVoltas] = useState<number>(giro);
+  const girarPara = useCallback((lado: 1 | -1) => {
+    setGiro((g) => {
+      const n = (((g + lado) % 4) + 4) % 4 as Giro;
+      try { localStorage.setItem("rpg-tabuleiro:giro", String(n)); } catch { /* ignora */ }
+      return n;
+    });
+    setVoltas((v) => v + lado);
+    setGiroAnim({ lado, chave: Date.now() });
+  }, []);
   // Ctrl+Z: o mestre desfaz a última ação de combate
   const podeDesfazer = papel === "mestre" && (mesa?.desfazer?.quantos ?? 0) > 0;
   useEffect(() => {
@@ -454,6 +471,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             selecionadoId={selecionadoId} corAnel={corAnel}
             aoClicarCasa={(c, p) => aoClicarCasa(desgirar(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p))}
             mestre={papel === "mestre"} pings={girarPings(pings, giro, mesa.mapa)} aoPintar={(casas) => aoPintar(casas.map(desgirar))} segurar={!!rolagemAtual}
+            giroAnim={giroAnim}
             aoApontar={(c0) => { const c = desgirar(c0); apontar("tabuleiro", c.x, c.y, meuNome, minhaCor); }}
             overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
               aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
@@ -468,6 +486,9 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <div className="girar-mapa" role="group" aria-label="Girar o mapa">
             <button onClick={() => girarPara(-1)} title="Girar o mapa para a esquerda (tecla Q)" aria-label="Girar para a esquerda">⟲</button>
             <button onClick={() => girarPara(1)} title="Girar o mapa para a direita (tecla E)" aria-label="Girar para a direita">⟳</button>
+            <span className="rosa-giro" title={giro === 0 ? "O mapa está como o mestre montou" : "A seta aponta para onde era o topo do mapa"} aria-hidden>
+              <span style={{ transform: `rotate(${anguloNorte(voltas, vista)}deg)` }}>▲<br />N</span>
+            </span>
           </div>
           <button className={`troca-vista ${vista === "cima" ? "precisao" : ""}`} onClick={trocarVista}
             title={vista === "cima" ? "Voltar para a vista normal (tecla V)" : "Ver de cima, casa por casa (tecla V)"}>

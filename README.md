@@ -28,10 +28,10 @@ Inspirado no combate de *Divinity: Original Sin*.
   **resumo** no fim de cada combate e **desfazer** para o mestre.
 
 **Dois sistemas de regras** (o mestre escolhe por mesa)
-- **Legado**: pontos de ação, armadura fixa, aparo e piso do dado (menos sorte, mais controle).
-- **D&D**: mecânica inspirada no SRD 5e: d20 contra a CA, vantagem e desvantagem, ação, ação bônus e
+- **D&D** (padrão das mesas novas): mecânica inspirada no SRD 5e: d20 contra a CA, vantagem e desvantagem, ação, ação bônus e
   reação, testes de resistência, espaços de magia e testes contra a morte. Nenhum conteúdo pronto vem junto:
   magias, itens e monstros são criados pela mesa, com uma ajuda que avisa quando o dano foge do comum.
+- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas antigas.
 
 **Mesa**
 - O mestre alterna entre **Preparar** (montar personagens, monstros, skills, itens e mapa) e **Jogar**

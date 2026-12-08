@@ -41,6 +41,8 @@ interface Props {
   mestre: boolean;
   /** Os dados ainda estão rolando: as animações de ação esperam. */
   segurar?: boolean;
+  /** O mapa acabou de girar 90° para esse lado (1 = horário): a tela mostra o giro acontecendo. */
+  giroAnim?: { lado: 1 | -1; chave: number } | null;
   pings: Ping[];
   aoApontar: (pos: Pos) => void;
   /** Pincel do mestre (névoa, superfícies): todas as casas pintadas num arrasto. */
@@ -53,7 +55,33 @@ const R2 = Math.SQRT2;
 
 const COR_SKILL: Record<string, string> = { Dano: "area-dano", Cura: "area-cura", Buff: "area-buff", Teleporte: "area-teleporte", Invocacao: "area-invocar" };
 
-export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCasa, overlay, vista, mestre, pings, aoApontar, aoPintar, segurar }: Props) {
+/**
+ * Ângulo extra da tela enquanto o mapa gira. Os dados já chegam girados; a tela começa
+ * mostrando a posição antiga (−90° para o lado do giro) e volta a 0° em meio segundo,
+ * então dá para ver o tabuleiro virando em vez de os bonecos pularem de lugar.
+ */
+function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
+  const [ang, setAng] = useState(0);
+  useEffect(() => {
+    if (!anim) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const de = -90 * anim.lado, inicio = performance.now(), dur = 520;
+    let quadro = 0;
+    const tick = (agora: number) => {
+      const f = Math.min(1, Math.max(0, (agora - inicio) / dur));
+      const e = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2; // começa e termina devagar
+      setAng(de * (1 - e));
+      if (f < 1) quadro = requestAnimationFrame(tick);
+    };
+    setAng(de);
+    quadro = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(quadro); setAng(0); };
+  }, [anim?.chave]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ang;
+}
+
+export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCasa, overlay, vista, mestre, pings, aoApontar, aoPintar, segurar, giroAnim }: Props) {
+  const angGiro = useAnguloGiro(giroAnim);
   const { mapa } = mesa;
   const caixa = useRef<HTMLDivElement>(null);
   // quem está andando agora aparece no meio do caminho
@@ -275,7 +303,8 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   if (vista === "cima") {
     return (
       <div className="tabuleiro-caixa" ref={caixa}>
-        <div className={`tabuleiro modo-${modo.tipo}`} style={{ width: largura, height: altura, background: fundoCss(mapa.imagemFundo) }}>
+        <div className={`tabuleiro modo-${modo.tipo} ${angGiro ? "girando" : ""}`}
+          style={{ width: largura, height: altura, background: fundoCss(mapa.imagemFundo), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
           <DefsCenario />
           {chao}
           {efeitoCasas}
@@ -326,15 +355,17 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   const larguraTela = ((largura + altura) / R2);
   const alturaChao = K * larguraTela;
   const folgaTopo = tamanho * 1.6;
+  // ângulo do chão na tela: 45° normalmente; durante o giro do mapa ele passa pelos ângulos do meio
+  const teta = ((45 + angGiro) * Math.PI) / 180, cosT = Math.cos(teta), senT = Math.sin(teta);
   const projetar = (px: number, py: number) => {
     const dx = px - largura / 2, dy = py - altura / 2;
-    return { X: larguraTela / 2 + (dx - dy) / R2, Y: folgaTopo + alturaChao / 2 + (K * (dx + dy)) / R2 };
+    return { X: larguraTela / 2 + dx * cosT - dy * senT, Y: folgaTopo + alturaChao / 2 + K * (dx * senT + dy * cosT) };
   };
   const centro = (x: number, y: number) => projetar((x + 0.5) * tamanho, (y + 0.5) * tamanho);
   const casaDaTela = (e: React.MouseEvent): Pos | null => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const rx = e.clientX - r.left - larguraTela / 2, ry = (e.clientY - r.top - folgaTopo - alturaChao / 2) / K;
-    const px = (rx + ry) / R2 + largura / 2, py = (ry - rx) / R2 + altura / 2;
+    const px = rx * cosT + ry * senT + largura / 2, py = -rx * senT + ry * cosT + altura / 2;
     const x = Math.floor(px / tamanho), y = Math.floor(py / tamanho);
     return x >= 0 && y >= 0 && x < mapa.largura && y < mapa.altura ? { x, y } : null;
   };
@@ -350,7 +381,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
           style={{
             width: largura, height: altura, background: fundoCss(mapa.imagemFundo),
             left: larguraTela / 2 - largura / 2, top: folgaTopo + alturaChao / 2 - altura / 2,
-            transform: `scaleY(${K}) rotate(45deg)`,
+            transform: `scaleY(${K}) rotate(${45 + angGiro}deg)`,
           }}>
           {chao}
           {efeitoCasas}

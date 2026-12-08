@@ -30,8 +30,8 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       <h3>Sistema de regras</h3>
       <div className="sistemas" role="radiogroup" aria-label="Sistema de regras">
         {([
-          ["legado", "Legado", "Pontos de ação, armadura fixa e aparo. Menos sorte, mais controle."],
-          ["dnd", "D&D", "d20 contra a CA, ação, ação bônus e reação, espaços de magia, testes contra a morte."],
+          ["dnd", "D&D", "d20 contra a CA, ação, ação bônus e reação, espaços de magia, testes contra a morte. Padrão das mesas novas."],
+          ["legado", "Legado (arquivado)", "Pontos de ação, armadura fixa e aparo. Continua funcionando, mas não recebe novidades."],
         ] as const).map(([id, nome, texto]) => (
           <button key={id} type="button" role="radio" aria-checked={atual === id} className={`sistema ${atual === id ? "ativo" : ""}`}
             disabled={emCombate && atual !== id} onClick={() => trocar(id)} onMouseLeave={() => setConfirmar(null)}>

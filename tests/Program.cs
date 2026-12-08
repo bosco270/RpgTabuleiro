@@ -684,6 +684,19 @@ Teste("D&D: movimento não passa do deslocamento; disparada dá mais", () =>
     motor.Mover(m, 10, new Pos(8, 2));
     Igual(8, m.Personagem(10)!.X);
 });
+Teste("mesa nova nasce no D&D, com mapa 24×16, fichas D&D e sem skills", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    Verdade(m.EhDnd, "sistema"); Igual(24, m.Mapa.Largura); Igual(16, m.Mapa.Altura);
+    Igual(0, m.Skills.Count);
+    Igual(12, Regras.VidaMax(m.Personagens.First(p => p.Nome == "Bram"), m));
+    foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
+    {
+        Verdade(m.Mapa.Dentro(p.X!.Value, p.Y!.Value) && !m.Mapa.Bloqueado(p.X.Value, p.Y.Value), $"{p.Nome} em lugar ruim");
+        Igual(p.VidaAtual, Regras.VidaMax(p, m), p.Nome);
+    }
+    Verdade(m.Personagens.All(p => p.Inventario.All(i => m.Consumiveis.Any(c => c.Id == i.RefId) || i.Tipo == "equipamento")), "item fantasma");
+});
 Teste("D&D: skill do Legado não vale na mesa D&D", () =>
 {
     var (m, motor) = DuploDnd(); motor.Iniciar(m);

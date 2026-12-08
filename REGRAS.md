@@ -260,6 +260,11 @@ As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/
 - **Testes de resistência**: modificador + proficiência nos marcados.
 - **Magia**: CD = 8 + proficiência + modificador do atributo de magia; acerto de magia = proficiência + modificador.
 
+## Mapa
+- Mesa nova nasce no D&D com mapa **24×16**. Mínimo no D&D: **18×12** (o mapa cresce sozinho ao trocar para o D&D).
+- A conta: cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns 2 turnos de distância (~12 casas)
+  com folga atrás de cada lado (18 de largura); a altura precisa de 2 movimentos para dar a volta e flanquear (12).
+
 ## Turno
 - **Iniciativa**: 1d20 + DES.
 - Cada um tem **1 ação** (atacar, magia, item, Disparada), **1 ação bônus** (magias marcadas como bônus),

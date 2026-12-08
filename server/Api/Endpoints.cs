@@ -266,8 +266,9 @@ public static class Endpoints
         mesa.MapPut("/mapa", (string id, MapaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            m.Mapa.Largura = Math.Clamp(dto.Largura, 4, 40);
-            m.Mapa.Altura = Math.Clamp(dto.Altura, 4, 40);
+            // no D&D o mapa tem um tamanho mínimo (ver RegrasDnd.MapaLarguraMin)
+            m.Mapa.Largura = Math.Clamp(dto.Largura, m.EhDnd ? RegrasDnd.MapaLarguraMin : 4, 40);
+            m.Mapa.Altura = Math.Clamp(dto.Altura, m.EhDnd ? RegrasDnd.MapaAlturaMin : 4, 40);
             m.Mapa.ImagemFundo = dto.ImagemFundo;
             m.Mapa.Obstaculos.RemoveAll(o => !m.Mapa.Dentro(o.X, o.Y));
             foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && !m.Mapa.Dentro(p.X!.Value, p.Y!.Value)))
@@ -541,9 +542,18 @@ public static class Endpoints
             if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar o sistema.");
             m.Sistema = dto.Sistema;
             foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+            // mapa pequeno demais para 6 casas de movimento: cresce para a direita e para baixo (nada sai do lugar)
+            bool cresceu = false;
+            if (m.EhDnd && (m.Mapa.Largura < RegrasDnd.MapaLarguraMin || m.Mapa.Altura < RegrasDnd.MapaAlturaMin))
+            {
+                m.Mapa.Largura = Math.Max(m.Mapa.Largura, RegrasDnd.MapaLarguraMin);
+                m.Mapa.Altura = Math.Max(m.Mapa.Altura, RegrasDnd.MapaAlturaMin);
+                cresceu = true;
+            }
             MotorCombate.Registrar(m, "sistema", m.EhDnd
                 ? "📘 A mesa agora joga no sistema D&D: d20 contra a CA, ação, ação bônus e reação. As skills do Legado ficam guardadas."
                 : "📗 A mesa voltou para o sistema Legado (pontos de ação). As magias do D&D ficam guardadas.");
+            if (cresceu) MotorCombate.Registrar(m, "sistema", $"🗺️ O mapa cresceu para {m.Mapa.Largura}×{m.Mapa.Altura}, o mínimo para o D&D (cada um anda 6 casas).");
         }));
 
         mesa.MapPost("/descanso-curto", (string id, HttpContext ctx, MesaStore store, MotorCombate motor) => Mutacao(store, id, ctx, (m, q) =>

@@ -155,6 +155,59 @@ public static class Exemplos
         m.Jornada.Marcadores.Add(grupo);
     }
 
+    /// <summary>
+    /// Deixa a mesa de exemplo pronta para o D&D: fichas D&D para os personagens e o bestiário (números
+    /// nossos, nada copiado), mapa no tamanho bom para 6 casas de movimento e nenhuma skill (a mesa cria as suas).
+    /// </summary>
+    public static void ParaDnd(Mesa m)
+    {
+        m.Sistema = Sistemas.Dnd;
+
+        // mapa 24×16: o lado dos inimigos vai 5 casas para a direita e tudo desce 2; ganha mais cobertura no meio
+        m.Mapa.Largura = RegrasDnd.MapaLarguraBoa; m.Mapa.Altura = RegrasDnd.MapaAlturaBoa;
+        Pos Mover(int x, int y) => new(x >= 9 ? x + 5 : x, y + 2);
+        m.Mapa.Obstaculos = m.Mapa.Obstaculos.Select(o => { var p = Mover(o.X, o.Y); return new ObjetoMapa(p.X, p.Y, o.Tipo); }).ToList();
+        foreach (var (x, y, t) in new[] { (11, 4, "arvore"), (12, 12, "arvore"), (9, 13, "arbusto"), (10, 13, "arbusto"), (13, 8, "pedra"), (20, 14, "arvore"), (5, 14, "pedra") })
+            if (!m.Mapa.Obstaculos.Any(o => o.X == x && o.Y == y)) m.Mapa.Obstaculos.Add(new ObjetoMapa(x, y, t));
+        foreach (var p in m.Personagens.Where(p => p.NoTabuleiro)) { var n = Mover(p.X!.Value, p.Y!.Value); p.X = n.X; p.Y = n.Y; }
+
+        // fichas (FOR, DES, CON, INT, SAB, CAR, vida, CA sem armadura, resistências, atributo de magia, espaços, dado de vida)
+        void F(Personagem p, int fo, int de, int co, int @in, int sa, int ca, int vida, int caBase, Atributo[] res, Atributo magia, int espacos1, int dado)
+        {
+            p.Dnd = new FichaDnd
+            {
+                For = fo, Des = de, Con = co, Int = @in, Sab = sa, Car = ca, VidaMax = vida,
+                Ca = caBase, Resistencias = res.ToList(), AtributoMagia = magia, DadoVida = dado,
+                Espacos = new() { espacos1, 0, 0, 0, 0, 0, 0, 0, 0 }
+            };
+        }
+        var todos = m.Personagens.Concat(m.Modelos).ToList();
+        foreach (var p in todos)
+        {
+            switch (p.Nome)
+            {
+                // a armadura equipada soma na CA (malha +2, couro +1, placas +4)
+                case "Bram": F(p, 16, 12, 15, 8, 10, 13, 12, 14, new[] { Atributo.For, Atributo.Con }, Atributo.Car, 0, 10); break;
+                case "Lyra": F(p, 8, 14, 13, 16, 12, 10, 7, 12, new[] { Atributo.Int, Atributo.Sab }, Atributo.Int, 2, 6); break;
+                case "Kael": F(p, 10, 16, 14, 10, 13, 8, 12, 13, new[] { Atributo.For, Atributo.Des }, Atributo.Sab, 0, 10); break;
+                case "Irmã Sol": F(p, 13, 10, 14, 8, 16, 12, 10, 13, new[] { Atributo.Sab, Atributo.Car }, Atributo.Sab, 2, 8); break;
+                case "Goblin Batedor" or "Goblin": F(p, 8, 14, 10, 10, 8, 8, 7, 12, Array.Empty<Atributo>(), Atributo.Sab, 0, 6); break;
+                case "Goblin Fundeiro": F(p, 8, 14, 10, 10, 8, 8, 7, 12, Array.Empty<Atributo>(), Atributo.Sab, 0, 6); break;
+                case "Xamã Goblin": F(p, 8, 12, 12, 10, 14, 10, 11, 11, Array.Empty<Atributo>(), Atributo.Sab, 2, 6); break;
+                case "Orc Brutamontes" or "Orc": F(p, 16, 12, 16, 7, 11, 10, 15, 9, new[] { Atributo.For }, Atributo.Sab, 0, 8); break;
+                case "Lobo": F(p, 12, 15, 12, 3, 12, 6, 11, 13, Array.Empty<Atributo>(), Atributo.Sab, 0, 8); break;
+            }
+        }
+        foreach (var p in todos) p.VidaAtual = Regras.VidaMax(p, m);
+
+        // nenhuma skill do Legado vem junto: tira das fichas e o livro que ensinava uma delas
+        foreach (var p in todos) p.SkillIds.Clear();
+        m.Skills.Clear();
+        var livros = m.Consumiveis.Where(c => c.Efeito == "Livro").Select(c => c.Id).ToHashSet();
+        m.Consumiveis.RemoveAll(c => livros.Contains(c.Id));
+        foreach (var p in todos) p.Inventario.RemoveAll(i => i.Tipo == "consumivel" && livros.Contains(i.RefId));
+    }
+
     private static Consumivel Cons(Mesa m, string nome, string desc, string efeito, int q, int f,
         int alcance = 0, int raio = 0, string sup = "", string cond = "", Atributo atr = Atributo.For, int valor = 2, int dur = 2, int custo = 2)
     {

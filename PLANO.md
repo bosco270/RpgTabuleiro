@@ -207,6 +207,12 @@ Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação,
 **Feito em 08/12 (primeira versão):** tudo da lista abaixo, com 11 testes novos. Detalhes no REGRAS.md (fim).
 Correção: a diagonal continua alternada (1, 2, 1...), como no Legado, e não "sempre 1".
 
+**Decidido em 08/12 (madrugada):** o D&D é o **padrão** das mesas novas e o **Legado foi arquivado** (continua
+funcionando nas mesas antigas e dá para voltar na aba Mesa, mas não recebe novidades). Mesa nova: mapa 24×16, fichas D&D
+nos personagens de exemplo e nenhuma skill. Mínimo de mapa no D&D: 18×12. O giro do mapa agora anima o tabuleiro
+virando, com uma rosa dos ventos mostrando onde era o topo.
+Ideia pendente: **usos por descanso** (1 vez por descanso curto/longo) para golpes de guerreiro, além de truque e espaço de magia.
+
 **Ainda falta no D&D:** classes e níveis (segunda versão); atacar herói caído (hoje não dá para mirar nele);
 consumíveis de dano com resistência; amuletos com bônus no D&D; opção de mesa para suavizar a sorte.
 

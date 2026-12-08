@@ -682,6 +682,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
   const [larg, setLarg] = useState(mesa.mapa.largura);
   const [alt, setAlt] = useState(mesa.mapa.altura);
   const [enviando, setEnviando] = useState(false);
+  const minL = ehDnd(mesa) ? 18 : 4, minA = ehDnd(mesa) ? 12 : 4;
   const mudarFundo = (imagemFundo: string | null) => chamar("PUT", "/mapa", { largura: mesa.mapa.largura, altura: mesa.mapa.altura, imagemFundo });
 
   return (
@@ -689,10 +690,17 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
       <SecaoMapasSalvos mesa={mesa} chamar={chamar} />
       <h3>Tamanho</h3>
       <div className="linha">
-        <label>Colunas<input type="number" min={4} max={40} value={larg} onChange={(e) => setLarg(Number(e.target.value))} /></label>
-        <label>Linhas<input type="number" min={4} max={40} value={alt} onChange={(e) => setAlt(Number(e.target.value))} /></label>
-        <button type="button" className="botao" onClick={() => chamar("PUT", "/mapa", { largura: larg, altura: alt, imagemFundo: mesa.mapa.imagemFundo }, "Tabuleiro redimensionado")}>Aplicar</button>
+        <label>Colunas<input type="number" min={minL} max={40} value={larg} onChange={(e) => setLarg(Number(e.target.value))} /></label>
+        <label>Linhas<input type="number" min={minA} max={40} value={alt} onChange={(e) => setAlt(Number(e.target.value))} /></label>
+        <button type="button" className="botao" onClick={() => chamar("PUT", "/mapa", { largura: Math.max(minL, larg), altura: Math.max(minA, alt), imagemFundo: mesa.mapa.imagemFundo }, "Tabuleiro redimensionado")}>Aplicar</button>
       </div>
+      {ehDnd(mesa) && (
+        <p className="sutil">
+          No D&D cada um anda 6 casas (12 com a Disparada). Mínimo {minL}×{minA}: os grupos começam a uns 2 turnos de distância
+          e sobra espaço para flanquear. Bom para jogar: 24×16. Para salas pequenas, monte paredes dentro do mapa.
+          {(larg < minL || alt < minA) && <strong> Abaixo do mínimo: vai ficar {Math.max(minL, larg)}×{Math.max(minA, alt)}.</strong>}
+        </p>
+      )}
 
       <h3>Fundo</h3>
       <div className="fundos">
