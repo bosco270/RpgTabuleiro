@@ -17,6 +17,7 @@ public partial class MotorCombate(Dados dados)
         LimparInvocacoes(m);
 
         var participantes = m.Personagens.Where(p => p.Vivo && p.NoTabuleiro).ToList();
+        if (m.EhDnd) foreach (var p in participantes) { p.Dnd.Sucessos = p.Dnd.Falhas = 0; p.Dnd.Estabilizado = false; }
         if (participantes.Count < 2) throw new RegraException("Coloque pelo menos 2 personagens vivos no tabuleiro.");
 
         var c = new Combate();
@@ -27,8 +28,8 @@ public partial class MotorCombate(Dados dados)
         var valores = new List<(Personagem p, int valor, int des)>();
         foreach (var p in participantes)
         {
-            int bonus = Regras.BonusIniciativa(p, m);
-            var r = dados.Rolar(1, 6, bonus, rotulo: $"Iniciativa · {p.Nome}", skin: SkinDe(m, p));
+            int bonus = m.EhDnd ? RegrasDnd.Iniciativa(p, m) : Regras.BonusIniciativa(p, m);
+            var r = dados.Rolar(1, m.EhDnd ? 20 : 6, bonus, rotulo: $"Iniciativa · {p.Nome}", skin: SkinDe(m, p));
             rolagens.Add(r);
             valores.Add((p, r.Total, bonus));
             var e = c.Estado(p.Id);
@@ -74,6 +75,9 @@ public partial class MotorCombate(Dados dados)
 
         int extra = Math.Max(0, caminho.Custo - est.MovimentoRestante);
         int paNecessario = (int)Math.Ceiling(extra / (double)Regras.CasasPorPa);
+        if (m.EhDnd && extra > 0)
+            throw new RegraException($"Longe demais: precisa de {caminho.Custo} casas e sobram {est.MovimentoRestante}." +
+                (est.AcaoUsada ? "" : " A Disparada (ação) dá mais movimento."));
         if (paNecessario > p.PaAtual)
             throw new RegraException($"Longe demais: precisa de {caminho.Custo} de movimento (tem {est.MovimentoRestante} + {p.PaAtual} PA).");
 
@@ -92,7 +96,7 @@ public partial class MotorCombate(Dados dados)
         int andou = passos.Count;
         for (int i = 1; i < passos.Count; i++)
         {
-            if (!ReacoesDeAlerta(m, p, passos[i - 1], passos[i], out var ondeFicou)) { parou = ondeFicou; andou = ondeFicou == passos[i] ? i + 1 : i; break; }
+            if (!(m.EhDnd ? ReacoesDnd(m, p, passos[i - 1], passos[i], out var ondeFicou) : ReacoesDeAlerta(m, p, passos[i - 1], passos[i], out ondeFicou))) { parou = ondeFicou; andou = ondeFicou == passos[i] ? i + 1 : i; break; }
         }
 
         p.X = parou.X; p.Y = parou.Y;
@@ -114,6 +118,7 @@ public partial class MotorCombate(Dados dados)
     /// </summary>
     public void Alerta(Mesa m, int personagemId)
     {
+        if (m.EhDnd) throw new RegraException("No D&D o ataque de oportunidade é automático: gasta a reação quando um inimigo sai de perto.");
         var (p, est) = VezDe(m, personagemId);
         if (p.PaAtual < Regras.CustoAlerta) throw new RegraException("Precisa de 1 PA sobrando para ficar em alerta.");
         p.PaAtual -= Regras.CustoAlerta;
@@ -191,6 +196,7 @@ public partial class MotorCombate(Dados dados)
 
     private void AtacarSemAnimar(Mesa m, int personagemId, Pos alvoPos)
     {
+        if (m.EhDnd) { DndAtacar(m, personagemId, alvoPos); return; }
         var (p, est) = VezDe(m, personagemId);
         var alvo = PersonagemEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
         if (alvo.Id == p.Id) throw new RegraException("Atacar a si mesmo? Melhor não.");
@@ -226,9 +232,10 @@ public partial class MotorCombate(Dados dados)
 
     private void UsarSkillSemAnimar(Mesa m, int personagemId, int skillId, Pos alvoPos)
     {
+        if (m.EhDnd) { DndUsarSkill(m, personagemId, skillId, alvoPos); return; }
         var (p, est) = VezDe(m, personagemId);
         var skill = m.Skill(skillId);
-        if (skill == null || !p.SkillIds.Contains(skillId)) throw new RegraException($"{p.Nome} não conhece essa skill.");
+        if (skill == null || !p.SkillIds.Contains(skillId) || skill.Sistema != Sistemas.Legado) throw new RegraException($"{p.Nome} não conhece essa skill.");
 
         int custo = Regras.CustoSkill(skill);
         if (p.PaAtual < custo) throw new RegraException($"PA insuficiente para [{skill.Nome}] ({p.PaAtual}/{custo}).");
@@ -376,6 +383,12 @@ public partial class MotorCombate(Dados dados)
                 PassarRodadaSuperficies(m);
             }
             var prox = m.Personagem(c.Ordem[c.Indice]);
+            // D&D: herói caído rola o teste contra a morte na vez dele (e só joga se tirar 20)
+            if (prox != null && RegrasDnd.Caido(prox, m) && !prox.Dnd.Estabilizado)
+            {
+                c.TurnoComecouEm = DateTime.UtcNow;
+                if (!TesteContraMorte(m, prox) || !c.Ativo) continue;
+            }
             if (prox is { Vivo: true, NoTabuleiro: true } && ComecarTurno(m, prox)) return;
         }
     }
@@ -391,6 +404,19 @@ public partial class MotorCombate(Dados dados)
         // efeitos do começo do turno: superfície embaixo e condições (veneno, fogo...)
         if (InicioDeTurnoEfeitos(m, p, e) is false) return false;
 
+        if (m.EhDnd)
+        {
+            DndComecarTurno(p, e, m);
+            if (e.Condicoes.Any(x => x.Tipo == "atordoado"))
+            {
+                var exp = TerminarTurno(e);
+                Registrar(m, "turno", $"💫 {p.Nome} está atordoado e perde a vez." +
+                    (exp.Count > 0 ? $"\n   💨 {string.Join(", ", exp)} passou." : ""), autor: p).Som = "vez";
+                return false;
+            }
+            Registrar(m, "turno", InicioTurnoDnd(p, e) + Narrador.Condicoes(e), autor: p).Som = "vez";
+            return true;
+        }
         p.PaAtual = Math.Min(Regras.PaMax(p, m), p.PaAtual + Regras.PaRegen(p, m));
         e.MovimentoRestante = Regras.Movimento(p, m);
         if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
@@ -434,6 +460,7 @@ public partial class MotorCombate(Dados dados)
             n.InvocadoPor = p.Id; n.InvocacaoTurnos = Math.Max(0, skill.DuracaoBuff);
             n.Xp = 0; n.Ouro = 0; n.Inventario = new();
             n.X = casa.X; n.Y = casa.Y;
+            n.Dnd.Morto = false; n.Dnd.Sucessos = n.Dnd.Falhas = 0;
             n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m);
             m.Personagens.Add(n);
             c.Estado(n.Id).Iniciativa = c.Estado(p.Id).Iniciativa;
@@ -475,6 +502,7 @@ public partial class MotorCombate(Dados dados)
     /// <summary>Aplica o golpe no alvo: armadura fixa + chance de aparo.</summary>
     private Narrador.Impacto Golpear(Mesa m, Personagem alvo, Rolagem ataque, List<Rolagem> rolagens)
     {
+        if (m.EhDnd) return Ferir(m, alvo, ataque.Total); // D&D: consumível acerta direto (sem armadura fixa nem aparo)
         int bruto = ataque.Total;
         if (ataque.Critico) bruto = (int)(bruto * Regras.MultiplicadorCritico);
 
@@ -508,7 +536,9 @@ public partial class MotorCombate(Dados dados)
     {
         foreach (var alvo in mortos.ToList())
         {
-            Registrar(m, "morte", Narrador.Morte(alvo.Nome), autor: alvo).Som = "morte";
+            if (m.EhDnd && !alvo.Npc && alvo.InvocadoPor == null)
+                Registrar(m, "morte", $"💫 {alvo.Nome} caiu! Na vez dele, rola testes contra a morte. Uma cura levanta.", autor: alvo).Som = "morte";
+            else Registrar(m, "morte", Narrador.Morte(alvo.Nome), autor: alvo).Som = "morte";
             if (m.Combate?.Ativo == true && (m.Combate.AutorForcado ?? m.Combate.AtualId) is int atorId && m.Personagem(atorId) is { } ator && !Regras.Aliados(ator, alvo))
                 m.Combate.Stats(ator.InvocadoPor ?? ator.Id).Abates++;
             if (alvo.InvocadoPor != null) { alvo.X = alvo.Y = null; continue; } // criatura some, sem XP
@@ -521,6 +551,13 @@ public partial class MotorCombate(Dados dados)
             }
         }
         VerificarVitoria(m);
+        // quem estava jogando caiu no próprio turno (ataque de oportunidade, fogo no chão): a vez passa
+        var c = m.Combate;
+        if (c?.Ativo == true && c.AutorForcado == null && c.AtualId is int atual && mortos.Any(x => x.Id == atual))
+        {
+            Registrar(m, "turno", $"⏳ Fim de turno de {m.Personagem(atual)?.Nome}");
+            AvancarTurno(m);
+        }
     }
 
     internal void VerificarVitoria(Mesa m)

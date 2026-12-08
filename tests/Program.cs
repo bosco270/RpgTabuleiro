@@ -565,5 +565,133 @@ Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () 
     Verdade(m.Personagens.Where(p => !p.Npc).All(p => p.Inventario.Count > 0), "herói sem mochila");
 });
 
+Console.WriteLine("\nSistema D&D");
+(Mesa m, MotorCombate motor) DuploDnd(int seed = 3)
+{
+    var m = new Mesa { Mapa = MapaVazio(10, 5), Sistema = Sistemas.Dnd, ProximoId = 100 };
+    m.Equipamentos.Add(new Equipamento { Id = 1, Nome = "Espada", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 8, Alcance = 1 });
+    m.Equipamentos.Add(new Equipamento { Id = 2, Nome = "Arco", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 6, Alcance = 8, Atributo = Atributo.Des });
+    m.Skills.Add(new Skill { Id = 5, Nome = "Bola", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Formato = FormatoArea.Raio, TamanhoArea = 1,
+        Alcance = 6, Quantidade = 8, Faces = 6, NivelMagia = 3, Teste = "resistencia", Resistencia = Atributo.Des, Som = "fogo" });
+    m.Skills.Add(new Skill { Id = 6, Nome = "Cura", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Cura, Alcance = 1, Quantidade = 1, Faces = 8,
+        Afeta = AlvoPermitido.Aliados, NivelMagia = 1, Teste = "nenhum" });
+    m.Personagens.Add(new Personagem { Id = 10, Nome = "Guerreira", ArmaId = 1, X = 0, Y = 2,
+        Dnd = new FichaDnd { For = 16, Des = 18, VidaMax = 20, Ca = 16, Int = 14, Espacos = new() { 2, 0, 1, 0, 0, 0, 0, 0, 0 } }, SkillIds = new() { 5, 6 } });
+    m.Personagens.Add(new Personagem { Id = 11, Nome = "Orc", Npc = true, ArmaId = 1, X = 1, Y = 2, Dnd = new FichaDnd { For = 16, Des = 6, VidaMax = 15, Ca = 13 } });
+    foreach (var p in m.Personagens) p.VidaAtual = Regras.VidaMax(p, m);
+    return (m, new MotorCombate(new Dados(new Random(seed))));
+}
+Teste("modificador e proficiência do D&D", () =>
+{
+    Igual(0, RegrasDnd.Mod(10)); Igual(0, RegrasDnd.Mod(11)); Igual(-1, RegrasDnd.Mod(9)); Igual(-1, RegrasDnd.Mod(8)); Igual(3, RegrasDnd.Mod(16)); Igual(-5, RegrasDnd.Mod(1));
+    Igual(2, RegrasDnd.Proficiencia(1)); Igual(2, RegrasDnd.Proficiencia(4)); Igual(3, RegrasDnd.Proficiencia(5)); Igual(6, RegrasDnd.Proficiencia(20));
+});
+Teste("D&D: vida e deslocamento vêm da ficha D&D", () =>
+{
+    var (m, _) = DuploDnd();
+    Igual(20, Regras.VidaMax(m.Personagem(10)!, m)); Igual(6, Regras.Movimento(m.Personagem(10)!, m));
+});
+Teste("D&D: iniciativa com d20 e turno com ação, bônus e reação", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    Verdade(m.Log.Any(e => e.Rolagens.Any(r => r.Faces == 20 && r.Rotulo.StartsWith("Iniciativa"))), "iniciativa em d20");
+    var est = m.Combate!.Estado(m.Combate.AtualId!.Value);
+    Verdade(!est.AcaoUsada && !est.BonusUsada && !est.ReacaoUsada, "começa com tudo livre");
+});
+Teste("D&D: o ataque gasta a ação e o segundo é recusado", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    int at = m.Combate!.AtualId!.Value; var alvo = at == 10 ? new Pos(1, 2) : new Pos(0, 2);
+    motor.Atacar(m, at, alvo);
+    Verdade(m.Combate.Estado(at).AcaoUsada, "ação gasta");
+    try { motor.Atacar(m, at, alvo); throw new Exception("deixou atacar duas vezes"); } catch (RegraException) { }
+});
+Teste("D&D: errar não dá dano; acertar dá dano da arma + modificador", () =>
+{
+    int erros = 0, acertos = 0;
+    for (int seed = 1; seed <= 40; seed++)
+    {
+        var (m, motor) = DuploDnd(seed); motor.Iniciar(m);
+        if (m.Combate!.AtualId != 10) continue;
+        var orc = m.Personagem(11)!; int antes = orc.VidaAtual;
+        motor.Atacar(m, 10, new Pos(1, 2));
+        var e = m.Log.Last(x => x.Tipo == "acao");
+        var d20 = e.Rolagens.First(r => r.Faces == 20);
+        bool acertou = d20.Naturais[0] != 1 && (d20.Naturais[0] == 20 || d20.Total >= 13);
+        if (acertou) { acertos++; Verdade(antes - orc.VidaAtual >= 1 + 3, "dano mínimo 1d8+3"); }
+        else { erros++; Igual(antes, orc.VidaAtual, "errou e tirou vida"); Verdade(e.Animacao!.Errou.Contains(11), "animação sabe que errou"); }
+    }
+    Verdade(acertos > 0 && erros > 0, $"precisava ver acertos e erros ({acertos}/{erros})");
+});
+Teste("D&D: bola de fogo gasta espaço de nível 3 e cada alvo rola resistência", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    var g = m.Personagem(10)!; var orc = m.Personagem(11)!;
+    orc.X = 5; orc.Y = 2;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    motor.UsarSkill(m, 10, 5, new Pos(5, 2));
+    Igual(1, g.Dnd.EspacosUsados[2]);
+    var e = m.Log.Last(x => x.Tipo == "acao");
+    Verdade(e.Rolagens.Any(r => r.Rotulo.StartsWith("Resistência · Orc")), "orc rolou resistência");
+    try { m.Combate.Estado(10).AcaoUsada = false; motor.UsarSkill(m, 10, 5, new Pos(5, 2)); throw new Exception("usou sem espaço"); } catch (RegraException) { }
+});
+Teste("D&D: herói a 0 não morre; testes contra a morte e cura levanta", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    var g = m.Personagem(10)!;
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Clériga", X = 0, Y = 3, SkillIds = new() { 6 }, Dnd = new FichaDnd { VidaMax = 12, Sab = 14, Espacos = new() { 2, 0, 0, 0, 0, 0, 0, 0, 0 } } });
+    m.Personagem(12)!.VidaAtual = 12; m.Combate!.Ordem.Add(12);
+    g.VidaAtual = 0;
+    Verdade(RegrasDnd.Caido(g, m), "caído");
+    Verdade(!g.Dnd.Morto, "não morreu");
+    m.Combate.Indice = m.Combate.Ordem.IndexOf(12);
+    motor.UsarSkill(m, 12, 6, new Pos(0, 2));
+    Verdade(g.Vivo, "levantou com a cura");
+});
+Teste("D&D: três falhas no teste contra a morte matam", () =>
+{
+    for (int seed = 1; seed < 60; seed++)
+    {
+        var (m, motor) = DuploDnd(seed); motor.Iniciar(m);
+        var g = m.Personagem(10)!; g.VidaAtual = 0;
+        if (m.Combate!.AtualId == 10) continue; // caiu no próprio turno: outro teste
+        for (int i = 0; i < 12 && m.Combate!.Ativo && !g.Dnd.Morto && !g.Dnd.Estabilizado && !g.Vivo; i++)
+        {
+            var at = m.Combate.AtualId; if (at == null) break;
+            motor.Passar(m, at.Value);
+        }
+        if (g.Dnd.Morto) { Verdade(g.Dnd.Falhas >= 3, "morreu com 3 falhas"); return; }
+    }
+    throw new Exception("nenhuma semente chegou a 3 falhas");
+});
+Teste("D&D: sair do lado de um inimigo provoca ataque de oportunidade (reação)", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    m.Combate.Estado(10).MovimentoRestante = 6;
+    motor.Mover(m, 10, new Pos(0, 0));
+    Verdade(m.Combate.Estado(11).ReacaoUsada, "orc gastou a reação");
+    Verdade(m.Log.Any(e => e.Texto.Contains("Ataque de oportunidade")), "crônica");
+});
+Teste("D&D: movimento não passa do deslocamento; disparada dá mais", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Personagem(11)!.X = 9; m.Personagem(11)!.Y = 0;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    m.Combate.Estado(10).MovimentoRestante = 6;
+    try { motor.Mover(m, 10, new Pos(8, 2)); throw new Exception("andou 8"); } catch (RegraException) { }
+    motor.Disparada(m, 10);
+    motor.Mover(m, 10, new Pos(8, 2));
+    Igual(8, m.Personagem(10)!.X);
+});
+Teste("D&D: skill do Legado não vale na mesa D&D", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Skills.Add(new Skill { Id = 7, Nome = "Velha", Categoria = CategoriaSkill.Dano, Alcance = 1 });
+    m.Personagem(10)!.SkillIds.Add(7);
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    try { motor.UsarSkill(m, 10, 7, new Pos(1, 2)); throw new Exception("usou skill do Legado"); } catch (RegraException) { }
+});
+
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
 return falhas == 0 ? 0 : 1;

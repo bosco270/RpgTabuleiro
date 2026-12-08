@@ -299,7 +299,8 @@ public partial class MotorCombate
         if (emCombate)
         {
             (p, est) = VezDe(m, personagemId);
-            if (p.PaAtual < c.CustoPa) throw new RegraException($"PA insuficiente para usar {c.Nome} ({p.PaAtual}/{c.CustoPa}).");
+            if (m.EhDnd) { if (est.AcaoUsada) throw new RegraException($"A ação deste turno já foi usada ({c.Nome} precisa dela)."); }
+            else if (p.PaAtual < c.CustoPa) throw new RegraException($"PA insuficiente para usar {c.Nome} ({p.PaAtual}/{c.CustoPa}).");
         }
 
         var origem = p.NoTabuleiro ? new Pos(p.X!.Value, p.Y!.Value) : new Pos(0, 0);
@@ -307,7 +308,7 @@ public partial class MotorCombate
         var forma = new Skill { Formato = c.Raio > 0 ? FormatoArea.Raio : FormatoArea.Alvo, Alcance = c.Alcance, TamanhoArea = c.Raio, Nome = c.Nome };
         if (emCombate && Grade.ValidarMira(m.Mapa, forma, origem, alvo) is { } erro) throw new RegraException(erro);
 
-        if (emCombate) p.PaAtual -= c.CustoPa;
+        if (emCombate) { if (m.EhDnd) est!.AcaoUsada = true; else p.PaAtual -= c.CustoPa; }
         if (--item.Quantidade <= 0) p.Inventario.Remove(item);
 
         // fora do tabuleiro (ou fora de combate sem alvo) o efeito é só em quem usa

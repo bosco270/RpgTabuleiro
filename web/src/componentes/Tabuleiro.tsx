@@ -90,6 +90,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   const numeroDe = (n: Cena["numeros"][number]) => (
     <span className={`numero-flutua ${n.valor > 0 ? "cura" : n.valor < 0 ? "dano" : ""} ${n.aparou ? "aparou" : ""}`}>
       {n.valor > 0 ? `+${n.valor}` : n.valor < 0 ? n.valor : ""}{n.aparou && <small>{n.valor ? " ⛨" : "⛨ aparou"}</small>}
+      {n.rotulo && <small className={`rotulo-${n.rotulo}`}>{n.valor ? ` ${n.rotulo}` : n.rotulo === "errou" ? "Errou!" : "Resistiu"}</small>}
     </span>
   );
   const [hover, setHover] = useState<Pos | null>(null);
@@ -147,7 +148,8 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         if (o.npc !== ator.npc) inimigos.add(chave(o.x!, o.y!));
       }
       const gratis = estadoAtor.movimentoRestante;
-      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, gratis + ator.paAtual * 2);
+      // D&D: só o movimento do turno (a Disparada soma mais); Legado: PA compra casas
+      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, mesa.sistema === "dnd" ? gratis : gratis + ator.paAtual * 2);
       for (const [k, c] of custos) if (c > 0) casas.set(k, c <= gratis ? "alc-gratis" : "alc-pa");
       if (hover) {
         const c = custos.get(chave(hover.x, hover.y));

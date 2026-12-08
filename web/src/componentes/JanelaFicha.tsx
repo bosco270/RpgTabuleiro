@@ -3,6 +3,8 @@ import type { Consumivel, ItemInventario, Mesa, Personagem, Skill } from "../tip
 import { Retrato } from "./Token";
 import { Mochila } from "./JanelaMochila";
 import { descreverSkill, iconeSkill } from "./BarraAcoes";
+import { ResumoFichaDnd } from "./Dnd";
+import { descreverDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -38,8 +40,10 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
   }, []);
 
   const est = mesa.combate?.ativo ? mesa.combate.estados[String(p.id)] : undefined;
-  const skills = p.skillIds.map((id) => mesa.skills.find((s) => s.id === id)).filter((s): s is Skill => !!s);
-  const livres = p.calc.pontosTotais !== null ? p.calc.pontosTotais - p.calc.pontosUsados : 0;
+  const dnd = mesa.sistema === "dnd";
+  const validas = skillsDoSistema(mesa);
+  const skills = p.skillIds.map((id) => validas.find((s) => s.id === id)).filter((s): s is Skill => !!s);
+  const livres = mesa.sistema !== "dnd" && p.calc.pontosTotais !== null ? p.calc.pontosTotais - p.calc.pontosUsados : 0;
   const distribuir = podeMexer && !emCombate && livres > 0;
   const xpFracao = Math.min(1, p.xp / Math.max(1, p.calc.xpProximo));
 
@@ -67,6 +71,16 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
             </div>
           </header>
 
+          {mesa.sistema === "dnd" ? (
+            <>
+              <dl className="ficha-numeros">
+                <div><dt>Vida</dt><dd>{p.vidaAtual}<small>/{p.calc.vidaMax}</small></dd></div>
+                <div><dt>CA</dt><dd>{p.dnd2?.ca ?? p.dnd.ca}</dd></div>
+                <div><dt>Anda</dt><dd>{p.dnd.deslocamento}<small> casas</small></dd></div>
+              </dl>
+              <ResumoFichaDnd p={p} mestre={mestre} chamar={chamar} />
+            </>
+          ) : (<>
           <dl className="ficha-numeros">
             <div><dt>Vida</dt><dd>{p.vidaAtual}<small>/{p.calc.vidaMax}</small></dd></div>
             <div><dt>PA</dt><dd>{p.paAtual}<small>/{p.calc.paMax}</small></dd><span className="sutil">+{p.calc.paRegen} por turno</span></div>
@@ -103,16 +117,17 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
               })}
             </ul>
           </div>
+          </>)}
 
           <div className="ficha-bloco">
-            <h3>Skills <span className="sutil">{skills.length}/9 · {p.calc.limiteSkills} por turno</span></h3>
+            <h3>{dnd ? "Ataques e magias" : "Skills"} <span className="sutil">{skills.length}/9{dnd ? "" : ` · ${p.calc.limiteSkills} por turno`}</span></h3>
             {skills.length === 0 && <p className="sutil">Nenhuma skill ainda. Livros de habilidade da mochila ensinam novas.</p>}
             <ul className="ficha-skills">
               {skills.map((s) => (
                 <li key={s.id}>
                   <span className="skill-icone" aria-hidden>{iconeSkill(s)}</span>
-                  <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">{s.custoPa} PA</span>
-                    <small>{descreverSkill(s, mesa.modelos)}</small>
+                  <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">{dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º`) : `${s.custoPa} PA`}</span>
+                    <small>{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</small>
                     {s.historia && <em>{s.historia}</em>}
                   </span>
                 </li>

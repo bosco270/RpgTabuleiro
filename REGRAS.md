@@ -242,3 +242,54 @@ pontos novos para distribuir. O mestre também pode dar XP pela mochila do perso
 - Mover peças, criar e editar tudo, trocar o fundo, desenhar obstáculos.
 - Narrar na crônica e rolar dados livres.
 - Fazer o grupo descansar fora do combate (vida e PA cheios).
+
+
+---
+
+# Sistema D&D
+
+A mesa pode trocar para o sistema D&D (aba **Mesa** do Preparar, só fora do combate). Cada personagem guarda
+as duas fichas e cada skill pertence a um sistema, então dá para trocar e voltar sem perder nada.
+As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
+
+## Ficha
+- **6 atributos** (FOR, DES, CON, INT, SAB, CAR), de 1 a 30. **Modificador = (valor − 10) ÷ 2**, para baixo.
+- **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Sem classes por enquanto:
+  todo mundo é proficiente com as próprias armas.
+- **Vida máxima, CA e deslocamento** são escritos na ficha. A armadura equipada soma na CA.
+- **Testes de resistência**: modificador + proficiência nos marcados.
+- **Magia**: CD = 8 + proficiência + modificador do atributo de magia; acerto de magia = proficiência + modificador.
+
+## Turno
+- **Iniciativa**: 1d20 + DES.
+- Cada um tem **1 ação** (atacar, magia, item, Disparada), **1 ação bônus** (magias marcadas como bônus),
+  o **movimento** (6 casas = 30 pés) e **1 reação** fora da vez.
+- **Disparada**: gasta a ação para andar o deslocamento de novo.
+- **Ataque de oportunidade**: automático. Quem sai do lado de um inimigo com arma corpo a corpo leva um ataque
+  dele, que gasta a reação.
+
+## Acertar
+- **Ataque**: 1d20 + modificador (FOR, ou DES se a arma pedir) + proficiência, contra a **CA**. Igualou, acertou.
+- **20 natural**: crítico, rola os dados de dano em dobro. **1 natural**: erra sempre. Errou, nada de dano.
+- **Vantagem** (rola 2d20, fica com o maior): alvo atordoado ou congelado, ou o mestre deu.
+  **Desvantagem** (fica com o menor): atirar à distância com inimigo colado, ou o mestre deu. As duas juntas se anulam.
+- **Magia por resistência**: cada alvo rola 1d20 + resistência contra a CD de quem usou. Passou, leva metade
+  (ou nada, se a magia não dá metade). As condições da magia só pegam em quem falhou.
+
+## Magias
+- Nível 0 (**truque**) é à vontade. Nível 1 a 9 gasta um **espaço de magia** daquele nível.
+- A **cura** soma o modificador do atributo de magia e levanta herói caído.
+- Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
+
+## Cair e morrer
+- **Inimigo** a 0 de vida morre.
+- **Herói** a 0 de vida cai. Na vez dele rola d20: 10 ou mais é sucesso, 20 levanta com 1 de vida, 1 conta duas falhas.
+  3 sucessos: estabiliza. 3 falhas: morre. Qualquer cura levanta e zera a contagem.
+
+## Descanso
+- **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
+- **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.
+
+## Ainda não tem
+- Classes e o que cada uma ganha por nível; atacar herói caído; consumíveis de dano pedindo resistência
+  (hoje acertam direto); amuletos com bônus de atributo (só valem no Legado).

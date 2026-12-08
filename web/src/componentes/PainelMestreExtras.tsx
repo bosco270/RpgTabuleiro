@@ -6,6 +6,8 @@ import { AMBIENTES } from "../jogo/som";
 import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
 import { abrirResumo } from "./ResumoCombate";
+import { SecaoSistema } from "./Dnd";
+import { SEIS } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
@@ -36,7 +38,12 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <>
           <p>Entram no combate todos os personagens vivos que estão no tabuleiro ({noTabuleiro.length} agora). A iniciativa é rolada na hora.</p>
           <button className="botao principal" disabled={noTabuleiro.length < 2} onClick={() => chamar("POST", "/combate/iniciar", undefined, "Combate iniciado")}>Iniciar combate</button>
-          <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
+          {mesa.sistema === "dnd" ? (<>
+            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Cada herói gasta dados de vida para se curar">Descanso curto</button>
+            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vida cheia e espaços de magia de volta">Descanso longo</button>
+          </>) : (
+            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
+          )}
           {mesa.resumo && <button className="botao" onClick={abrirResumo}>📊 Ver resumo do último combate</button>}
           {(mesa.mapa.saques?.length ?? 0) > 0 && (
             <button className="botao" onClick={() => confirm("Tirar do mapa todos os saquinhos que ninguém pegou?") && chamar("DELETE", "/mapa/saques", undefined, "Saques removidos")}>
@@ -56,14 +63,17 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       </div>
 
       <h3>Pedir teste de atributo</h3>
-      <p className="sutil">Rola 2d6 + atributo contra a dificuldade. Duplo 6 sempre passa, duplo 1 sempre falha.</p>
+      <p className="sutil">{mesa.sistema === "dnd" ? "Rola d20 + modificador contra a CD. 20 natural sempre passa, 1 natural sempre falha."
+        : "Rola 2d6 + atributo contra a dificuldade. Duplo 6 sempre passa, duplo 1 sempre falha."}</p>
       <div className="linha">
         <label>Atributo
-          <select value={atr} onChange={(e) => setAtr(e.target.value as Atributo)}>{ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select>
+          <select value={atr} onChange={(e) => setAtr(e.target.value as Atributo)}>{(mesa.sistema === "dnd" ? SEIS : ATRIBUTOS).map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select>
         </label>
         <label>Dificuldade
           <select value={dif} onChange={(e) => setDif(Number(e.target.value))}>
-            <option value={10}>10 · fácil</option><option value={13}>13 · média</option><option value={16}>16 · difícil</option><option value={19}>19 · heroica</option>
+            {mesa.sistema === "dnd"
+              ? <><option value={10}>CD 10 · fácil</option><option value={15}>CD 15 · média</option><option value={20}>CD 20 · difícil</option><option value={25}>CD 25 · quase impossível</option></>
+              : <><option value={10}>10 · fácil</option><option value={13}>13 · média</option><option value={16}>16 · difícil</option><option value={19}>19 · heroica</option></>}
           </select>
         </label>
       </div>
@@ -117,7 +127,9 @@ export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
             <Retrato p={m} cor={m.cor} tamanho={30} sufixo="b" />
             <div className="item-texto">
               <strong>{m.nome}</strong>
-              <span className="sutil">nível {m.level} · {m.calc.vidaMax} HP · FOR {m.for} DES {m.des} CON {m.con} INT {m.int} · {m.calc.xpRecompensa} XP</span>
+              <span className="sutil">{mesa.sistema === "dnd" && m.dnd
+                ? `nível ${m.level} · ${m.dnd.vidaMax} HP · CA ${m.dnd.ca} · FOR ${m.dnd.for} DES ${m.dnd.des} CON ${m.dnd.con}`
+                : `nível ${m.level} · ${m.calc.vidaMax} HP · FOR ${m.for} DES ${m.des} CON ${m.con} INT ${m.int} · ${m.calc.xpRecompensa} XP`}</span>
             </div>
             <div className="item-botoes">
               <input type="number" min={1} max={12} value={qtd[m.id] ?? 1} onChange={(e) => setQtd({ ...qtd, [m.id]: Number(e.target.value) })} aria-label="Quantos" />
@@ -272,6 +284,7 @@ export function AbaAoVivo({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar:
 export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   return (
     <div className="aba form">
+      <SecaoSistema mesa={mesa} chamar={chamar} />
       <SecaoNotas mesa={mesa} chamar={chamar} linhas={14} />
       <SecaoBackup mesa={mesa} chamar={chamar} />
     </div>
@@ -470,6 +483,7 @@ export function SecaoMapasSalvos({ mesa, chamar }: { mesa: Mesa; chamar: Chamar 
         <button type="submit" className="botao">Guardar o mapa de agora</button>
       </form>
       {mapas.length === 0 && <p className="sutil">Monte o cenário e guarde aqui. Depois é só abrir de novo numa próxima batalha.</p>}
+      <p className="sutil">Guarda só o cenário. Para guardar os inimigos junto, use "Encontros salvos" na aba Bestiário.</p>
       <ul className="lista-mapas">
         {mapas.map((s) => (
           <li key={s.id} onMouseLeave={() => setConfirmar((c) => (c?.endsWith(`:${s.id}`) ? null : c))}>

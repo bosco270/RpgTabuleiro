@@ -44,7 +44,9 @@ function destaquesDe(e: EntradaLog): Destaque[] {
   const d: Destaque[] = [];
   const t = e.texto;
   // iniciativa também rola dado, mas crítico só conta em ação
-  if (["acao", "cura", "buff", "rolagem"].includes(e.tipo) && e.rolagens.some((r) => r.critico)) d.push({ texto: "Crítico", tipo: "critico" });
+  // no D&D o crítico é o 20 natural no acerto (o texto diz); no Legado, todos os dados no máximo
+  const dnd = / contra (CA|CD) /.test(t);
+  if (dnd ? t.includes("CRÍTICO") : ["acao", "cura", "buff", "rolagem"].includes(e.tipo) && e.rolagens.some((r) => r.critico)) d.push({ texto: "Crítico", tipo: "critico" });
   if (t.includes("Aparo Perfeito")) d.push({ texto: "Aparo perfeito", tipo: "aparo" });
   if (e.tipo === "morte" || / caiu!/.test(t)) d.push({ texto: "Caiu", tipo: "queda" });
   // vida como ficou NAQUELA hora (o texto guarda "Nome: 5/28 HP")

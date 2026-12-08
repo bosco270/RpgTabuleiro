@@ -1,6 +1,23 @@
 // Formato do estado que o servidor manda (Infra/Visao.cs).
 
 export type Atributo = "For" | "Des" | "Con" | "Int";
+/** No sistema D&D são 6 atributos. */
+export type AtributoDnd = Atributo | "Sab" | "Car";
+export type Sistema = "legado" | "dnd";
+
+/** Ficha do sistema D&D (valores na escala do D&D: 10 = comum). */
+export interface FichaDnd {
+  for: number; des: number; con: number; int: number; sab: number; car: number;
+  vidaMax: number; ca: number; deslocamento: number; atributoMagia: AtributoDnd; resistencias: AtributoDnd[];
+  espacos: number[]; espacosUsados: number[]; dadoVida: number; dadosVidaUsados: number;
+  sucessos: number; falhas: number; estabilizado: boolean; morto: boolean;
+}
+
+/** Números do D&D calculados pelo servidor (só quando a mesa está no D&D). */
+export interface CalcDnd {
+  prof: number; ca: number; cd: number; acertoMagia: number; acertoArma: number; iniciativa: number;
+  mods: Record<AtributoDnd, number>; resist: Record<AtributoDnd, number>; caido: boolean;
+}
 export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto";
 export type CategoriaSkill = "Dano" | "Cura" | "Buff" | "Teleporte" | "Invocacao";
 export type FormatoArea = "Alvo" | "Raio" | "Linha" | "Cone" | "Livre";
@@ -66,6 +83,9 @@ export interface Personagem {
   for: number; des: number; con: number; int: number;
   vidaAtual: number; paAtual: number; x: number | null; y: number | null;
   armaId: number | null; armaduraId: number | null; amuletoId: number | null; skillIds: number[];
+  dnd: FichaDnd;
+  /** Só no sistema D&D. */
+  dnd2?: CalcDnd | null;
   /** Criatura invocada: por quem e quantos turnos ainda fica (0 = até o fim do combate). */
   invocadoPor?: number | null; invocacaoTurnos?: number;
   calc: Calc;
@@ -81,6 +101,17 @@ export interface Skill {
   hitbox?: Pos[];
   /** Rodadas que a superfície deixada fica no chão (0 = padrão). */
   duracaoSuperficie?: number;
+  /** Em qual sistema a skill existe (cada mesa só mostra as do seu). */
+  sistema?: Sistema;
+  /** D&D: gasta a ação ou a ação bônus. */
+  uso?: "acao" | "bonus";
+  /** D&D: 0 = truque; 1 a 9 gasta espaço de magia. */
+  nivelMagia?: number;
+  /** D&D: ataque contra a CA, resistência do alvo ou acerta sempre. */
+  teste?: "ataque" | "resistencia" | "nenhum";
+  resistencia?: AtributoDnd;
+  metadeSePassar?: boolean;
+  somaModificador?: boolean;
 }
 
 export interface Equipamento {
@@ -98,6 +129,10 @@ export interface EstadoCombatente {
   recargas: Record<string, number>; buffs: Buff[]; condicoes: Condicao[];
   /** Em alerta: ataca o primeiro inimigo que passar (ataque de oportunidade). */
   alerta?: boolean;
+  /** D&D: o que já gastou neste turno. */
+  acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean;
+  /** D&D: vantagem/desvantagem dada pelo mestre para a próxima rolagem. */
+  proximaRolagem?: "" | "vantagem" | "desvantagem";
 }
 
 export interface Combate {
@@ -127,10 +162,14 @@ export interface Animacao {
   vida: Record<string, number>;
   aparou: number[];
   critico?: boolean;
+  /** D&D: quem foi errado e quem passou na resistência. */
+  errou?: number[]; resistiu?: number[];
 }
 
 export interface Mesa {
   id: string; nome: string; skinMestre: string; mapa: Mapa;
+  /** Sistema de regras: Legado (pontos de ação) ou D&D. */
+  sistema?: Sistema;
   jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];
   combate: Combate | null; log: EntradaLog[]; limites: Limites;
   resumo: ResumoCombate | null;

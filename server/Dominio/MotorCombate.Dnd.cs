@@ -1,0 +1,435 @@
+namespace RpgTabuleiro.Dominio;
+
+// =====================================================================
+//  O combate no sistema D&D. O resto do motor (tabuleiro, linha de visão,
+//  condições, superfícies, saque, crônica, animação) é o mesmo do Legado;
+//  aqui mudam o turno (ação, ação bônus, movimento, reação), o acerto
+//  (d20 contra a CA), as resistências, os espaços de magia e a morte.
+// =====================================================================
+public partial class MotorCombate
+{
+    // ------------------------------------------------------------ rolagens
+
+    /// <summary>
+    /// Rola o d20 do acerto (ou de uma resistência) com vantagem ou desvantagem.
+    /// Devolve o dado que vale primeiro na lista; o descartado vai junto para aparecer na tela.
+    /// </summary>
+    private (Rolagem vale, List<Rolagem> todas, string modo) RolarD20(Mesa m, Personagem quem, int bonus, string rotulo, int vantagens, int desvantagens)
+    {
+        // o mestre pode ter dado vantagem/desvantagem para a próxima rolagem
+        if (m.Combate?.Ativo == true && m.Combate.Estados.TryGetValue(quem.Id, out var est) && est.ProximaRolagem != "")
+        {
+            if (est.ProximaRolagem == "vantagem") vantagens++; else desvantagens++;
+            est.ProximaRolagem = "";
+        }
+        string modo = vantagens > 0 && desvantagens == 0 ? "vantagem" : desvantagens > 0 && vantagens == 0 ? "desvantagem" : "";
+        var a = dados.Rolar(1, 20, bonus, rotulo: rotulo, skin: SkinDe(m, quem));
+        if (modo == "") return (a, new() { a }, modo);
+        var b = dados.Rolar(1, 20, bonus, rotulo: rotulo, skin: SkinDe(m, quem));
+        bool ficaA = modo == "vantagem" ? a.Naturais[0] >= b.Naturais[0] : a.Naturais[0] <= b.Naturais[0];
+        var (vale, fora) = ficaA ? (a, b) : (b, a);
+        fora.Rotulo += " (descartado)";
+        vale.Rotulo += modo == "vantagem" ? " (vantagem)" : " (desvantagem)";
+        return (vale, new() { vale, fora }, modo);
+    }
+
+    /// <summary>Vantagem e desvantagem que vêm da situação no tabuleiro.</summary>
+    private static (int vant, int desv, List<string> porque) Situacao(Mesa m, Personagem atacante, Personagem alvo, bool aDistancia)
+    {
+        int v = 0, d = 0;
+        var porque = new List<string>();
+        var ea = m.Combate!.Estado(alvo.Id);
+        if (ea.Condicoes.Any(c => c.Tipo is "atordoado" or "congelado")) { v++; porque.Add($"{alvo.Nome} não consegue se defender"); }
+        if (aDistancia && atacante.NoTabuleiro)
+        {
+            var pa = new Pos(atacante.X!.Value, atacante.Y!.Value);
+            bool colado = m.Personagens.Any(o => o.Vivo && o.NoTabuleiro && !Regras.Aliados(o, atacante)
+                && Grade.Distancia(pa, new Pos(o.X!.Value, o.Y!.Value)) <= 1);
+            if (colado) { d++; porque.Add("atirando com inimigo colado"); }
+        }
+        return (v, d, porque);
+    }
+
+    /// <summary>Rola o dano (no crítico, os dados dobram).</summary>
+    private Rolagem RolarDano(Mesa m, Personagem quem, int qtd, int faces, int bonus, bool critico, string rotulo)
+        => dados.Rolar(critico ? qtd * 2 : qtd, faces, bonus, rotulo: rotulo + (critico ? " (crítico)" : ""), skin: SkinDe(m, quem));
+
+    /// <summary>Tira vida no sistema D&D (sem armadura fixa nem aparo: a CA já decidiu se acertou).</summary>
+    private Narrador.Impacto Ferir(Mesa m, Personagem alvo, int dano)
+    {
+        dano = Math.Max(0, dano);
+        var imp = new Narrador.Impacto { Alvo = alvo.Nome, Dano = dano };
+        Contar(m, alvo, Math.Min(dano, alvo.VidaAtual), 0);
+        alvo.VidaAtual = Math.Max(0, alvo.VidaAtual - dano);
+        imp.VidaAtual = alvo.VidaAtual;
+        imp.VidaMax = Regras.VidaMax(alvo, m);
+        imp.Morreu = !alvo.Vivo;
+        // NPC no D&D morre direto; herói cai e vai rolar testes contra a morte
+        if (imp.Morreu && alvo.Npc) alvo.Dnd.Morto = true;
+        return imp;
+    }
+
+    private static string LinhaVida(Personagem a, Mesa m) => $"🛡️  {a.Nome}: {a.VidaAtual}/{Regras.VidaMax(a, m)} HP";
+
+    private static string Acerto(Rolagem r, int ca, bool acertou, bool critico, string modo) =>
+        $"d20 [{r.Naturais[0]}] {RegrasDnd.Sinal(r.Bonus)} = {r.Total} contra CA {ca}" +
+        (modo != "" ? $" ({modo})" : "") +
+        (critico ? " → ✦ CRÍTICO!" : r.Naturais[0] == 1 ? " → 1 natural, errou" : acertou ? " → acertou" : " → errou");
+
+    // ------------------------------------------------------------ turno
+
+    private void DndComecarTurno(Personagem p, EstadoCombatente e, Mesa m)
+    {
+        e.AcaoUsada = e.BonusUsada = e.ReacaoUsada = false;
+        e.Alerta = false;
+        e.MovimentoRestante = Regras.Movimento(p, m);
+        if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
+        else if (e.Condicoes.Any(x => x.Tipo == "lento")) e.MovimentoRestante /= 2;
+    }
+
+    private static string InicioTurnoDnd(Personagem p, EstadoCombatente e) =>
+        $"▶ Vez de {p.Nome} — Ação · Ação bônus · Movimento {e.MovimentoRestante} casas";
+
+    private static void GastarAcao(EstadoCombatente est, string uso, string nome)
+    {
+        if (uso == "bonus")
+        {
+            if (est.BonusUsada) throw new RegraException($"A ação bônus deste turno já foi usada ({nome} precisa dela).");
+            est.BonusUsada = true;
+        }
+        else
+        {
+            if (est.AcaoUsada) throw new RegraException($"A ação deste turno já foi usada ({nome} precisa dela).");
+            est.AcaoUsada = true;
+        }
+    }
+
+    /// <summary>Disparada: gasta a ação para andar o deslocamento de novo.</summary>
+    public void Disparada(Mesa m, int personagemId)
+    {
+        if (!m.EhDnd) throw new RegraException("Disparada só existe no sistema D&D.");
+        var (p, est) = VezDe(m, personagemId);
+        GastarAcao(est, "acao", "a Disparada");
+        int mais = Regras.Movimento(p, m);
+        if (est.Condicoes.Any(x => x.Tipo == "congelado")) mais = 0;
+        est.MovimentoRestante += mais;
+        Registrar(m, "acao", $"💨 {p.Nome} usou a ação para correr: +{mais} casas de movimento.", autor: p).Som = "passos";
+    }
+
+    /// <summary>O mestre dá vantagem ou desvantagem na próxima rolagem de alguém ("" tira).</summary>
+    public static void DarVantagem(Mesa m, Personagem p, string tipo)
+    {
+        if (!m.EhDnd) throw new RegraException("Vantagem e desvantagem são do sistema D&D.");
+        if (m.Combate?.Ativo != true) throw new RegraException("Só durante o combate.");
+        if (tipo is not ("" or "vantagem" or "desvantagem")) throw new RegraException("Use vantagem ou desvantagem.");
+        m.Combate.Estado(p.Id).ProximaRolagem = tipo;
+        if (tipo != "") Registrar(m, "sistema", $"🎲 O mestre deu {tipo} para a próxima rolagem de {p.Nome}.", autor: p);
+    }
+
+    // ------------------------------------------------------------ morte
+
+    /// <summary>Na vez de um herói caído: rola o teste contra a morte. Devolve true se ele levantou e joga.</summary>
+    private bool TesteContraMorte(Mesa m, Personagem p)
+    {
+        var f = p.Dnd;
+        var r = dados.Rolar(1, 20, rotulo: $"Teste contra a morte · {p.Nome}", skin: SkinDe(m, p));
+        int n = r.Naturais[0];
+        string texto;
+        if (n == 20)
+        {
+            p.VidaAtual = 1; f.Sucessos = f.Falhas = 0; f.Estabilizado = false;
+            texto = $"✨ {p.Nome} tirou 20 no teste contra a morte e levanta com 1 de vida!";
+        }
+        else
+        {
+            if (n >= 10) f.Sucessos++; else f.Falhas += n == 1 ? 2 : 1;
+            texto = $"💀 Teste contra a morte de {p.Nome}: {n} → {(n >= 10 ? "sucesso" : n == 1 ? "1 natural, duas falhas" : "falha")}" +
+                    $"\n╰─ Sucessos {Math.Min(3, f.Sucessos)}/3 · Falhas {Math.Min(3, f.Falhas)}/3";
+            if (f.Falhas >= 3) { f.Morto = true; texto += $"\n☠️ {p.Nome} morreu."; }
+            else if (f.Sucessos >= 3) { f.Estabilizado = true; texto += $"\n🩹 {p.Nome} se estabilizou: continua caído, mas fora de perigo."; }
+        }
+        Registrar(m, f.Morto ? "morte" : "efeito", texto, new() { r }, p).Som = f.Morto ? "morte" : n == 20 ? "cura" : "vez";
+        if (f.Morto) VerificarVitoria(m);
+        return p.Vivo;
+    }
+
+    /// <summary>Quem leva cura sai do chão e zera os testes contra a morte.</summary>
+    private static void Levantar(Personagem a) { a.Dnd.Sucessos = a.Dnd.Falhas = 0; a.Dnd.Estabilizado = false; }
+
+    // ------------------------------------------------------------ ataque com arma
+
+    private void DndAtacar(Mesa m, int personagemId, Pos alvoPos)
+    {
+        var (p, est) = VezDe(m, personagemId);
+        var alvo = PersonagemEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
+        if (alvo.Id == p.Id) throw new RegraException("Atacar a si mesmo? Melhor não.");
+        if (Regras.Aliados(p, alvo)) throw new RegraException($"{alvo.Nome} é um aliado.");
+
+        var arma = m.Equipamento(p.ArmaId);
+        string nomeArma = arma?.Nome ?? "Punhos";
+        int alcance = arma?.Alcance ?? 1;
+        var origem = new Pos(p.X!.Value, p.Y!.Value);
+        int dist = Grade.Distancia(origem, alvoPos);
+        if (dist > alcance) throw new RegraException($"Fora do alcance de {nomeArma} ({dist}/{alcance} casas).");
+        if (!Grade.LinhaDeVisao(m.Mapa, origem, alvoPos)) throw new RegraException("Algo bloqueia a visão.");
+        GastarAcao(est, "acao", "o ataque");
+
+        var linhas = GolpeDeArma(m, p, alvo, arma, alcance > 1, out var rolagens, out var imp);
+        Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]!\n" + linhas, rolagens, p).Som =
+            alcance > 1 ? "flecha" : (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
+        if (imp != null) DepoisDoDano(m, new[] { (alvo, imp) });
+    }
+
+    /// <summary>Rola acerto e dano de uma arma. imp = null se errou.</summary>
+    private string GolpeDeArma(Mesa m, Personagem p, Personagem alvo, Equipamento? arma, bool aDistancia, out List<Rolagem> rolagens, out Narrador.Impacto? imp)
+    {
+        var atr = RegrasDnd.AtributoArma(arma);
+        int acerto = RegrasDnd.AcertoArma(p, arma, m);
+        int ca = RegrasDnd.Ca(alvo, m);
+        var (v, d, porque) = Situacao(m, p, alvo, aDistancia);
+        var (r, todas, modo) = RolarD20(m, p, acerto, $"Acerto · {p.Nome}", v, d);
+        rolagens = todas;
+        int nat = r.Naturais[0];
+        bool critico = nat == 20, acertou = nat != 1 && (critico || r.Total >= ca);
+        var txt = $"╭─ Acerto: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "");
+        imp = null;
+        if (!acertou)
+        {
+            m.Combate!.Erros.Add(alvo.Id);
+            return txt + $"\n╰─ ❌ Errou!\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
+        }
+        int mod = RegrasDnd.ModDe(p, atr, m);
+        var dano = RolarDano(m, p, arma?.Quantidade ?? 1, arma?.Faces ?? 1, mod, critico, $"Dano · {p.Nome}");
+        rolagens.Add(dano);
+        imp = Ferir(m, alvo, dano.Total);
+        return txt + $"\n╰─ Dano: {dano.Formatado()} {RegrasDnd.Sinal(mod)} {Regras.Sigla(atr)} → 💥 {dano.Total}" +
+               $"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
+    }
+
+    /// <summary>Ataque de oportunidade do D&D: gasta a reação de quem estava do lado.</summary>
+    private bool ReacoesDnd(Mesa m, Personagem p, Pos de, Pos para, out Pos ficou)
+    {
+        ficou = para;
+        var c = m.Combate!;
+        foreach (var g in c.Ordem.Select(id => m.Personagem(id)).ToList())
+        {
+            if (g == null || g.Id == p.Id || !g.Vivo || !g.NoTabuleiro || Regras.Aliados(g, p)) continue;
+            var eg = c.Estado(g.Id);
+            if (eg.ReacaoUsada || eg.Condicoes.Any(x => x.Tipo is "atordoado" or "congelado")) continue;
+            var arma = m.Equipamento(g.ArmaId);
+            if ((arma?.Alcance ?? 1) > 1) continue; // só corpo a corpo
+            var pg = new Pos(g.X!.Value, g.Y!.Value);
+            if (Grade.Distancia(pg, de) > 1 || Grade.Distancia(pg, para) <= 1) continue; // saiu de perto
+            eg.ReacaoUsada = true;
+            p.X = de.X; p.Y = de.Y;
+            c.AutorForcado = g.Id;
+            try
+            {
+                var antes = Antes(m);
+                var linhas = GolpeDeArma(m, g, p, arma, false, out var rolagens, out var imp);
+                Registrar(m, "acao", $"⚡ Ataque de oportunidade! {g.Nome} ataca {p.Nome} com [{arma?.Nome ?? "Punhos"}] (reação)\n" + linhas,
+                    rolagens, g).Som = (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
+                if (imp != null) DepoisDoDano(m, new[] { (p, imp) });
+                Animar(m, antes, "oportunidade", g, new() { de }, "golpe");
+            }
+            finally { c.AutorForcado = null; }
+            if (!p.Vivo || !c.Ativo) { ficou = de; return false; }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ magias e ataques especiais
+
+    private void DndUsarSkill(Mesa m, int personagemId, int skillId, Pos alvoPos)
+    {
+        var (p, est) = VezDe(m, personagemId);
+        var skill = m.Skill(skillId);
+        if (skill == null || !p.SkillIds.Contains(skillId) || skill.Sistema != Sistemas.Dnd)
+            throw new RegraException($"{p.Nome} não conhece essa magia.");
+        if (skill.NivelMagia > 0 && RegrasDnd.EspacosLivres(p, skill.NivelMagia) == 0)
+            throw new RegraException($"{p.Nome} não tem espaço de magia de nível {skill.NivelMagia} sobrando.");
+
+        var origem = new Pos(p.X!.Value, p.Y!.Value);
+        var formato = skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : skill.Formato;
+        var skillMira = formato == skill.Formato ? skill : Clonar(skill, formato);
+        if (Grade.ValidarMira(m.Mapa, skillMira, origem, alvoPos) is { } erro) throw new RegraException(erro);
+        if (skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao
+            && (m.Mapa.Bloqueado(alvoPos.X, alvoPos.Y) || PersonagemEm(m, alvoPos) != null))
+            throw new RegraException("Essa casa está ocupada.");
+        Personagem? modelo = null;
+        if (skill.Categoria == CategoriaSkill.Invocacao)
+            modelo = m.Modelos.FirstOrDefault(x => x.Id == skill.ModeloId)
+                ?? throw new RegraException($"A criatura de [{skill.Nome}] não está mais no bestiário.");
+
+        GastarAcao(est, skill.Uso, $"[{skill.Nome}]");
+        if (skill.NivelMagia > 0) p.Dnd.EspacosUsados[skill.NivelMagia - 1]++;
+        string espaco = skill.NivelMagia > 0 ? $" (espaço de nível {skill.NivelMagia}: sobram {RegrasDnd.EspacosLivres(p, skill.NivelMagia)})" : "";
+
+        var area = Grade.Area(m.Mapa, skillMira, origem, alvoPos);
+        // cura também alcança herói caído (é assim que ele levanta)
+        var atingidos = area.Select(c => PersonagemEm(m, c) ?? (skill.Categoria == CategoriaSkill.Cura ? CaidoEm(m, c) : null))
+            .Where(x => x != null).Select(x => x!).Where(x => Afeta(skill, p, x)).Distinct().ToList();
+
+        switch (skill.Categoria)
+        {
+            case CategoriaSkill.Dano:
+            {
+                var alvos = atingidos.Where(a => a.Id != p.Id).ToList();
+                var falharam = DndSkillDano(m, p, skill, alvos, espaco);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie);
+                return;
+            }
+            case CategoriaSkill.Cura:
+                DndSkillCura(m, p, skill, atingidos, espaco);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie);
+                return;
+            case CategoriaSkill.Buff:
+                SkillBuff(m, p, skill, atingidos);
+                return;
+            case CategoriaSkill.Teleporte:
+                p.X = alvoPos.X; p.Y = alvoPos.Y;
+                var texto = Narrador.Teleporte(p.Nome, skill, origem, alvoPos) + espaco;
+                if (EntrarNaCasa(m, p) is { } efeito) texto += "\n" + efeito;
+                Registrar(m, "movimento", texto, autor: p).Som = "teleporte";
+                return;
+            case CategoriaSkill.Invocacao:
+                Invocar(m, p, skill, modelo!, alvoPos);
+                return;
+        }
+    }
+
+    private static Personagem? CaidoEm(Mesa m, Pos pos) =>
+        m.Personagens.FirstOrDefault(p => RegrasDnd.Caido(p, m) && p.X == pos.X && p.Y == pos.Y);
+
+    /// <summary>Dano de magia: ataque contra a CA de cada alvo, ou cada alvo rola resistência. Devolve quem levou o efeito cheio.</summary>
+    private List<Personagem> DndSkillDano(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
+    {
+        var rolagens = new List<Rolagem>();
+        var linhas = new List<string>();
+        var impactos = new List<(Personagem, Narrador.Impacto)>();
+        var cheios = new List<Personagem>();
+        int mod = s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0;
+        // o dano é rolado uma vez para todos (como no D&D); crítico rola os dados extras só para aquele alvo
+        var dano = dados.Rolar(s.Quantidade, s.Faces, mod, rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
+        string comoTesta = s.Teste switch
+        {
+            "resistencia" => $"cada alvo testa {Regras.Sigla(s.Resistencia)} contra CD {RegrasDnd.Cd(p, m)}",
+            "nenhum" => "acerta sempre",
+            _ => $"ataque de magia {RegrasDnd.Sinal(RegrasDnd.AcertoMagia(p, m))}"
+        };
+        foreach (var a in alvos)
+        {
+            int valor;
+            string linha;
+            if (s.Teste == "resistencia")
+            {
+                int cd = RegrasDnd.Cd(p, m);
+                var (r, todas, modo) = RolarD20(m, a, RegrasDnd.Resistencia(a, s.Resistencia, m), $"Resistência · {a.Nome}", 0, 0);
+                rolagens.AddRange(todas);
+                bool passou = r.Total >= cd;
+                valor = passou ? (s.MetadeSePassar ? dano.Total / 2 : 0) : dano.Total;
+                if (passou) m.Combate!.Resistiram.Add(a.Id); else cheios.Add(a);
+                linha = $"{a.Nome}: resistência d20 [{r.Naturais[0]}] {RegrasDnd.Sinal(r.Bonus)} = {r.Total} contra CD {cd}" +
+                        (passou ? (s.MetadeSePassar ? $" → passou, metade: 💥 {valor}" : " → passou, nada") : $" → falhou: 💥 {valor}");
+            }
+            else if (s.Teste == "nenhum")
+            {
+                valor = dano.Total; cheios.Add(a);
+                linha = $"{a.Nome}: 💥 {valor}";
+            }
+            else
+            {
+                int ca = RegrasDnd.Ca(a, m);
+                var (v, d, porque) = Situacao(m, p, a, s.Alcance > 1);
+                var (r, todas, modo) = RolarD20(m, p, RegrasDnd.AcertoMagia(p, m), $"Acerto · {p.Nome}", v, d);
+                rolagens.AddRange(todas);
+                int nat = r.Naturais[0];
+                bool critico = nat == 20, acertou = nat != 1 && (critico || r.Total >= ca);
+                if (!acertou) { m.Combate!.Erros.Add(a.Id); valor = 0; }
+                else
+                {
+                    valor = dano.Total;
+                    if (critico)
+                    {
+                        var extra = dados.Rolar(s.Quantidade, s.Faces, rotulo: $"Crítico · {s.Nome}", skin: SkinDe(m, p));
+                        rolagens.Add(extra);
+                        valor += extra.Total;
+                    }
+                    cheios.Add(a);
+                }
+                linha = $"{a.Nome}: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "") +
+                        (acertou ? $": 💥 {valor}" : ": ❌");
+            }
+            linhas.Add(linha);
+            if (valor > 0) impactos.Add((a, Ferir(m, a, valor)));
+        }
+        // na tela: no ataque, primeiro os acertos e depois o dano; na resistência, o dano antes
+        if (s.Teste == "ataque") rolagens.Add(dano); else rolagens.Insert(0, dano);
+        var texto = $"{(SomDaSkill(s) == "fogo" ? "🔥" : "✨")} {p.Nome} usou [{s.Nome}]!{espaco}\n" +
+                    $"╭─ {comoTesta} · Dano: {dano.Formatado()}{(mod != 0 ? $" {RegrasDnd.Sinal(mod)} = {dano.Total}" : "")}\n" +
+                    (linhas.Count == 0 ? "╰─ ...não atingiu ninguém." : string.Join("\n", linhas.Select((l, i) => (i == linhas.Count - 1 ? "╰─ " : "├─ ") + l))) +
+                    "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n" + string.Join("\n", alvos.Select(a => LinhaVida(a, m)));
+        Registrar(m, "acao", texto, rolagens, p).Som = SomDaSkill(s);
+        DepoisDoDano(m, impactos);
+        return cheios;
+    }
+
+    private void DndSkillCura(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
+    {
+        int mod = RegrasDnd.ModDe(p, p.Dnd.AtributoMagia, m);
+        var r = dados.Rolar(s.Quantidade, s.Faces, mod, rotulo: $"{s.Nome} · {p.Nome}", skin: SkinDe(m, p));
+        var linhas = new List<string>();
+        foreach (var a in alvos)
+        {
+            int max = Regras.VidaMax(a, m);
+            bool estavaCaido = a.VidaAtual <= 0;
+            int curado = Math.Min(Math.Max(0, r.Total), max - a.VidaAtual);
+            a.VidaAtual += curado;
+            Contar(m, a, 0, curado);
+            if (estavaCaido && a.Vivo) Levantar(a);
+            linhas.Add($"💚 {a.Nome}: +{curado} → {a.VidaAtual}/{max} HP" + (estavaCaido && a.Vivo ? " (levantou!)" : ""));
+        }
+        Registrar(m, "cura", $"✨ {p.Nome} usou [{s.Nome}]!{espaco}\n╰─ Cura: {r.Formatado()} {RegrasDnd.Sinal(mod)} → {r.Total}\n" +
+            (linhas.Count == 0 ? "...ninguém para curar ali." : string.Join("\n", linhas)), new() { r }, p).Som = "cura";
+    }
+
+    // ------------------------------------------------------------ descanso
+
+    /// <summary>Descanso curto: cada herói gasta dados de vida até ficar quase cheio.</summary>
+    public void DescansoCurto(Mesa m)
+    {
+        if (!m.EhDnd) throw new RegraException("O descanso curto é do sistema D&D.");
+        if (m.Combate?.Ativo == true) throw new RegraException("Não dá pra descansar no meio do combate.");
+        var linhas = new List<string>();
+        var rolagens = new List<Rolagem>();
+        foreach (var p in m.Personagens.Where(x => !x.Npc && x.InvocadoPor == null && !x.Dnd.Morto && x.Vivo))
+        {
+            int max = Regras.VidaMax(p, m), ganhou = 0, usados = 0;
+            int con = RegrasDnd.Mod(p.Dnd.Con);
+            while (p.VidaAtual < max && p.Dnd.DadosVidaUsados < p.Level && max - p.VidaAtual >= p.Dnd.DadoVida / 2)
+            {
+                var r = dados.Rolar(1, p.Dnd.DadoVida, con, rotulo: $"Dado de vida · {p.Nome}", skin: SkinDe(m, p));
+                rolagens.Add(r);
+                int cura = Math.Min(Math.Max(1, r.Total), max - p.VidaAtual);
+                p.VidaAtual += cura; ganhou += cura; usados++;
+                p.Dnd.DadosVidaUsados++;
+            }
+            if (usados > 0) linhas.Add($"💚 {p.Nome}: {usados} dado{(usados > 1 ? "s" : "")} de vida, +{ganhou} → {p.VidaAtual}/{max} HP");
+        }
+        Registrar(m, "narracao", "☕ O grupo fez um descanso curto." + (linhas.Count > 0 ? "\n" + string.Join("\n", linhas) : "\nNinguém precisou (ou tinha) dados de vida."),
+            rolagens.Count > 0 ? rolagens : null);
+    }
+
+    /// <summary>Descanso longo: vida cheia, espaços de magia de volta, metade dos dados de vida.</summary>
+    public static void DescansoLongo(Mesa m)
+    {
+        foreach (var p in m.Personagens.Where(x => !x.Dnd.Morto))
+        {
+            p.VidaAtual = Regras.VidaMax(p, m);
+            p.Dnd.EspacosUsados = Enumerable.Repeat(0, 9).ToList();
+            p.Dnd.DadosVidaUsados = Math.Max(0, p.Dnd.DadosVidaUsados - Math.Max(1, p.Level / 2));
+            Levantar(p);
+        }
+        Registrar(m, "narracao", "🔥 O grupo fez um descanso longo. Vida cheia e espaços de magia de volta.");
+    }
+}

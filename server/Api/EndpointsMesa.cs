@@ -239,6 +239,22 @@ public static class EndpointsMesa
             var p = m.Personagem(dto.PersonagemId) ?? throw new RegraException("Personagem não encontrado.");
             if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
             if (!t.Pendentes.Contains(p.Id)) throw new RegraException($"{p.Nome} não precisa fazer esse teste.");
+            if (m.EhDnd)
+            {
+                // D&D: d20 + modificador contra a CD; 20 natural passa, 1 natural falha
+                int md = RegrasDnd.ModDe(p, t.Atributo, m);
+                var d = dados.Rolar(1, 20, md, rotulo: $"Teste de {Regras.Sigla(t.Atributo)} · {p.Nome}", skin: MotorCombate.SkinDe(m, p));
+                int nat = d.Naturais[0];
+                bool ok = nat == 20 || (nat != 1 && d.Total >= t.Dificuldade);
+                var ed = MotorCombate.Registrar(m, "rolagem",
+                    $"🎯 {p.Nome} — teste de {Regras.Sigla(t.Atributo)}{(t.Motivo != "" ? $" ({t.Motivo})" : "")}\n" +
+                    $"╰─ d20 [{nat}] {RegrasDnd.Sinal(md)} = {d.Total} contra CD {t.Dificuldade} → " +
+                    (ok ? (nat == 20 ? "✅ 20 natural!" : "✅ Passou!") : (nat == 1 ? "❌ 1 natural!" : "❌ Falhou.")), new() { d }, p);
+                ed.Som = ok ? "buff" : "maldicao";
+                t.Pendentes.Remove(p.Id);
+                if (t.Pendentes.Count == 0) m.Testes.Remove(t);
+                return;
+            }
             int atr = Regras.AtributoEfetivo(p, t.Atributo, m);
             var r = dados.Rolar(2, 6, atr, rotulo: $"Teste de {Regras.Sigla(t.Atributo)} · {p.Nome}", skin: MotorCombate.SkinDe(m, p));
             bool duplo6 = r.Naturais.All(n => n == 6), duplo1 = r.Naturais.All(n => n == 1);
@@ -396,7 +412,7 @@ public static class EndpointsMesa
                 var n = Copia(modelo);
                 n.Id = m.NovoId();
                 n.Nome = qtd == 1 && ja == 0 ? modelo.Nome : $"{modelo.Nome} {ja + i + 1}";
-                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m);
+                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m); n.Dnd.Morto = false;
                 if (i < livres.Count) { n.X = livres[i].X; n.Y = livres[i].Y; }
                 m.Personagens.Add(n);
             }
@@ -427,7 +443,7 @@ public static class EndpointsMesa
             {
                 var n = Copia(ini);
                 n.Id = m.NovoId();
-                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m);
+                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m); n.Dnd.Morto = false;
                 m.Personagens.Add(n);
             }
             // heróis que ficaram em cima de pedra ou fora do mapa vão para a esquerda

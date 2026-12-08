@@ -9,6 +9,9 @@ public record EuDto(string? Nome, string? Cor, string? Skin);
 public record PosicaoDto(int? X, int? Y);
 public record AjusteDto(int? Vida, int? Pa);
 public record NomeMapaDto(string? Nome);
+public record SistemaDto(string Sistema);
+public record EspacoDto(int Nivel, int Mudanca);
+public record VantagemDto(string? Tipo);
 public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId);
 public record PassarDto(int PersonagemId);
 public record TextoDto(string Texto, int? ComoPersonagemId = null, int? ParaJogadorId = null, bool ParaMestre = false);
@@ -86,6 +89,7 @@ public static class Endpoints
             q.ExigirMestre();
             var p = new Personagem { Id = m.NovoId() };
             CopiarPersonagem(dto, p, m);
+            if (dto.Dnd != null) CopiarDnd(dto.Dnd, p);
             p.VidaAtual = Regras.VidaMax(p, m);
             p.PaAtual = Regras.PaMax(p, m);
             m.Personagens.Add(p);
@@ -98,6 +102,24 @@ public static class Endpoints
             CopiarPersonagem(dto, p, m);
             p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
             p.PaAtual = Math.Min(p.PaAtual, Regras.PaMax(p, m));
+        }));
+
+        // ficha do D&D (atributos, vida, CA, espaços de magia...)
+        mesa.MapPut("/personagens/{pid:int}/dnd", (string id, int pid, FichaDnd dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? m.Modelos.FirstOrDefault(x => x.Id == pid) ?? throw new RegraException("Personagem não encontrado.");
+            CopiarDnd(dto, p);
+            p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
+        }));
+        // o mestre marca espaços de magia gastos (ou devolve)
+        mesa.MapPost("/personagens/{pid:int}/espacos", (string id, int pid, EspacoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (dto.Nivel < 1 || dto.Nivel > 9) throw new RegraException("Nível de 1 a 9.");
+            int i = dto.Nivel - 1;
+            p.Dnd.EspacosUsados[i] = Math.Clamp(p.Dnd.EspacosUsados[i] + dto.Mudanca, 0, p.Dnd.Espacos[i]);
         }));
 
         mesa.MapDelete("/personagens/{pid:int}", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
@@ -187,6 +209,7 @@ public static class Endpoints
         {
             q.ExigirMestre();
             if (m.Combate?.Ativo == true) throw new RegraException("Não dá pra descansar no meio do combate.");
+            if (m.EhDnd) { MotorCombate.DescansoLongo(m); return; }
             foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
             MotorCombate.Registrar(m, "narracao", "🔥 O grupo descansou ao redor da fogueira. Vida e PA restaurados.");
         }));
@@ -195,7 +218,7 @@ public static class Endpoints
         mesa.MapPost("/skills", (string id, Skill dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            var s = new Skill { Id = m.NovoId() };
+            var s = new Skill { Id = m.NovoId(), Sistema = m.Sistema };
             CopiarSkill(dto, s);
             m.Skills.Add(s);
         }));
@@ -500,6 +523,35 @@ public static class Endpoints
         mesa.MapPost("/combate/alerta", (string id, PassarDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
             Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Alerta(m, dto.PersonagemId); }));
 
+        mesa.MapPost("/combate/disparada", (string id, PassarDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
+            Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Disparada(m, dto.PersonagemId); }));
+
+        mesa.MapPost("/personagens/{pid:int}/vantagem", (string id, int pid, VantagemDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            MotorCombate.DarVantagem(m, m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado."), dto.Tipo ?? "");
+        }));
+
+        // ---------------------------------------------------------------- sistema de regras
+        mesa.MapPut("/sistema", (string id, SistemaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (dto.Sistema is not (Sistemas.Legado or Sistemas.Dnd)) throw new RegraException("Sistema desconhecido.");
+            if (m.Sistema == dto.Sistema) return;
+            if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar o sistema.");
+            m.Sistema = dto.Sistema;
+            foreach (var p in m.Personagens) { p.VidaAtual = Regras.VidaMax(p, m); p.PaAtual = Regras.PaMax(p, m); }
+            MotorCombate.Registrar(m, "sistema", m.EhDnd
+                ? "📘 A mesa agora joga no sistema D&D: d20 contra a CA, ação, ação bônus e reação. As skills do Legado ficam guardadas."
+                : "📗 A mesa voltou para o sistema Legado (pontos de ação). As magias do D&D ficam guardadas.");
+        }));
+
+        mesa.MapPost("/descanso-curto", (string id, HttpContext ctx, MesaStore store, MotorCombate motor) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            motor.DescansoCurto(m);
+        }));
+
         mesa.MapPost("/combate/passar", (string id, PassarDto dto, HttpContext ctx, MesaStore store, MotorCombate motor) =>
             Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) => { Controla(m, q, dto.PersonagemId); motor.Passar(m, dto.PersonagemId); }));
 
@@ -632,6 +684,25 @@ public static class Endpoints
         p.SkillIds = (d.SkillIds ?? new()).Where(id => m.Skill(id) != null).Distinct().ToList();
     }
 
+    /// <summary>Copia a ficha D&D, mantendo o que é do jogo (espaços gastos, testes contra a morte).</summary>
+    private static void CopiarDnd(FichaDnd d, Personagem p)
+    {
+        var f = p.Dnd;
+        var novo = new FichaDnd
+        {
+            For = d.For, Des = d.Des, Con = d.Con, Int = d.Int, Sab = d.Sab, Car = d.Car,
+            VidaMax = d.VidaMax, Ca = d.Ca, Deslocamento = d.Deslocamento, AtributoMagia = d.AtributoMagia,
+            Resistencias = (d.Resistencias ?? new()).Distinct().ToList(),
+            Espacos = (d.Espacos ?? new()).Concat(Enumerable.Repeat(0, 9)).Take(9).ToList(),
+            DadoVida = d.DadoVida,
+        };
+        if (RegrasDnd.Validar(novo) is { } erro) throw new RegraException(erro);
+        f.For = novo.For; f.Des = novo.Des; f.Con = novo.Con; f.Int = novo.Int; f.Sab = novo.Sab; f.Car = novo.Car;
+        f.VidaMax = novo.VidaMax; f.Ca = novo.Ca; f.Deslocamento = novo.Deslocamento; f.AtributoMagia = novo.AtributoMagia;
+        f.Resistencias = novo.Resistencias; f.Espacos = novo.Espacos; f.DadoVida = novo.DadoVida;
+        for (int i = 0; i < 9; i++) f.EspacosUsados[i] = Math.Min(f.EspacosUsados[i], f.Espacos[i]);
+    }
+
     private static int? Tipo(Mesa m, int? id, TipoEquipamento t) => m.Equipamento(id)?.Tipo == t ? id : null;
 
     private static void CopiarSkill(Skill d, Skill s)
@@ -640,11 +711,12 @@ public static class Endpoints
         s.Historia = Limitar(d.Historia ?? "", 1000);
         s.Categoria = d.Categoria;
         s.Formato = d.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : d.Formato;
-        s.Alcance = Math.Clamp(d.Alcance, 0, Regras.SkillAlcanceMax);
-        s.TamanhoArea = Math.Clamp(d.TamanhoArea, 0, s.Formato == FormatoArea.Cone ? Regras.SkillConeMax : Regras.SkillRaioMax);
+        bool dnd = s.Sistema == Sistemas.Dnd;
+        s.Alcance = Math.Clamp(d.Alcance, 0, dnd ? RegrasDnd.SkillAlcanceMax : Regras.SkillAlcanceMax);
+        s.TamanhoArea = Math.Clamp(d.TamanhoArea, 0, s.Formato == FormatoArea.Cone ? (dnd ? RegrasDnd.SkillConeMax : Regras.SkillConeMax) : (dnd ? RegrasDnd.SkillRaioMax : Regras.SkillRaioMax));
         s.Quantidade = d.Categoria == CategoriaSkill.Buff
             ? Math.Clamp(d.Quantidade, -Regras.BuffValorMax, Regras.BuffValorMax)
-            : Math.Clamp(d.Quantidade, 1, Regras.SkillDadosMax);
+            : Math.Clamp(d.Quantidade, 1, dnd ? RegrasDnd.SkillDadosMax : Regras.SkillDadosMax);
         s.Faces = d.Categoria == CategoriaSkill.Buff ? 1 : Math.Clamp(d.Faces, 2, Regras.SkillFacesMax);
         s.Atributo = d.Atributo;
         s.Afeta = d.Afeta;
@@ -665,6 +737,14 @@ public static class Endpoints
             s.Alcance = s.Hitbox.Max(o => Grade.Distancia(new Pos(0, 0), o)); // até onde ela chega
             s.TamanhoArea = 0;
         }
+        // D&D: como gasta (ação ou bônus), nível da magia e como acerta
+        s.Uso = d.Uso == "bonus" ? "bonus" : "acao";
+        s.NivelMagia = Math.Clamp(d.NivelMagia, 0, 9);
+        s.Teste = d.Teste is "resistencia" or "nenhum" ? d.Teste : "ataque";
+        s.Resistencia = d.Resistencia;
+        s.MetadeSePassar = d.MetadeSePassar;
+        s.SomaModificador = d.SomaModificador;
+        if (s.Sistema == Sistemas.Dnd) s.Recarga = 0; // no D&D o limite é o espaço de magia
         s.ModeloId = null;
         if (d.Categoria == CategoriaSkill.Invocacao)
         {

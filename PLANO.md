@@ -158,7 +158,7 @@ o desenho gira para o lado da mira). Ver REGRAS.md.
 - Feito com partículas em CSS/SVG por cima do tabuleiro, sincronizado com a rolagem dos dados.
 - Respeitar "reduzir animações" do sistema.
 
-## 10. Sistema de regras inspirado em D&D (futuro, a última etapa)
+## 10. Sistema de regras inspirado em D&D (em andamento)
 
 Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação, inspirado em Divinity) ou **D&D**.
 
@@ -178,6 +178,46 @@ Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação,
   saque, crônica, ficha.
 - Técnica: as regras já estão concentradas em `Regras.cs` e no motor; a ideia é separar em
   "regras do sistema" (uma classe por sistema) sem mexer no resto.
+
+**Respostas de 08/12 (o norte da primeira versão):**
+- A escolha é **por mesa**, feita pelo mestre na aba Mesa, só fora do combate. Todos jogam no mesmo sistema.
+- **6 atributos**: FOR, DES, CON, INT, SAB, CAR (modificador = (valor − 10) ÷ 2, arredondando para baixo).
+- **Turno do D&D**: 1 ação + 1 ação bônus + movimento (6 casas = 30 pés) + 1 reação fora da vez.
+  O "alerta" de hoje vira o ataque de oportunidade gasto como reação, que funciona sempre.
+- **Acerto**: 1d20 + modificador + bônus de proficiência contra a CA. Errou, zero dano. 20 natural é crítico
+  (dados de dano dobrados), 1 natural erra sempre.
+- **Áreas**: cada alvo rola o próprio teste de resistência contra a CD de quem conjurou
+  (8 + proficiência + modificador). Passou, leva metade. Substitui o aparo.
+- **Magias**: espaços de magia por nível, que voltam no descanso longo. Truques (nível 0) à vontade.
+- **Cair**: herói a 0 de vida faz testes contra a morte (d20: 10+ sucesso, 20 levanta com 1 de vida,
+  1 conta duas falhas; 3 sucessos estabiliza, 3 falhas morre; levar dano caído = 1 falha; cura levanta).
+  Inimigos morrem direto.
+- **Escopo da primeira versão: só o combate.** Ficha com 6 atributos, CA, proficiência, acerto, resistência,
+  ações e morte. O mestre cria ataques e magias à mão. **Nenhuma skill do Legado vem junto**: a mesa D&D
+  começa sem skills. Classes e níveis ficam para a segunda versão.
+
+**Escolhas pequenas que eu assumi (dá para mudar):**
+- Bônus de proficiência pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20).
+- Diagonal conta como 1 casa (como hoje).
+- Vantagem e desvantagem (rola 2d20, fica com o maior ou o menor): atacar quem está caído ou cego dá vantagem;
+  atirar de perto com arma de distância dá desvantagem. O mestre também pode dar vantagem ou desvantagem num clique.
+- Iniciativa: 1d20 + DES.
+- Mesas que já existem ficam no Legado.
+
+**Feito em 08/12 (primeira versão):** tudo da lista abaixo, com 11 testes novos. Detalhes no REGRAS.md (fim).
+Correção: a diagonal continua alternada (1, 2, 1...), como no Legado, e não "sempre 1".
+
+**Ainda falta no D&D:** classes e níveis (segunda versão); atacar herói caído (hoje não dá para mirar nele);
+consumíveis de dano com resistência; amuletos com bônus no D&D; opção de mesa para suavizar a sorte.
+
+**Ordem de construção:**
+1. Mesa com o campo "sistema", a troca na aba Mesa e um motor de regras por sistema no servidor (o Legado não muda).
+2. Ficha D&D: 6 atributos, CA, vida, proficiência, testes de resistência e espaços de magia.
+3. Turno: ação, ação bônus, movimento e reação na barra de ações e no servidor.
+4. Ataque contra a CA, crítico, vantagem e desvantagem, e o dano.
+5. Construtor de ataques e magias D&D (ataque ou resistência, nível da magia, ação ou bônus, área de hoje).
+6. Testes contra a morte, descanso curto e longo.
+7. Crônica, animação e som usando o que já existe. Depois, testes completos.
 
 ## Ordem sugerida
 

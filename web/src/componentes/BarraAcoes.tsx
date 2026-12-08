@@ -2,6 +2,10 @@ import { useEffect } from "react";
 import type { Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { Retrato } from "./Token";
+import { BotoesVantagem, EstadoTurnoDnd, TestesMorte } from "./Dnd";
+import { descreverDnd, ehDnd, motivoMagiaDnd, skillsDoSistema } from "../jogo/dnd";
+
+type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
 const ICONE_CAT: Record<string, string> = { Dano: "🔥", Cura: "✨", Buff: "🛡️", Teleporte: "🌀", Invocacao: "🐾" };
 const ICONE_SOM: Record<string, string> = {
@@ -26,8 +30,11 @@ export function descreverSkill(s: Skill, modelos?: Personagem[] | null) {
   return `${efeito} · ${forma}${s.recarga ? ` · recarga ${s.recarga}` : ""}${extra ? ` · ${extra}` : ""}`;
 }
 
-export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAlerta, aoPosicionar, podePosicionar, cor, aoFicha }: {
+export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAlerta, aoPosicionar, podePosicionar, cor, aoFicha, mestre, chamar }: {
   mesa: Mesa;
+  /** Mestre: mostra os botões de vantagem/desvantagem (D&D). */
+  mestre?: boolean;
+  chamar?: Chamar;
   /** Abre a ficha completa (atributos, skills, mochila). */
   aoFicha?: () => void;
   cor: string;
@@ -42,12 +49,15 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
   podePosicionar: boolean;
 }) {
   const est = ator && mesa.combate?.ativo ? mesa.combate.estados[String(ator.id)] : undefined;
-  const skills = ator ? ator.skillIds.map((id) => mesa.skills.find((s) => s.id === id)).filter(Boolean) as Skill[] : [];
+  const dnd = ehDnd(mesa);
+  const validas = skillsDoSistema(mesa);
+  const skills = ator ? ator.skillIds.map((id) => validas.find((s) => s.id === id)).filter(Boolean) as Skill[] : [];
   const arma = ator ? mesa.equipamentos.find((e) => e.id === ator.armaId) : undefined;
-  const livres = ator && ator.calc.pontosTotais !== null ? ator.calc.pontosTotais - ator.calc.pontosUsados : 0;
+  const livres = ator && !ehDnd(mesa) && ator.calc.pontosTotais !== null ? ator.calc.pontosTotais - ator.calc.pontosUsados : 0;
 
   const motivoSkill = (s: Skill): string | null => {
     if (!ator || !est) return "Fora de combate";
+    if (dnd) return motivoMagiaDnd(mesa, ator, s);
     const rec = est.recargas[String(s.id)];
     if (rec) return `Recarregando (${rec})`;
     if (ator.paAtual < s.custoPa) return "PA insuficiente";
@@ -63,9 +73,10 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
       if (!podeAgir) return;
       const k = e.key.toLowerCase();
       if (k === "m") setModo({ tipo: "mover" });
-      else if (k === "a") setModo({ tipo: "atacar" });
+      else if (k === "a" && !(dnd && est?.acaoUsada)) setModo({ tipo: "atacar" });
       else if (k === "p") aoPassar();
-      else if (k === "l" && ator && ator.paAtual >= 1) aoAlerta();
+      else if (k === "l" && ator && !dnd && ator.paAtual >= 1) aoAlerta();
+      else if (k === "d" && dnd && est && !est.acaoUsada) chamar?.("POST", "/combate/disparada", { personagemId: ator!.id });
       else if ((k === "i" || k === "f") && aoFicha) aoFicha();
       else if (/^[1-9]$/.test(k)) {
         const s = skills[Number(k) - 1];
@@ -99,6 +110,9 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             <div style={{ width: `${(100 * ator.vidaAtual) / Math.max(1, ator.calc.vidaMax)}%` }} />
             <span>{ator.vidaAtual}/{ator.calc.vidaMax}</span>
           </div>
+          {dnd ? (
+            est ? <EstadoTurnoDnd est={est} /> : ator.dnd2 ? <div className="turno-dnd"><span className="sutil">CA {ator.dnd2.ca} · acerto {ator.dnd2.acertoArma >= 0 ? "+" : ""}{ator.dnd2.acertoArma}</span></div> : null
+          ) : (
           <div className="pa-linha" title="Pontos de ação">
             {Array.from({ length: ator.calc.paMax }, (_, i) => (
               <span key={i} className={`pa-gema ${i < ator.paAtual ? "cheia" : ""}`} />
@@ -106,6 +120,9 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             <span className="pa-texto">{ator.paAtual} PA</span>
             {est && <span className="mov-texto" title="Casas que ainda anda de graça">👣 {est.movimentoRestante}</span>}
           </div>
+          )}
+          {dnd && ator.dnd2?.caido && <TestesMorte f={ator.dnd} />}
+          {dnd && mestre && chamar && mesa.combate?.ativo && <BotoesVantagem p={ator} est={est} chamar={chamar} />}
           {aoFicha && (
             <button className="botao-ficha" onClick={aoFicha} title="Atributos, skills, equipamento e mochila (F)">
               📜 Ficha{livres > 0 && <span className="ficha-aviso" title={`${livres} ponto${livres > 1 ? "s" : ""} para distribuir`}>+{livres}</span>}
@@ -121,10 +138,12 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             <button className={`acao ${ativo("mover") ? "ligada" : ""}`} onClick={() => setModo(ativo("mover") ? { tipo: "nada" } : { tipo: "mover" })}>
               <span className="acao-icone">👣</span><span className="acao-nome">Mover</span><span className="acao-tecla">M</span>
             </button>
-            <button className={`acao ${ativo("atacar") ? "ligada" : ""}`} disabled={ator.paAtual < 2}
+            <button className={`acao ${ativo("atacar") ? "ligada" : ""}`} disabled={dnd ? !!est?.acaoUsada : ator.paAtual < 2}
               onClick={() => setModo(ativo("atacar") ? { tipo: "nada" } : { tipo: "atacar" })}
-              title={arma ? `${arma.nome}: ${arma.quantidade}d${arma.faces} + ${arma.atributo.toUpperCase()}, alcance ${arma.alcance}` : "Punhos: 1d3 + FOR"}>
-              <span className="acao-icone">⚔️</span><span className="acao-nome">Atacar</span><span className="acao-custo">2</span><span className="acao-tecla">A</span>
+              title={dnd
+                ? `${arma?.nome ?? "Punhos"}: d20 ${ator.dnd2 ? (ator.dnd2.acertoArma >= 0 ? "+" : "") + ator.dnd2.acertoArma : ""} contra a CA; dano ${arma ? `${arma.quantidade}d${arma.faces}` : "1"} + ${arma?.atributo === "Des" ? "DES" : "FOR"}, alcance ${arma?.alcance ?? 1}. Gasta a ação.`
+                : arma ? `${arma.nome}: ${arma.quantidade}d${arma.faces} + ${arma.atributo.toUpperCase()}, alcance ${arma.alcance}` : "Punhos: 1d3 + FOR"}>
+              <span className="acao-icone">⚔️</span><span className="acao-nome">Atacar</span><span className="acao-custo">{dnd ? "●" : 2}</span><span className="acao-tecla">A</span>
             </button>
             {skills.map((s, i) => {
               const motivo = motivoSkill(s);
@@ -132,10 +151,10 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
               return (
                 <button key={s.id} className={`acao acao-skill cat-${s.categoria} ${ativo("skill", s.id) ? "ligada" : ""}`} disabled={!!motivo}
                   onClick={() => setModo(ativo("skill", s.id) ? { tipo: "nada" } : { tipo: "skill", skill: s })}
-                  title={`${s.nome}\n${descreverSkill(s, mesa.modelos)}\n\n${s.historia}${motivo ? `\n\n⚠ ${motivo}` : ""}`}>
+                  title={`${s.nome}\n${dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}\n\n${s.historia}${motivo ? `\n\n⚠ ${motivo}` : ""}`}>
                   <span className="acao-icone">{iconeSkill(s)}</span>
                   <span className="acao-nome">{s.nome}</span>
-                  <span className="acao-custo">{s.custoPa}</span>
+                  <span className="acao-custo">{dnd ? (s.uso === "bonus" ? "▲" : "●") + ((s.nivelMagia ?? 0) > 0 ? ` ${s.nivelMagia}º` : "") : s.custoPa}</span>
                   {rec ? <span className="acao-recarga" title="Turnos até recarregar">⟳{rec}</span> : null}
                   {i < 9 && <span className="acao-tecla">{i + 1}</span>}
                 </button>
@@ -146,10 +165,17 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
                 <span className="acao-icone">🧪</span><span className="acao-nome">Itens</span><span className="acao-tecla">I</span>
               </button>
             )}
+            {dnd ? (
+              <button className="acao" disabled={!est || est.acaoUsada} onClick={() => chamar?.("POST", "/combate/disparada", { personagemId: ator.id })}
+                title="Disparada: gasta a ação para andar o deslocamento de novo.">
+                <span className="acao-icone">💨</span><span className="acao-nome">Disparada</span><span className="acao-custo">●</span><span className="acao-tecla">D</span>
+              </button>
+            ) : (
             <button className="acao" onClick={aoAlerta} disabled={ator.paAtual < 1}
               title="Gasta 1 PA e encerra o turno. Até a próxima vez dele, ataca com a arma o primeiro inimigo que sair do lado dele (corpo a corpo) ou que se mexer dentro do alcance (arco, cajado).">
               <span className="acao-icone">🛡️</span><span className="acao-nome">Alerta</span><span className="acao-custo">1</span><span className="acao-tecla">L</span>
             </button>
+            )}
             <button className="acao acao-passar" onClick={aoPassar}>
               <span className="acao-icone">⏳</span><span className="acao-nome">Passar turno</span><span className="acao-tecla">P</span>
             </button>

@@ -36,7 +36,8 @@ public static class Visao
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Recarga, s.Som, s.Condicao, s.Superficie, CustoPa = Regras.CustoSkill(s),
-                s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome
+                s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
+                s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador
             }),
             m.Equipamentos,
             m.Consumiveis,
@@ -57,6 +58,7 @@ public static class Visao
             m.Ambiente,
             NotasMestre = mestre ? m.NotasMestre : null,
             MapasSalvos = mestre ? m.MapasSalvos : null,
+            m.Sistema,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,
@@ -84,6 +86,19 @@ public static class Visao
     {
         p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.For, p.Des, p.Con, p.Int,
+        p.Dnd,
+        Dnd2 = m.EhDnd ? new
+        {
+            Prof = RegrasDnd.Prof(p),
+            Ca = RegrasDnd.Ca(p, m),
+            Cd = RegrasDnd.Cd(p, m),
+            AcertoMagia = RegrasDnd.AcertoMagia(p, m),
+            AcertoArma = RegrasDnd.AcertoArma(p, m.Equipamento(p.ArmaId), m),
+            Iniciativa = RegrasDnd.Iniciativa(p, m),
+            Mods = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.ModDe(p, a, m)),
+            Resist = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.Resistencia(p, a, m)),
+            Caido = RegrasDnd.Caido(p, m),
+        } : null,
         p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new
         {

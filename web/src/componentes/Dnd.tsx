@@ -1,0 +1,263 @@
+import { useState } from "react";
+import type { AtributoDnd, EstadoCombatente, FichaDnd, Mesa, Personagem, Skill } from "../tipos";
+import { DICA_ATR, NOME_ATR, SEIS, SIGLA, avaliarMagia, espacosLivres, mod, referenciaInimigo, sinal } from "../jogo/dnd";
+
+type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
+
+export const fichaDndPadrao = (): FichaDnd => ({
+  for: 10, des: 10, con: 10, int: 10, sab: 10, car: 10, vidaMax: 10, ca: 10, deslocamento: 6, atributoMagia: "Int",
+  resistencias: [], espacos: [0, 0, 0, 0, 0, 0, 0, 0, 0], espacosUsados: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  dadoVida: 8, dadosVidaUsados: 0, sucessos: 0, falhas: 0, estabilizado: false, morto: false,
+});
+
+const chave = (a: AtributoDnd) => a.toLowerCase() as "for";
+const prof = (nivel: number) => 2 + Math.floor((Math.min(20, Math.max(1, nivel)) - 1) / 4);
+
+// =================================================================== escolher o sistema (aba Mesa)
+
+export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const atual = mesa.sistema ?? "legado";
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const emCombate = !!mesa.combate?.ativo;
+  const trocar = (s: string) => {
+    if (s === atual) return;
+    if (confirmar !== s) { setConfirmar(s); return; }
+    setConfirmar(null);
+    chamar("PUT", "/sistema", { sistema: s }, s === "dnd" ? "A mesa agora joga no D&D" : "A mesa voltou para o Legado");
+  };
+  return (
+    <section className="secao-sistema">
+      <h3>Sistema de regras</h3>
+      <div className="sistemas" role="radiogroup" aria-label="Sistema de regras">
+        {([
+          ["legado", "Legado", "Pontos de ação, armadura fixa e aparo. Menos sorte, mais controle."],
+          ["dnd", "D&D", "d20 contra a CA, ação, ação bônus e reação, espaços de magia, testes contra a morte."],
+        ] as const).map(([id, nome, texto]) => (
+          <button key={id} type="button" role="radio" aria-checked={atual === id} className={`sistema ${atual === id ? "ativo" : ""}`}
+            disabled={emCombate && atual !== id} onClick={() => trocar(id)} onMouseLeave={() => setConfirmar(null)}>
+            <strong>{confirmar === id ? `Trocar para ${nome}?` : nome}</strong>
+            <span>{confirmar === id ? "Clique de novo para confirmar." : texto}</span>
+          </button>
+        ))}
+      </div>
+      <p className="sutil">
+        {emCombate ? "Encerre o combate para trocar. " : ""}
+        Cada personagem guarda as duas fichas, e skills de um sistema não aparecem no outro: dá para trocar e voltar sem perder nada.
+        {atual === "dnd" && " Mecânica inspirada no SRD 5e da Wizards of the Coast (CC-BY 4.0); nenhum conteúdo pronto é usado."}
+      </p>
+    </section>
+  );
+}
+
+// =================================================================== ficha D&D (formulário do mestre)
+
+export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; setF: (f: FichaDnd) => void; nivel: number; npc: boolean; mesa: Mesa }) {
+  const muda = <K extends keyof FichaDnd>(k: K, v: FichaDnd[K]) => setF({ ...f, [k]: v });
+  const p = prof(nivel);
+  const ref = referenciaInimigo(Math.max(1, Math.round(
+    mesa.personagens.filter((x) => !x.npc).reduce((t, x) => t + x.level, 0) / Math.max(1, mesa.personagens.filter((x) => !x.npc).length))));
+  return (
+    <>
+      <fieldset className="atributos atributos-dnd">
+        <legend>Atributos D&D <span className="sutil">10 é uma pessoa comum · proficiência {sinal(p)} no nível {nivel}</span></legend>
+        {SEIS.map((a) => {
+          const v = f[chave(a)];
+          return (
+            <label key={a} title={`${NOME_ATR[a]}: ${DICA_ATR[a]}`}>{SIGLA[a]}
+              <span className="stepper">
+                <button type="button" onClick={() => muda(chave(a), Math.max(1, v - 1))} aria-label={`Diminuir ${NOME_ATR[a]}`}>−</button>
+                <output>{v}</output>
+                <button type="button" disabled={v >= 30} onClick={() => muda(chave(a), v + 1)} aria-label={`Aumentar ${NOME_ATR[a]}`}>+</button>
+              </span>
+              <span className="mod-dnd">{sinal(mod(v))}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <p className="sutil">Herói comum começa com 15, 14, 13, 12, 10 e 8 espalhados pelos atributos.</p>
+
+      <div className="linha linha-dnd">
+        <label>Vida máxima<input type="number" min={1} max={999} value={f.vidaMax} onChange={(e) => muda("vidaMax", Number(e.target.value))} /></label>
+        <label title="Sem a armadura equipada: ela soma em cima">CA<input type="number" min={1} max={30} value={f.ca} onChange={(e) => muda("ca", Number(e.target.value))} /></label>
+        <label title="6 casas = 30 pés">Deslocamento<input type="number" min={0} max={20} value={f.deslocamento} onChange={(e) => muda("deslocamento", Number(e.target.value))} /></label>
+        <label>Dado de vida
+          <select value={f.dadoVida} onChange={(e) => muda("dadoVida", Number(e.target.value))}>
+            {[6, 8, 10, 12].map((d) => <option key={d} value={d}>d{d}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="sutil">
+        Sugestão de vida no nível {nivel}: d{f.dadoVida} cheio no 1º nível e a média depois, mais CON em cada nível ≈{" "}
+        <strong>{f.dadoVida + (nivel - 1) * (f.dadoVida / 2 + 1) + nivel * mod(f.con)}</strong>.
+        CA sem armadura costuma ser 10 + DES ({10 + mod(f.des)}).
+        {npc && <> Para um inimigo à altura do grupo: CA {ref.ca}, vida {ref.vida}, acerto {ref.acerto}, dano {ref.dano}.</>}
+      </p>
+
+      <fieldset className="resist-dnd">
+        <legend>Testes de resistência proficientes <span className="sutil">(soma {sinal(p)})</span></legend>
+        {SEIS.map((a) => (
+          <label key={a} className="check">
+            <input type="checkbox" checked={f.resistencias.includes(a)}
+              onChange={(e) => muda("resistencias", e.target.checked ? [...f.resistencias, a] : f.resistencias.filter((x) => x !== a))} />
+            {SIGLA[a]}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="magia-dnd">
+        <legend>Magia</legend>
+        <label>Atributo de magia
+          <select value={f.atributoMagia} onChange={(e) => muda("atributoMagia", e.target.value as AtributoDnd)}>
+            {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
+          </select>
+        </label>
+        <span className="sutil">CD {8 + p + mod(f[chave(f.atributoMagia)])} · acerto de magia {sinal(p + mod(f[chave(f.atributoMagia)]))}</span>
+        <div className="espacos-edit" aria-label="Espaços de magia por nível">
+          {f.espacos.map((n, i) => (
+            <label key={i} title={`Espaços de magia de nível ${i + 1}`}>{i + 1}º
+              <input type="number" min={0} max={9} value={n} onChange={(e) => muda("espacos", f.espacos.map((x, j) => (j === i ? Math.max(0, Math.min(9, Number(e.target.value))) : x)))} />
+            </label>
+          ))}
+        </div>
+        <p className="sutil">Um conjurador de nível 1 costuma ter 2 espaços de 1º; no nível 5, 4/3/2 (1º/2º/3º).</p>
+      </fieldset>
+    </>
+  );
+}
+
+// =================================================================== ficha D&D (só leitura, na ficha do personagem)
+
+export function ResumoFichaDnd({ p, mestre, chamar }: { p: Personagem; mestre: boolean; chamar?: Chamar }) {
+  const c = p.dnd2;
+  if (!c) return null;
+  const f = p.dnd;
+  return (
+    <section className="resumo-dnd">
+      <div className="atributos-dnd-leitura">
+        {SEIS.map((a) => (
+          <div key={a} className="atr-dnd" title={`${NOME_ATR[a]}: ${DICA_ATR[a]}\nResistência ${sinal(c.resist[a])}${f.resistencias.includes(a) ? " (proficiente)" : ""}`}>
+            <span>{SIGLA[a]}</span><strong>{sinal(c.mods[a])}</strong><small>{f[chave(a)]}</small>
+          </div>
+        ))}
+      </div>
+      <p className="numeros-dnd">
+        <span title="Classe de Armadura: o d20 do atacante precisa chegar nisso">🛡️ CA <b>{c.ca}</b></span>
+        <span title="Bônus no d20 do ataque com a arma">⚔️ Acerto <b>{sinal(c.acertoArma)}</b></span>
+        <span title="Dificuldade para resistir às magias dele">✨ CD <b>{c.cd}</b></span>
+        <span>Proficiência <b>{sinal(c.prof)}</b></span>
+        <span>Iniciativa <b>{sinal(c.iniciativa)}</b></span>
+        <span>👣 <b>{f.deslocamento}</b> casas</span>
+      </p>
+      {f.espacos.some((n) => n > 0) && (
+        <div className="espacos-leitura" aria-label="Espaços de magia">
+          <span className="sutil">Espaços de magia</span>
+          {f.espacos.map((n, i) => n > 0 && (
+            <span key={i} className="espaco-nivel" title={`Nível ${i + 1}: ${espacosLivres(p, i + 1)} de ${n} livres`}>
+              <small>{i + 1}º</small>
+              {Array.from({ length: n }, (_, k) => (
+                <button key={k} type="button" className={`espaco ${k < n - f.espacosUsados[i] ? "livre" : ""}`} disabled={!mestre}
+                  onClick={() => chamar?.("POST", `/personagens/${p.id}/espacos`, { nivel: i + 1, mudanca: k < n - f.espacosUsados[i] ? 1 : -1 })}
+                  aria-label={k < n - f.espacosUsados[i] ? "Livre (mestre: clique para gastar)" : "Gasto (mestre: clique para devolver)"} />
+              ))}
+            </span>
+          ))}
+        </div>
+      )}
+      {c.caido && <TestesMorte f={f} />}
+    </section>
+  );
+}
+
+export function TestesMorte({ f }: { f: FichaDnd }) {
+  return (
+    <div className="testes-morte" title="Na vez dele, rola d20: 10 ou mais é sucesso. 3 sucessos estabiliza, 3 falhas morre. Uma cura levanta.">
+      {f.estabilizado ? <span>🩹 Estabilizado</span> : <>
+        <span>💀 Caído</span>
+        <span className="tm-linha">✔ {[0, 1, 2].map((i) => <i key={i} className={i < f.sucessos ? "cheio ok" : ""} />)}</span>
+        <span className="tm-linha">✘ {[0, 1, 2].map((i) => <i key={i} className={i < f.falhas ? "cheio ruim" : ""} />)}</span>
+      </>}
+    </div>
+  );
+}
+
+// =================================================================== turno D&D (barra de ações)
+
+export function EstadoTurnoDnd({ est }: { est: EstadoCombatente }) {
+  return (
+    <div className="turno-dnd" aria-label="O que ainda tem neste turno">
+      <span className={`tdnd ${est.acaoUsada ? "gasta" : ""}`} title="Ação: atacar, magia, item, disparada">● Ação</span>
+      <span className={`tdnd bonus ${est.bonusUsada ? "gasta" : ""}`} title="Ação bônus: magias rápidas">▲ Bônus</span>
+      <span className={`tdnd reacao ${est.reacaoUsada ? "gasta" : ""}`} title="Reação: ataque de oportunidade (automático) fora da vez">↺ Reação</span>
+      <span className="mov-texto" title="Casas que ainda anda">👣 {est.movimentoRestante}</span>
+      {est.proximaRolagem && <span className={`tdnd vant ${est.proximaRolagem}`}>{est.proximaRolagem === "vantagem" ? "⬆ vantagem" : "⬇ desvantagem"}</span>}
+    </div>
+  );
+}
+
+/** Botões do mestre: vantagem/desvantagem na próxima rolagem de alguém. */
+export function BotoesVantagem({ p, est, chamar }: { p: Personagem; est?: EstadoCombatente; chamar: Chamar }) {
+  const atual = est?.proximaRolagem ?? "";
+  const dar = (t: string) => chamar("POST", `/personagens/${p.id}/vantagem`, { tipo: atual === t ? "" : t });
+  return (
+    <div className="botoes-vantagem" role="group" aria-label="Próxima rolagem">
+      <button type="button" className={atual === "vantagem" ? "ligado" : ""} onClick={() => dar("vantagem")} title="Rola 2d20 e fica com o maior">⬆ Vantagem</button>
+      <button type="button" className={atual === "desvantagem" ? "ligado" : ""} onClick={() => dar("desvantagem")} title="Rola 2d20 e fica com o menor">⬇ Desvantagem</button>
+    </div>
+  );
+}
+
+// =================================================================== construtor de magia/ataque D&D
+
+export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K, v: Skill[K]) => void }) {
+  const aviso = avaliarMagia(s);
+  const dano = s.categoria === "Dano";
+  return (
+    <fieldset className="skill-dnd">
+      <legend>Regras do D&D</legend>
+      <div className="linha">
+        <label>Nível
+          <select value={s.nivelMagia ?? 0} onChange={(e) => muda("nivelMagia", Number(e.target.value))}>
+            <option value={0}>Truque (à vontade)</option>
+            {Array.from({ length: 9 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}º (gasta espaço)</option>)}
+          </select>
+        </label>
+        <label>Gasta
+          <select value={s.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}>
+            <option value="acao">Ação</option>
+            <option value="bonus">Ação bônus</option>
+          </select>
+        </label>
+        {dano && (
+          <label>Como acerta
+            <select value={s.teste ?? "ataque"} onChange={(e) => muda("teste", e.target.value as Skill["teste"])}>
+              <option value="ataque">Ataque contra a CA</option>
+              <option value="resistencia">O alvo rola resistência</option>
+              <option value="nenhum">Acerta sempre</option>
+            </select>
+          </label>
+        )}
+      </div>
+      {dano && s.teste === "resistencia" && (
+        <div className="linha">
+          <label>Resistência de
+            <select value={s.resistencia ?? "Des"} onChange={(e) => muda("resistencia", e.target.value as AtributoDnd)}>
+              {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
+            </select>
+          </label>
+          <label className="check"><input type="checkbox" checked={s.metadeSePassar ?? true} onChange={(e) => muda("metadeSePassar", e.target.checked)} />Quem passa leva metade</label>
+        </div>
+      )}
+      {dano && (
+        <label className="check" title="Como num ataque com arma: soma o modificador do atributo escolhido no dano">
+          <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Soma o modificador do atributo no dano
+        </label>
+      )}
+      {aviso && <p className={`aviso-equilibrio ${aviso.nivel}`}>{aviso.nivel === "ok" ? "✓ " : "⚠ "}{aviso.texto}</p>}
+      <p className="sutil">
+        {dano && s.teste === "resistencia" ? "Bom para áreas: cada alvo rola d20 + atributo contra a CD de quem usou. " : ""}
+        {dano && (s.teste ?? "ataque") === "ataque" ? "Bom para um alvo só: rola d20 + acerto de magia contra a CA. 20 natural é crítico. " : ""}
+        A cura soma o modificador do atributo de magia de quem usa.
+      </p>
+    </fieldset>
+  );
+}

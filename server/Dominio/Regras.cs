@@ -43,7 +43,7 @@ public static class Regras
 
     // ---------------- Derivados ----------------
 
-    public static int VidaMax(Personagem p, Mesa m) =>
+    public static int VidaMax(Personagem p, Mesa m) => m.EhDnd ? Math.Max(1, p.Dnd.VidaMax) :
         18 + AtributoBase(p, Atributo.Con, m) * 3 + AtributoBase(p, Atributo.For, m) + (int)(1.5 * p.Level);
 
     public static int PaMax(Personagem p, Mesa m) =>
@@ -53,7 +53,7 @@ public static class Regras
         Teto(AtributoBase(p, Atributo.Des, m), 2) + Teto(AtributoBase(p, Atributo.Int, m), 3);
 
     /// <summary>Casas que anda de graça a cada turno.</summary>
-    public static int Movimento(Personagem p, Mesa m) => 3 + AtributoBase(p, Atributo.Des, m) / 3;
+    public static int Movimento(Personagem p, Mesa m) => m.EhDnd ? Math.Max(0, p.Dnd.Deslocamento) : 3 + AtributoBase(p, Atributo.Des, m) / 3;
 
     public static int LimiteSkills(Personagem p, Mesa m) =>
         1 + AtributoBase(p, Atributo.Int, m) / 6 + AtributoBase(p, Atributo.Des, m) / 6;
@@ -229,6 +229,6 @@ public static class Regras
 
     public static string Sigla(Atributo a) => a switch
     {
-        Atributo.For => "FOR", Atributo.Des => "DES", Atributo.Con => "CON", _ => "INT"
+        Atributo.For => "FOR", Atributo.Des => "DES", Atributo.Con => "CON", Atributo.Sab => "SAB", Atributo.Car => "CAR", _ => "INT"
     };
 }

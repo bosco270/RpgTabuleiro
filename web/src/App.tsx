@@ -22,6 +22,7 @@ import { PaletaComandos, type Comando } from "./componentes/PaletaComandos";
 import { SECOES, type Aba, type ModoMesa } from "./componentes/PainelMestre";
 import { promptBonequinho } from "./jogo/imagem";
 import { useAnimando } from "./jogo/efeitos";
+import { ehDnd, motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
 import { desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 
 export default function App() {
@@ -317,14 +318,18 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       const est = mesa.combate?.estados[String(ator.id)];
       c.push({ id: "mover", grupo: `Vez de ${ator.nome}`, nome: "Mover", atalho: "M", rodar: () => setModo({ tipo: "mover" }) });
       c.push({ id: "atacar", grupo: `Vez de ${ator.nome}`, nome: "Atacar", atalho: "A", rodar: () => setModo({ tipo: "atacar" }) });
-      ator.skillIds.map((id) => mesa.skills.find((s) => s.id === id)).forEach((s, i) => {
+      const dnd = ehDnd(mesa);
+      const validas = skillsDoSistema(mesa);
+      ator.skillIds.map((id) => validas.find((s) => s.id === id)).forEach((s, i) => {
         if (!s) return;
         const rec = est?.recargas[String(s.id)];
         c.push({ id: `skill-${s.id}`, grupo: `Vez de ${ator.nome}`, nome: `Usar ${s.nome}`, atalho: i < 9 ? String(i + 1) : undefined, busca: "skill magia",
-          indisponivel: rec ? `recarregando (${rec})` : ator.paAtual < s.custoPa ? "PA insuficiente" : undefined,
+          indisponivel: dnd ? motivoMagiaDnd(mesa, ator, s) ?? undefined : rec ? `recarregando (${rec})` : ator.paAtual < s.custoPa ? "PA insuficiente" : undefined,
           rodar: () => setModo({ tipo: "skill", skill: s }) });
       });
-      c.push({ id: "alerta", grupo: `Vez de ${ator.nome}`, nome: "Ficar em alerta (1 PA)", atalho: "L", busca: "oportunidade guarda",
+      if (dnd) c.push({ id: "disparada", grupo: `Vez de ${ator.nome}`, nome: "Disparada (gasta a ação, anda de novo)", atalho: "D", busca: "correr mover",
+        indisponivel: est?.acaoUsada ? "ação já usada" : undefined, rodar: () => acao("POST", "/combate/disparada", { personagemId: ator.id }) });
+      else c.push({ id: "alerta", grupo: `Vez de ${ator.nome}`, nome: "Ficar em alerta (1 PA)", atalho: "L", busca: "oportunidade guarda",
         indisponivel: ator.paAtual < 1 ? "sem PA" : undefined, rodar: () => acao("POST", "/combate/alerta", { personagemId: ator.id }) });
       c.push({ id: "passar", grupo: `Vez de ${ator.nome}`, nome: "Passar o turno", atalho: "P", busca: "encerrar fim", rodar: () => acao("POST", "/combate/passar", { personagemId: ator.id }) });
     }
@@ -526,7 +531,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {abaLateral === "mesa" && <MesaInfo mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />}
       </aside>}
 
-      {!preparando && <BarraAcoes mesa={mesa} ator={ator} cor={ator ? corAnel(ator) : "#888"}
+      {!preparando && <BarraAcoes mesa={mesa} ator={ator} cor={ator ? corAnel(ator) : "#888"} mestre={papel === "mestre"} chamar={acao}
         podeAgir={podeAgir} modo={modo} setModo={setModo}
         aoFicha={ator && (controla(ator) || !ator.npc) ? () => setMochilaDe(ator.id) : undefined}
         aoPassar={() => ator && acao("POST", "/combate/passar", { personagemId: ator.id })}

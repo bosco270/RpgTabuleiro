@@ -9,6 +9,8 @@ import { area, chave, distancia } from "../jogo/grade";
 import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
+import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
+import { LIM_DND, NOME_ATR, SEIS, descreverDnd, ehDnd, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -82,7 +84,7 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
 const novoPersonagem = (): Personagem => ({
   id: 0, nome: "", classe: "guerreiro", cor: "#c0392b", npc: true, jogadorId: null, historia: "", imagem: null, level: 1, xp: 0, ouro: 0, inventario: [],
   for: 3, des: 3, con: 3, int: 3, vidaAtual: 0, paAtual: 0, x: null, y: null,
-  armaId: null, armaduraId: null, amuletoId: null, skillIds: [],
+  armaId: null, armaduraId: null, amuletoId: null, skillIds: [], dnd: fichaDndPadrao(),
   calc: {} as Personagem["calc"],
 });
 
@@ -150,11 +152,14 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
     const k = ({ for: "bonusFor", des: "bonusDes", con: "bonusCon", int: "bonusInt" } as const)[a];
     return equipados.reduce((t, e) => t + (e?.[k] ?? 0), 0);
   };
-  const erroFicha = !p.npc && pontos > lim.total ? `Passou ${pontos - lim.total} ponto(s) do limite do nível ${p.level}.`
+  const dnd = ehDnd(mesa);
+  const erroFicha = dnd ? null : !p.npc && pontos > lim.total ? `Passou ${pontos - lim.total} ponto(s) do limite do nível ${p.level}.`
     : (["for", "des", "con", "int"] as const).some((a) => p[a] > teto) ? `Algum atributo passou do máximo (${teto}).` : null;
 
   const salvar = async () => {
-    const ok = novo ? await chamar("POST", "/personagens", p, "Personagem criado") : await chamar("PUT", `/personagens/${p.id}`, p, "Personagem salvo");
+    let ok = novo ? await chamar("POST", "/personagens", p, "Personagem criado") : await chamar("PUT", `/personagens/${p.id}`, p, dnd ? undefined : "Personagem salvo");
+    // a ficha D&D tem o próprio caminho (para editar sem mexer no que é do jogo, como espaços gastos)
+    if (ok && dnd && !novo) ok = await chamar("PUT", `/personagens/${p.id}/dnd`, p.dnd ?? fichaDndPadrao(), "Personagem salvo");
     if (ok) aoFechar();
   };
 
@@ -192,6 +197,9 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         </label>
       )}
 
+      {dnd ? (
+        <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} />
+      ) : (<>
       <fieldset className="atributos">
         <legend>Atributos{" "}
           <span className={`sutil ${erroFicha ? "estourou" : ""}`}>
@@ -214,6 +222,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       </fieldset>
       {erroFicha && <p className="erro-form">{erroFicha}</p>}
       <p className="previa">Vida {prev.vida} · PA {prev.pa} (+{prev.regen}/turno) · anda {prev.movimento} · {prev.skills} skill{prev.skills > 1 ? "s" : ""}/turno · armadura {prev.armadura}{prev.aparo ? ` · ${prev.aparo}% aparo` : ""}</p>
+      </>)}
 
       <div className="linha">
         {(["Arma", "Armadura", "Amuleto"] as const).map((t) => {
@@ -235,13 +244,13 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       )}
 
       <fieldset className="skills-check">
-        <legend>Skills</legend>
-        {mesa.skills.length === 0 && <p className="sutil">Crie skills na aba Skills.</p>}
-        {mesa.skills.map((s) => (
-          <label key={s.id} className="check" title={descreverSkill(s, mesa.modelos)}>
+        <legend>{dnd ? "Ataques e magias" : "Skills"}</legend>
+        {skillsDoSistema(mesa).length === 0 && <p className="sutil">{dnd ? "Crie ataques e magias na aba Skills." : "Crie skills na aba Skills."}</p>}
+        {skillsDoSistema(mesa).map((s) => (
+          <label key={s.id} className="check" title={dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}>
             <input type="checkbox" checked={p.skillIds.includes(s.id)}
               onChange={(e) => muda("skillIds", e.target.checked ? [...p.skillIds, s.id] : p.skillIds.filter((x) => x !== s.id))} />
-            {s.nome} <span className="sutil">({s.custoPa} PA)</span>
+            {s.nome} <span className="sutil">({dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º`) : `${s.custoPa} PA`})</span>
           </label>
         ))}
       </fieldset>
@@ -268,16 +277,21 @@ const novaSkill = (): Skill => ({
 
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
-  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} />;
+  const dnd = ehDnd(mesa);
+  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} dnd={dnd} />;
+  const lista = skillsDoSistema(mesa);
   return (
     <div className="aba">
-      <button className="botao principal" onClick={() => setEditando(novaSkill())}>Nova skill</button>
+      <button className="botao principal" onClick={() => setEditando(dnd ? { ...novaSkill(), sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true, quantidade: 1, faces: 10 } : novaSkill())}>
+        {dnd ? "Novo ataque ou magia" : "Nova skill"}
+      </button>
+      {dnd && lista.length === 0 && <p className="sutil">A mesa D&D começa sem magias: tudo é criado do zero. Ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
       <ul className="lista-itens">
-        {mesa.skills.map((s) => (
+        {lista.map((s) => (
           <li key={s.id}>
             <div className="item-texto">
-              <strong>{s.nome} <span className="sutil">· {s.custoPa} PA</span></strong>
-              <span className="sutil">{descreverSkill(s, mesa.modelos)}</span>
+              <strong>{s.nome} <span className="sutil">· {dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º nível`) : `${s.custoPa} PA`}</span></strong>
+              <span className="sutil">{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</span>
             </div>
             <div className="item-botoes"><button onClick={() => setEditando(s)}>Editar</button></div>
           </li>
@@ -370,9 +384,10 @@ function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
   );
 }
 
-function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
-  inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[];
+function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, dnd }: {
+  inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[]; dnd: boolean;
 }) {
+  const lim = dnd ? { ...limBase, ...LIM_DND } : limBase;
   const [s, setS] = useState<Skill>(inicial);
   const muda = <K extends keyof Skill>(k: K, v: Skill[K]) => setS((a) => ({ ...a, [k]: v }));
   const novo = inicial.id === 0;
@@ -388,7 +403,7 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
 
   return (
     <form className="aba form" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
-      <h3>{novo ? "Nova skill" : `Editar ${inicial.nome}`}</h3>
+      <h3>{novo ? (dnd ? "Novo ataque ou magia" : "Nova skill") : `Editar ${inicial.nome}`}</h3>
       <label>Nome<input value={s.nome} onChange={(e) => muda("nome", e.target.value)} required maxLength={40} /></label>
       <label>A historinha<textarea rows={2} value={s.historia} onChange={(e) => muda("historia", e.target.value)} maxLength={1000}
         placeholder="De onde vem esse poder? Como ele parece quando é usado?" /></label>
@@ -429,7 +444,12 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
 
       <div className="skill-desenho">
         <PreviaForma s={s} />
-        <div className="skill-custo"><strong>{custo}</strong><span>PA</span><p className="sutil">O custo é calculado pelo dado, área e alcance.</p></div>
+        {dnd ? (
+          <div className="skill-custo"><strong>{(s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
+            <p className="sutil">{s.uso === "bonus" ? "Gasta a ação bônus." : "Gasta a ação."}</p></div>
+        ) : (
+          <div className="skill-custo"><strong>{custo}</strong><span>PA</span><p className="sutil">O custo é calculado pelo dado, área e alcance.</p></div>
+        )}
       </div>
 
       <div className="linha">
@@ -442,7 +462,7 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
             <input type="number" min={s.formato === "Cone" ? 1 : 0} max={s.formato === "Cone" ? lim.skillConeMax : lim.skillRaioMax} value={s.tamanhoArea}
               onChange={(e) => muda("tamanhoArea", Math.min(s.formato === "Cone" ? lim.skillConeMax : lim.skillRaioMax, Number(e.target.value)))} /></label>
         )}
-        <label>Recarga (turnos)<input type="number" min={0} max={lim.skillRecargaMax} value={s.recarga} onChange={(e) => muda("recarga", Math.min(lim.skillRecargaMax, Number(e.target.value)))} /></label>
+        {!dnd && <label>Recarga (turnos)<input type="number" min={0} max={lim.skillRecargaMax} value={s.recarga} onChange={(e) => muda("recarga", Math.min(lim.skillRecargaMax, Number(e.target.value)))} /></label>}
       </div>
 
       {ehInvoca && (
@@ -485,9 +505,10 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
               </span>
             </label>
           )}
-          <label>{ehBuff ? "Atributo buffado" : "Atributo que soma"}
+          <label>{ehBuff ? "Atributo buffado" : dnd ? "Atributo (dano)" : "Atributo que soma"}
             <select value={s.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>
-              {ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}
+              {dnd ? SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)
+                : ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}
             </select>
           </label>
           {ehBuff && <label>Duração<input type="number" min={1} max={lim.buffDuracaoMax} value={s.duracaoBuff} onChange={(e) => muda("duracaoBuff", Math.min(lim.buffDuracaoMax, Number(e.target.value)))} /></label>}
@@ -500,6 +521,8 @@ function FormSkill({ inicial, chamar, aoFechar, lim, efeitos, modelos }: {
           </label>
         </div>
       )}
+
+      {dnd && <CamposSkillDnd s={s} muda={muda} />}
 
       {(s.categoria === "Dano" || s.categoria === "Cura" || s.categoria === "Buff") && (
         <div className="linha">

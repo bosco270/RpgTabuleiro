@@ -6,7 +6,14 @@ namespace RpgTabuleiro.Dominio;
 //  como um único arquivo JSON (data/mesas/<id>.json).
 // ===========================================================
 
-public enum Atributo { For, Des, Con, Int }
+/// <summary>Sab e Car só existem no sistema D&D (no Legado contam como Int).</summary>
+public enum Atributo { For, Des, Con, Int, Sab, Car }
+
+/// <summary>Sistema de regras da mesa.</summary>
+public static class Sistemas
+{
+    public const string Legado = "legado", Dnd = "dnd";
+}
 
 public enum TipoEquipamento { Arma, Armadura, Amuleto }
 
@@ -56,6 +63,9 @@ public class Mesa
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
     public string NotasMestre { get; set; } = "";
+    /// <summary>"legado" (pontos de ação) ou "dnd". Só o mestre troca, fora do combate.</summary>
+    public string Sistema { get; set; } = Sistemas.Legado;
+    [System.Text.Json.Serialization.JsonIgnore] public bool EhDnd => Sistema == Sistemas.Dnd;
     /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
     public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
@@ -203,12 +213,49 @@ public class Personagem
     public int? AmuletoId { get; set; }
     public List<int> SkillIds { get; set; } = new();
 
+    /// <summary>Ficha do sistema D&D (fica guardada mesmo quando a mesa está no Legado).</summary>
+    public FichaDnd Dnd { get; set; } = new();
+
     /// <summary>Criatura invocada por uma skill: quem chamou e quantos turnos ainda fica (0 = até o fim do combate).</summary>
     public int? InvocadoPor { get; set; }
     public int InvocacaoTurnos { get; set; }
 
     public bool Vivo => VidaAtual > 0;
     public bool NoTabuleiro => X != null && Y != null;
+}
+
+/// <summary>
+/// A ficha no sistema D&D. Atributos na escala do D&D (10 = pessoa comum, modificador = (valor − 10) ÷ 2).
+/// Vida, CA e deslocamento são escritos à mão (classes ficam para depois).
+/// </summary>
+public class FichaDnd
+{
+    public int For { get; set; } = 10;
+    public int Des { get; set; } = 10;
+    public int Con { get; set; } = 10;
+    public int Int { get; set; } = 10;
+    public int Sab { get; set; } = 10;
+    public int Car { get; set; } = 10;
+    public int VidaMax { get; set; } = 10;
+    /// <summary>Classe de Armadura sem a armadura equipada (a armadura equipada soma em cima).</summary>
+    public int Ca { get; set; } = 10;
+    /// <summary>Casas por turno (6 casas = 30 pés).</summary>
+    public int Deslocamento { get; set; } = 6;
+    /// <summary>Atributo usado nas magias (acerto e CD).</summary>
+    public Atributo AtributoMagia { get; set; } = Atributo.Int;
+    /// <summary>Testes de resistência em que é proficiente (soma o bônus de proficiência).</summary>
+    public List<Atributo> Resistencias { get; set; } = new();
+    /// <summary>Espaços de magia por nível (índice 0 = nível 1) e quantos já gastou.</summary>
+    public List<int> Espacos { get; set; } = new() { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    public List<int> EspacosUsados { get; set; } = new() { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    /// <summary>Dado de vida (gasto no descanso curto); tem um por nível.</summary>
+    public int DadoVida { get; set; } = 8;
+    public int DadosVidaUsados { get; set; }
+    /// <summary>Testes contra a morte (só heróis caídos).</summary>
+    public int Sucessos { get; set; }
+    public int Falhas { get; set; }
+    public bool Estabilizado { get; set; }
+    public bool Morto { get; set; }
 }
 
 public class Equipamento
@@ -264,6 +311,22 @@ public class Skill
     public int DuracaoSuperficie { get; set; }
     /// <summary>Invocação: qual criatura do bestiário aparece (Quantidade = quantas, DuracaoBuff = quantos turnos ficam).</summary>
     public int? ModeloId { get; set; }
+
+    // ----- só no sistema D&D -----
+    /// <summary>Em qual sistema a skill existe. Cada mesa só mostra e usa as do sistema dela.</summary>
+    public string Sistema { get; set; } = Sistemas.Legado;
+    /// <summary>"acao" ou "bonus" (ação bônus).</summary>
+    public string Uso { get; set; } = "acao";
+    /// <summary>0 = truque (à vontade); 1 a 9 gasta um espaço de magia desse nível.</summary>
+    public int NivelMagia { get; set; }
+    /// <summary>"ataque" (rola contra a CA), "resistencia" (o alvo rola contra a CD) ou "nenhum" (acerta sempre).</summary>
+    public string Teste { get; set; } = "ataque";
+    /// <summary>Atributo do teste de resistência do alvo.</summary>
+    public Atributo Resistencia { get; set; } = Atributo.Des;
+    /// <summary>Quem passa na resistência leva metade (senão, nada).</summary>
+    public bool MetadeSePassar { get; set; } = true;
+    /// <summary>Soma o modificador do atributo no dano (como ataque com arma).</summary>
+    public bool SomaModificador { get; set; }
 }
 
 // ------------------------- COMBATE -------------------------
@@ -285,6 +348,9 @@ public class Combate
     [System.Text.Json.Serialization.JsonIgnore] public int? AutorForcado { get; set; }
     /// <summary>Quem aparou golpes na ação que está acontecendo (para a animação).</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<int> Aparos { get; set; } = new();
+    /// <summary>D&D: quem foi errado e quem passou na resistência na ação que está acontecendo.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<int> Erros { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore] public List<int> Resistiram { get; set; } = new();
 
     public EstatCombate Stats(int personagemId)
     {
@@ -312,6 +378,13 @@ public class EstadoCombatente
     public List<Condicao> Condicoes { get; set; } = new();
     /// <summary>Gastou 1 PA no fim do turno para atacar o primeiro inimigo que passar (até o próximo turno dele).</summary>
     public bool Alerta { get; set; }
+
+    // ----- D&D -----
+    public bool AcaoUsada { get; set; }
+    public bool BonusUsada { get; set; }
+    public bool ReacaoUsada { get; set; }
+    /// <summary>O mestre deu "vantagem" ou "desvantagem" para a próxima rolagem desse personagem.</summary>
+    public string ProximaRolagem { get; set; } = "";
 }
 
 public class Condicao
@@ -359,6 +432,8 @@ public class Animacao
     public Dictionary<int, int> Vida { get; set; } = new();
     public List<int> Aparou { get; set; } = new();
     public bool Critico { get; set; }
+    public List<int> Errou { get; set; } = new();
+    public List<int> Resistiu { get; set; } = new();
 }
 
 public class EntradaLog

@@ -27,6 +27,12 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **Alerta** (ataque de oportunidade), **saque** dos inimigos, **XP** e nível automáticos,
   **resumo** no fim de cada combate e **desfazer** para o mestre.
 
+**Dois sistemas de regras** (o mestre escolhe por mesa)
+- **Legado**: pontos de ação, armadura fixa, aparo e piso do dado (menos sorte, mais controle).
+- **D&D**: mecânica inspirada no SRD 5e: d20 contra a CA, vantagem e desvantagem, ação, ação bônus e
+  reação, testes de resistência, espaços de magia e testes contra a morte. Nenhum conteúdo pronto vem junto:
+  magias, itens e monstros são criados pela mesa, com uma ajuda que avisa quando o dano foge do comum.
+
 **Mesa**
 - O mestre alterna entre **Preparar** (montar personagens, monstros, skills, itens e mapa) e **Jogar**
   (conduzir a sessão, só com as ferramentas de jogo).
@@ -39,7 +45,7 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
-As regras e os limites estão no [REGRAS.md](REGRAS.md). O que vem pela frente está no [PLANO.md](PLANO.md).
+As regras e os limites estão no [REGRAS.md](REGRAS.md) (o D&D está no fim). O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 
@@ -238,6 +244,11 @@ molduras sem mexer nas regras.
 | `Esc`        | cancelar / fechar                     |
 
 ## Créditos
+
+A mecânica do sistema D&D é inspirada no System Reference Document 5.1 da Wizards of the Coast LLC,
+disponível em https://dnd.wizards.com/resources/systems-reference-document e publicado sob a licença
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Nenhum texto, magia,
+item ou monstro do documento foi copiado.
 
 Os sons gravados ficam em `web/public/sons/` e são todos de domínio público (CC0): Kenney (kenney.nl) e
 SFX Kit by Wyzowl. A lista de cada arquivo está em `web/public/sons/CREDITOS.txt`. Para trocar um som,

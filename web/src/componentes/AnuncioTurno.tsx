@@ -54,7 +54,7 @@ export function AnuncioTurno({ mesa, controla, papel, corAnel, esperar }: {
           {rodadaNova && <small>Rodada {c.rodada}</small>}
           <strong>{minha ? "Sua vez!" : `Vez de ${p.nome}`}</strong>
           {papel === "mestre" && p.npc && <small>você joga por ele</small>}
-          {minha && <small>{p.nome} · {p.paAtual} PA</small>}
+          {minha && <small>{p.nome}{mesa.sistema === "dnd" ? " · ação, bônus e movimento" : ` · ${p.paAtual} PA`}</small>}
         </div>
       </div>
     </div>
