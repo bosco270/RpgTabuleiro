@@ -44,6 +44,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, reentrar, pings, apontar } = useMesa(mesaId);
   const [somLigado, setSomLigado] = useState(som.ligado);
   const [volume, setVolume] = useState(som.volume);
+  const [volumeAmb, setVolumeAmb] = useState(som.volumeAmbiente);
   const [cena, setCena] = useState<"tabuleiro" | "jornada">("tabuleiro");
   const [abaLateral, setAbaLateral] = useState<"cronica" | "diario" | "wiki" | "mesa">("cronica");
   const [mochilaDe, setMochilaDe] = useState<number | null>(null);
@@ -156,7 +157,20 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const ultimoSom = useRef<number | null>(null);
   const depoisDaRolagem = useRef(new Map<number, EntradaLog[]>());
   const nomesMeus = useMemo(() => new Set(papel === "jogador" ? meus.map((p) => p.nome) : []), [meus, papel]);
-  const tocar = useCallback((e: EntradaLog) => tocarEntrada(e, !!e.autor && nomesMeus.has(e.autor)), [nomesMeus]);
+  // o chão de cada casa muda o som dos passos
+  const mapaRef = useRef(mesa?.mapa);
+  mapaRef.current = mesa?.mapa;
+  const chaoDe = useCallback((p: Pos) => {
+    const m = mapaRef.current;
+    if (!m) return "";
+    const obj = m.obstaculos.find((o) => o.x === p.x && o.y === p.y)?.tipo;
+    const sup = m.superficies.find((o) => o.x === p.x && o.y === p.y)?.tipo;
+    if (obj === "agua" || sup === "oleo" || sup === "veneno") return "agua";
+    if (sup === "gelo") return "gelo";
+    if (obj === "arbusto") return "mato";
+    return m.imagemFundo === "masmorra" || m.imagemFundo === "taverna" ? "pedra" : "terra";
+  }, []);
+  const tocar = useCallback((e: EntradaLog) => tocarEntrada(e, !!e.autor && nomesMeus.has(e.autor), chaoDe), [nomesMeus, chaoDe]);
   const tocarEmFila = useCallback((lista: EntradaLog[], inicio = 0) => {
     lista.forEach((e, i) => setTimeout(() => tocar(e), inicio + i * 260));
   }, [tocar]);
@@ -381,6 +395,15 @@ function MesaTela({ mesaId }: { mesaId: string }) {
                 <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
                 <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
                 <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
+                <label className="ajuste-volume">Efeitos
+                  <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Volume dos efeitos"
+                    onChange={(e) => { const v = Number(e.target.value); setVolume(v); som.configurar(true, v); setSomLigado(true); }}
+                    onPointerUp={() => som.impacto()} />
+                </label>
+                <label className="ajuste-volume">Ambiente
+                  <input type="range" min={0} max={1} step={0.05} value={volumeAmb} aria-label="Volume do som ambiente"
+                    onChange={(e) => { const v = Number(e.target.value); setVolumeAmb(v); som.configurarAmbiente(v); }} />
+                </label>
               </div>
             )}
           </span>
@@ -407,7 +430,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (
           <Tabuleiro vista={vista} mesa={mesa} modo={modo} ator={ator} selecionadoId={selecionadoId} corAnel={corAnel} aoClicarCasa={aoClicarCasa}
-            mestre={papel === "mestre"} pings={pings} aoPintar={aoPintar}
+            mestre={papel === "mestre"} pings={pings} aoPintar={aoPintar} segurar={!!rolagemAtual}
             aoApontar={(c) => apontar("tabuleiro", c.x, c.y, meuNome, minhaCor)}
             overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
               aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
@@ -517,10 +540,11 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         const p = mesa.personagens.find((x) => x.id === imagemDe)!;
         return (
           <JanelaImagem p={p} cor={corAnel(p)} aoFechar={() => setImagemDe(null)}
-            aoEnviar={async (blob) => {
+            aoEnviar={async (blob, pose) => {
               const fd = new FormData();
               fd.append("imagem", blob, "bonequinho.png");
-              return acao("POST", `/personagens/${p.id}/imagem`, fd, "Bonequinho trocado");
+              return acao("POST", `/personagens/${p.id}/imagem${pose ? `?pose=${pose}` : ""}`, fd,
+                pose ? `Pose de ${pose === "golpe" ? "golpe" : "magia"} salva` : "Bonequinho trocado");
             }}
             aoRemover={() => acao("DELETE", `/personagens/${p.id}/imagem`, undefined, "Voltou ao bonequinho padrão")} />
         );

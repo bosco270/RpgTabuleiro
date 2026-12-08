@@ -176,18 +176,20 @@ public partial class MotorCombate(Dados dados)
         c.AutorForcado = g.Id;
         try
         {
+            var antes = Antes(m);
             var imp = Golpear(m, alvo, rolagem, rolagens);
             var info = Narrador.AtributoInfo(atributo, Regras.AtributoBase(g, atributo, m), efetivo, bonus);
             Registrar(m, "acao", "⚡ Ataque de oportunidade!\n" + Narrador.Ataque(g.Nome, nomeArma, rolagem, info, bonus, rolagem.Critico, imp,
                 Narrador.Buffs(c.Estado(g.Id))), rolagens, g).Som = alcance > 1 ? "flecha" : faces >= 8 ? "impacto" : "corte";
             DepoisDoDano(m, new[] { (alvo, imp) });
+            Animar(m, antes, "oportunidade", g, new() { new(alvo.X ?? 0, alvo.Y ?? 0) }, "golpe");
         }
         finally { c.AutorForcado = null; }
     }
 
     // =============================================================== ATAQUE
 
-    public void Atacar(Mesa m, int personagemId, Pos alvoPos)
+    private void AtacarSemAnimar(Mesa m, int personagemId, Pos alvoPos)
     {
         var (p, est) = VezDe(m, personagemId);
         var alvo = PersonagemEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
@@ -222,7 +224,7 @@ public partial class MotorCombate(Dados dados)
 
     // =============================================================== SKILLS
 
-    public void UsarSkill(Mesa m, int personagemId, int skillId, Pos alvoPos)
+    private void UsarSkillSemAnimar(Mesa m, int personagemId, int skillId, Pos alvoPos)
     {
         var (p, est) = VezDe(m, personagemId);
         var skill = m.Skill(skillId);
@@ -486,6 +488,7 @@ public partial class MotorCombate(Dados dados)
             rolagens.Add(r);
             imp.AparoExtra = r.Total;
             imp.TipoAparo = perfeito ? "⛨ Aparo Perfeito!" : "◈ Aparo Parcial!";
+            m.Combate?.Aparos.Add(alvo.Id);
         }
 
         imp.Dano = Math.Max(Regras.DanoMinimo, bruto - imp.Armadura - imp.AparoExtra);

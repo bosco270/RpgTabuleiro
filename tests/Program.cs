@@ -537,6 +537,15 @@ Teste("livro de habilidade ensina a skill fora do combate e some", () =>
     heroi.Inventario.Add(new ItemInventario { Id = 72, Tipo = "consumivel", RefId = 70 });
     try { motor.UsarItem(m, 10, 72, null); throw new Exception("aprendeu duas vezes"); } catch (RegraException) { }
 });
+Teste("ataque deixa o roteiro da animação na crônica", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    var vida = m.Personagem(11)!.VidaAtual;
+    motor.Atacar(m, 10, new(1, 1));
+    var an = m.Log.Last(e => e.Animacao != null).Animacao!;
+    Igual(10, an.AutorId); Igual("golpe", an.Pose); Igual(new Pos(1, 1), an.Casas[0]);
+    Verdade(an.Vida.TryGetValue(11, out var d) && d == m.Personagem(11)!.VidaAtual - vida, "dano no roteiro");
+});
 Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m);

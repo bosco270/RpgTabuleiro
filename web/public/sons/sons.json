@@ -1,0 +1,139 @@
+{
+ "golpe": [
+  "golpe-1.mp3",
+  "golpe-2.mp3",
+  "golpe-3.mp3",
+  "golpe-4.mp3"
+ ],
+ "corte": [
+  "corte-1.mp3",
+  "corte-2.mp3",
+  "corte-3.mp3",
+  "corte-4.mp3"
+ ],
+ "impacto": [
+  "impacto-1.mp3",
+  "impacto-2.mp3",
+  "impacto-3.mp3",
+  "impacto-4.mp3"
+ ],
+ "flecha-sai": [
+  "flecha-sai-1.mp3",
+  "flecha-sai-2.mp3",
+  "flecha-sai-3.mp3"
+ ],
+ "flecha": [
+  "flecha-1.mp3",
+  "flecha-2.mp3",
+  "flecha-3.mp3"
+ ],
+ "conjurar": [
+  "conjurar-1.mp3",
+  "conjurar-2.mp3",
+  "conjurar-3.mp3"
+ ],
+ "fogo": [
+  "fogo-1.mp3",
+  "fogo-2.mp3",
+  "fogo-3.mp3"
+ ],
+ "gelo": [
+  "gelo-1.mp3",
+  "gelo-2.mp3",
+  "gelo-3.mp3"
+ ],
+ "raio": [
+  "raio-1.mp3",
+  "raio-2.mp3"
+ ],
+ "sombra": [
+  "sombra-1.mp3",
+  "sombra-2.mp3",
+  "sombra-3.mp3"
+ ],
+ "veneno": [
+  "veneno-1.mp3",
+  "veneno-2.mp3",
+  "veneno-3.mp3"
+ ],
+ "luz": [
+  "luz-1.mp3",
+  "luz-2.mp3"
+ ],
+ "cura": [
+  "cura-1.mp3",
+  "cura-2.mp3",
+  "cura-3.mp3"
+ ],
+ "buff": [
+  "buff-1.mp3",
+  "buff-2.mp3"
+ ],
+ "maldicao": [
+  "maldicao-1.mp3",
+  "maldicao-2.mp3"
+ ],
+ "teleporte": [
+  "teleporte-1.mp3",
+  "teleporte-2.mp3",
+  "teleporte-3.mp3"
+ ],
+ "dor": [
+  "dor-1.mp3",
+  "dor-2.mp3"
+ ],
+ "aparo": [
+  "aparo-1.mp3",
+  "aparo-2.mp3"
+ ],
+ "critico": [
+  "critico-1.mp3",
+  "critico-2.mp3"
+ ],
+ "morte": [
+  "morte-1.mp3",
+  "morte-2.mp3"
+ ],
+ "vitoria": [
+  "vitoria-1.mp3",
+  "vitoria-2.mp3"
+ ],
+ "derrota": [
+  "derrota-1.mp3"
+ ],
+ "gongo": [
+  "gongo-1.mp3"
+ ],
+ "sua-vez": [
+  "sua-vez-1.mp3"
+ ],
+ "vez": [
+  "vez-1.mp3"
+ ],
+ "moeda": [
+  "moeda-1.mp3",
+  "moeda-2.mp3",
+  "moeda-3.mp3"
+ ],
+ "pagina": [
+  "pagina-1.mp3",
+  "pagina-2.mp3"
+ ],
+ "ping": [
+  "ping-1.mp3"
+ ],
+ "passo": [
+  "passo-1.mp3",
+  "passo-2.mp3"
+ ],
+ "passo-agua": [
+  "passo-agua-1.mp3"
+ ],
+ "passo-gelo": [
+  "passo-gelo-1.mp3"
+ ],
+ "passo-mato": [
+  "passo-mato-1.mp3",
+  "passo-mato-2.mp3"
+ ]
+}

@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EntradaLog, Mesa, Papel } from "../tipos";
 import { DadosNoLog } from "./Dados";
+import { montarCronica, pintarNumeros, type Filtro, type Linha } from "../jogo/cronica";
+
+/** "[Bola de Fogo]" vira negrito; o resto fica como veio. */
+function Resumo({ texto }: { texto: string }) {
+  const partes = texto.split(/\[([^\]]+)\]/);
+  return <>{partes.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p))}</>;
+}
+
+const FILTROS: [Filtro, string][] = [["tudo", "Tudo"], ["acoes", "Ações"], ["conversa", "Conversa"], ["destaques", "Destaques"]];
 
 /**
  * O pergaminho do combate. O texto vem pronto do servidor
@@ -27,7 +36,10 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
   const [modo, setModo] = useState<string>(papel === "mestre" ? "narrar" : "falar");
   const [secreto, setSecreto] = useState(false);
   const [dado, setDado] = useState("d20");
-  const [filtro, setFiltro] = useState<"tudo" | "combate">("tudo");
+  const [filtro, setFiltro] = useState<Filtro>("tudo");
+  // linhas abertas para ver a conta inteira
+  const [abertas, setAbertas] = useState<Set<number>>(() => new Set());
+  const alternar = (id: number) => setAbertas((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   useEffect(() => { if (papel === "mestre") setModo("narrar"); }, [papel]);
 
@@ -41,7 +53,7 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
     return () => clearTimeout(t);
   }, [entradas.length, colado]);
 
-  const visiveis = filtro === "tudo" ? entradas : entradas.filter((e) => !["fala", "sistema", "movimento"].includes(e.tipo));
+  const linhas = useMemo(() => montarCronica(entradas, mesa, filtro), [entradas, mesa, filtro]);
   const pode = papel !== "visitante";
 
   const enviar = async (e: React.FormEvent) => {
@@ -65,8 +77,9 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
       <header className="log-topo">
         <h2>Crônica</h2>
         <div className="log-filtro" role="group" aria-label="Filtrar log">
-          <button className={filtro === "tudo" ? "ativo" : ""} onClick={() => setFiltro("tudo")}>Tudo</button>
-          <button className={filtro === "combate" ? "ativo" : ""} onClick={() => setFiltro("combate")}>Só o combate</button>
+          {FILTROS.map(([f, nome]) => (
+            <button key={f} className={filtro === f ? "ativo" : ""} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{nome}</button>
+          ))}
           {aoLimpar && <button onClick={aoLimpar} title="Apaga a crônica para todos. Use 📌 antes para guardar no diário o que importa.">🧹 Limpar</button>}
         </div>
       </header>
@@ -79,18 +92,12 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
           else if (el.scrollTop < ultimoScroll.current - 4) setColado(false); // a pessoa rolou pra cima
           ultimoScroll.current = el.scrollTop;
         }}>
-        {visiveis.length === 0 && <p className="log-vazio">Nada aconteceu ainda. Quando alguém agir, a história aparece aqui.</p>}
-        {visiveis.map((e) => (
-          <article key={e.id} className={`log-entrada tipo-${e.tipo} ${e.privado ? "privado" : ""}`} style={e.cor ? ({ "--cor-autor": e.cor } as React.CSSProperties) : undefined}>
-            {papel === "mestre" && e.tipo !== "turno" && e.tipo !== "movimento" && (
-              <button className="destacar" title="Mandar para o diário" onClick={() => aoDestacar(e.id)}>📌</button>
-            )}
-            <pre>{e.texto}</pre>
-            {e.rolagens.length > 0 && e.tipo !== "sistema" && (
-              <div className="log-rolagens">{e.rolagens.map((r, i) => <DadosNoLog key={i} r={r} />)}</div>
-            )}
-          </article>
-        ))}
+        {linhas.length === 0 && (
+          <p className="log-vazio">{filtro === "tudo" ? "Nada aconteceu ainda. Quando alguém agir, a história aparece aqui."
+            : filtro === "destaques" ? "Nenhum lance marcante ainda: críticos, aparos perfeitos, quedas e saques aparecem aqui."
+            : "Nada por aqui com esse filtro."}</p>
+        )}
+        {linhas.map((l) => <LinhaCronica key={l.id} l={l} aberta={abertas.has(l.id)} alternar={alternar} mestre={papel === "mestre"} aoDestacar={aoDestacar} />)}
       </div>
       {!colado && <button className="log-descer" onClick={() => setColado(true)}>Ir para o fim</button>}
 
@@ -129,5 +136,65 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
         </div>
       )}
     </section>
+  );
+}
+
+function LinhaCronica({ l, aberta, alternar, mestre, aoDestacar }: {
+  l: Linha; aberta: boolean; alternar: (id: number) => void; mestre: boolean; aoDestacar: (id: number) => void;
+}) {
+  if (l.k === "rodada") return <div className="cron-rodada" role="separator"><span>Rodada {l.numero}</span></div>;
+  if (l.k === "passaram") return <div className="cron-vez cron-passaram" role="separator">Passaram a vez: {l.nomes.join(", ")}</div>;
+  if (l.k === "vez") {
+    return (
+      <div className="cron-vez" role="separator" style={l.cor ? ({ "--cor-autor": l.cor } as React.CSSProperties) : undefined}>
+        <span className="cron-vez-ponto" aria-hidden />Vez de {l.nome}
+      </div>
+    );
+  }
+  const { e } = l;
+  const queda = l.destaques.some((d) => d.tipo === "queda");
+  const forte = l.destaques.some((d) => d.tipo === "critico" || d.tipo === "aparo");
+  const conversa = e.tipo === "fala" || e.tipo === "narracao";
+  const classes = ["log-entrada", `tipo-${e.tipo}`, e.privado ? "privado" : "", queda ? "cron-queda" : "", forte ? "cron-forte" : "",
+    l.destaques.some((d) => d.tipo === "saque") ? "cron-saque" : "", aberta ? "aberta" : ""].join(" ");
+  const corpo = (
+    <>
+      <span className="cron-resumo"><Resumo texto={l.resumo} /></span>
+      {l.numeros.length > 0 && (
+        <span className="cron-numeros">
+          {l.numeros.map((n, i) => (
+            <span key={i} className={n.valor < 0 ? "n-dano" : "n-cura"} title={n.nome}>
+              {l.numeros.length > 1 && <small>{n.nome.split(" ")[0]} </small>}{n.valor > 0 ? `+${n.valor}` : n.valor}
+            </span>
+          ))}
+        </span>
+      )}
+      {l.destaques.filter((d) => d.tipo !== "queda").map((d, i) => <span key={i} className={`cron-selo selo-${d.tipo}`}>{d.texto}</span>)}
+      {l.juntou > 0 && <span className="cron-selo selo-juntou" title="Passos seguidos juntados numa linha">×{l.juntou + 1}</span>}
+    </>
+  );
+  return (
+    <article className={classes} style={e.cor ? ({ "--cor-autor": e.cor } as React.CSSProperties) : undefined}>
+      {mestre && e.tipo !== "turno" && e.tipo !== "movimento" && (
+        <button className="destacar" title="Mandar para o diário" onClick={() => aoDestacar(e.id)}>📌</button>
+      )}
+      {conversa ? <pre>{e.texto}</pre>
+        : l.temDetalhe ? (
+          <button type="button" className="cron-linha" aria-expanded={aberta} onClick={() => alternar(e.id)}>
+            {corpo}<span className="cron-seta" aria-hidden>{aberta ? "▾" : "▸"}</span>
+          </button>
+        ) : <div className="cron-linha">{corpo}</div>}
+      {e.tipo === "rolagem" && e.rolagens.length > 0 && !aberta && (
+        <div className="log-rolagens">{e.rolagens.map((r, i) => <DadosNoLog key={i} r={r} />)}</div>
+      )}
+      {aberta && (
+        <div className="cron-detalhe">
+          <pre>{pintarNumeros(e.texto.split("\n").slice(1).join("\n").replace(/^\s+/, "")).map((p, i) => p.cls ? <span key={i} className={p.cls}>{p.t}</span> : p.t)}</pre>
+          {e.rolagens.length > 0 && e.tipo !== "sistema" && (
+            <div className="log-rolagens">{e.rolagens.map((r, i) => <DadosNoLog key={i} r={r} />)}</div>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

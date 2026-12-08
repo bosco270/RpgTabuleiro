@@ -13,6 +13,27 @@ A ordem sugerida está no fim.
   fichas, seções do mestre, iniciar/encerrar combate, desfazer, tela, som...).
 - **Hitbox desenhada** nas skills (item 6).
 
+- **Poses e movimentos** (item 8): bote no ataque, brilho ao conjurar, tremida e número de dano/cura em quem
+  apanha, faísca no aparo. Janela do bonequinho com o modo "3 poses" (prompt, separação pelos vãos verdes,
+  mesma escala e pés alinhados, trocar a ordem ou tirar uma pose). O servidor manda um roteiro da animação
+  (`Animacao`) junto com cada ação na crônica.
+- **Efeitos das skills** (item 9): desenho em CSS por elemento (fogo, gelo, raio, veneno, luz/cura, sombra,
+  corte, impacto, flecha, buff, teleporte), projétil para alvo longe, área se espalhando a partir do centro.
+  Espera os dados pararem e respeita "reduzir animações".
+- **Crônica limpa** (item 4): uma linha por ação com dano/cura colorido, detalhe ao clicar, selos (crítico,
+  aparo perfeito, por um fio, explosão, saque), linha vermelha de queda, passos juntados, separadores de
+  rodada e de vez, "Passaram a vez", filtros Tudo · Ações · Conversa · Destaques. Feito só na tela
+  (`web/src/jogo/cronica.ts`); o `Narrador.cs` continua igual.
+- **Som gravado** (item 7): 75 arquivos CC0 em `web/public/sons/` (lista em `sons.json`, créditos em
+  `CREDITOS.txt`), 1 a 4 variações por evento sorteadas com tom e volume levemente diferentes, passos no
+  ritmo da caminhada com som do chão (terra, pedra, água, mato, gelo), o golpe e o impacto tocam junto com
+  a animação. Volumes separados de efeitos e ambiente (em Ajustes). Sem arquivo, toca o sintetizado.
+
+**Ainda falta nos itens 4, 7 e 8:** pulinho na esquiva e tombo ao cair; filtro "Só os meus" na crônica;
+dados e ambiente (chuva, taverna...) ainda são sintetizados: não achei gravações CC0 deles nas fontes que
+deu para baixar daqui (Kenney e OpenGameArt estavam bloqueados). Dá para trocar depois só pondo os
+arquivos em `web/public/sons/` e listando em `sons.json`.
+
 **Ainda falta nos itens 1–3:** separar as listas do Preparar em mestre-detalhe (lista à esquerda,
 formulário à direita), padronizar os formulários e criar "Nova skill"/"Novo personagem" direto pela paleta.
 
@@ -128,9 +149,18 @@ o desenho gira para o lado da mira). Ver REGRAS.md.
 - Feito com partículas em CSS/SVG por cima do tabuleiro, sincronizado com a rolagem dos dados.
 - Respeitar "reduzir animações" do sistema.
 
-## 10. Sistema de regras inspirado em D&D (futuro)
+## 10. Sistema de regras inspirado em D&D (futuro, a última etapa)
 
 Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação, inspirado em Divinity) ou **D&D**.
+
+**Decisões:**
+- O **Legado continua** e vai ser aprimorado: menos sorte e mais controle é bom para quem está começando.
+  O balanceamento dele fica para depois de testar o D&D. Se o D&D agradar mais, o Legado pode ser descontinuado.
+- **Do D&D vem só a mecânica** (rolagens, Classe de Armadura, salvaguardas, vantagem, ação e reação).
+  **Nenhum conteúdo pronto é importado** (magias, itens, monstros), mesmo existindo bases abertas:
+  tudo continua sendo criado do zero pela mesa. O construtor atual migra: a skill passa a gastar ação ou
+  ação bônus, pede ataque contra a CA ou salvaguarda, e a recarga vira usos por descanso.
+- Ideia para depois: opções de mesa que suavizam a sorte no D&D (ex.: dano mínimo garantido).
 - Base: o SRD do D&D 5e, publicado em licença Creative Commons (CC-BY 4.0), que exige dar o crédito.
 - Versão "leve" primeiro: d20 + modificador contra a Classe de Armadura, dano da arma + modificador,
   turno com movimento + ação + ação bônus + reação (o alerta vira a reação de ataque de oportunidade),
@@ -142,9 +172,9 @@ Cada mesa escolhe o sistema na criação: **Legado** (o atual, pontos de ação,
 
 ## Ordem sugerida
 
-1. Poses e movimentos do boneco (item 8) e efeitos das skills (item 9).
-2. Crônica nova, limpa (item 4).
-3. Som novo com arquivos gravados (item 7).
+1. ~~Poses e movimentos do boneco (item 8) e efeitos das skills (item 9).~~ Feito.
+2. ~~Crônica nova, limpa (item 4).~~ Feito.
+3. ~~Som novo com arquivos gravados (item 7).~~ Feito (dados e ambiente ainda sintetizados).
 4. Terminar o Preparar (mestre-detalhe, formulários padronizados).
 5. Girar o mapa (item 5) e extras do construtor de skill (item 6).
 6. Sistema D&D (item 10).

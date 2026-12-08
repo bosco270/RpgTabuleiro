@@ -57,7 +57,10 @@ export interface Limites {
 
 export interface Personagem {
   id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
-  historia: string; imagem: string | null; level: number; xp: number; ouro: number; inventario: ItemInventario[];
+  historia: string; imagem: string | null;
+  /** Poses opcionais: na hora do golpe e na hora de conjurar. */
+  imagemGolpe?: string | null; imagemCast?: string | null;
+  level: number; xp: number; ouro: number; inventario: ItemInventario[];
   for: number; des: number; con: number; int: number;
   vidaAtual: number; paAtual: number; x: number | null; y: number | null;
   armaId: number | null; armaduraId: number | null; amuletoId: number | null; skillIds: number[];
@@ -111,6 +114,17 @@ export interface EntradaLog {
   rolagens: Rolagem[]; som: string; quando: string; privado?: boolean; personagemId?: number | null;
   /** Movimento: casas por onde passou (o boneco anda por elas). */
   caminho?: Pos[] | null;
+  /** Roteiro para a tela animar a ação (bote, pose, efeito nas casas, números). */
+  animacao?: Animacao | null;
+}
+
+export interface Animacao {
+  tipo: "ataque" | "skill" | "item" | "oportunidade" | string;
+  autorId: number; de: Pos | null; casas: Pos[]; elemento: string; pose: "golpe" | "cast" | string;
+  /** Mudança de vida por personagem: negativo = dano, positivo = cura. */
+  vida: Record<string, number>;
+  aparou: number[];
+  critico?: boolean;
 }
 
 export interface Mesa {

@@ -236,6 +236,12 @@ molduras sem mexer nas regras.
 | `Ctrl+K`, `/`| paleta de comandos                    |
 | `Esc`        | cancelar / fechar                     |
 
+## Créditos
+
+Os sons gravados ficam em `web/public/sons/` e são todos de domínio público (CC0): Kenney (kenney.nl) e
+SFX Kit by Wyzowl. A lista de cada arquivo está em `web/public/sons/CREDITOS.txt`. Para trocar um som,
+substitua o arquivo ou acrescente variações em `web/public/sons/sons.json`.
+
 ## Segurança
 
 Não tem login: quem tem o **link do mestre** é mestre, e quem tem o **convite** entra como jogador.

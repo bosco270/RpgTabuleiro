@@ -1,0 +1,79 @@
+Sons gravados usados no RpgTabuleiro. Todos em domínio público (CC0 1.0): dá para usar e mudar à vontade, sem precisar dar crédito.
+O crédito fica aqui por gentileza.
+
+- Kenney (https://kenney.nl): RPG Audio, Interface Sounds, Digital Audio (via pacote npm @netforge/asset-library-files)
+- SFX Kit by Wyzowl (https://github.com/wyzowl/sfx-kit) (via pacote npm @fastmotion/sfx)
+
+golpe-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — swish-hard.flac
+golpe-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — swish-medium.flac
+golpe-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — whoosh-fast-hard.flac
+golpe-4.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — whoosh-fast-medium.flac
+corte-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-light-hard.flac
+corte-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-medium-hard.flac
+corte-3.mp3: Kenney (kenney.nl), CC0 — hit.ogg
+corte-4.mp3: Kenney (kenney.nl), CC0 — kill.ogg
+impacto-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-heavy-hard.flac
+impacto-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-heavy-firm.flac
+impacto-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-deep-hard.flac
+impacto-4.mp3: Kenney (kenney.nl), CC0 — impact.ogg
+flecha-sai-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — zip-out-hard.flac
+flecha-sai-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — zip-out-medium.flac
+flecha-sai-3.mp3: Kenney (kenney.nl), CC0 — shoot.ogg
+flecha-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-light-firm.flac
+flecha-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — impact-medium-firm.flac
+flecha-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-wood-touch.flac
+conjurar-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-short-soft.flac
+conjurar-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-short-bright.flac
+conjurar-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — reverse-whoosh-short-soft.flac
+fogo-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — boom-hit-soft.flac
+fogo-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — boom-drop-soft.flac
+fogo-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — appear-burst.flac
+gelo-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-glass-touch.flac
+gelo-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-glass-slide.flac
+gelo-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-short-sparkle.flac
+raio-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — cinematic-thunder-big.flac
+raio-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — digital-interference.flac
+sombra-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — reverse-whoosh-medium-strong.flac
+sombra-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — bass-sub-drop-short.flac
+sombra-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — reverse-whoosh-short-strong.flac
+veneno-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — pop-medium-bubble.flac
+veneno-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — pop-small-bubble.flac
+veneno-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — props-drip.flac
+luz-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-medium-bright.flac
+luz-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-medium-sparkle.flac
+cura-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-medium-sparkle.flac
+cura-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — shimmer-long-soft.flac
+cura-3.mp3: Kenney (kenney.nl), CC0 — revive.ogg
+buff-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — riser-1s-soft.flac
+buff-2.mp3: Kenney (kenney.nl), CC0 — level_up.ogg
+maldicao-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — faller-1s-strong.flac
+maldicao-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — faller-1s-soft.flac
+teleporte-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — appear-materialise.flac
+teleporte-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — appear-poof.flac
+teleporte-3.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — appear-dissolve.flac
+dor-1.mp3: Kenney (kenney.nl), CC0 — hurt.ogg
+dor-2.mp3: Kenney (kenney.nl), CC0 — hit.ogg
+aparo-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — cinematic-metal-big.flac
+aparo-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — mechanical-latch-heavy.flac
+critico-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — cinematic-slam-big.flac
+critico-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — cinematic-drum-big.flac
+morte-1.mp3: Kenney (kenney.nl), CC0 — downed.ogg
+morte-2.mp3: Kenney (kenney.nl), CC0 — big_kill.ogg
+vitoria-1.mp3: Kenney (kenney.nl), CC0 — level_up.ogg
+vitoria-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — celebration-popper.flac
+derrota-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — notification-failure-fall.flac
+gongo-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — cinematic-drum-big.flac
+sua-vez-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — tone-ding-high.flac
+vez-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — tone-ding-low.flac
+moeda-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — money-coin-drop.flac
+moeda-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — money-coin-stack.flac
+moeda-3.mp3: Kenney (kenney.nl), CC0 — coin.ogg
+pagina-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — props-page-turn.flac
+pagina-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — props-book-close.flac
+ping-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — pop-small-in.flac
+passo-1.mp3: Kenney (kenney.nl), CC0 — step.ogg
+passo-2.mp3: Kenney (kenney.nl), CC0 — land.ogg
+passo-agua-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — props-splash.flac
+passo-gelo-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-glass-touch.flac
+passo-mato-1.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-fabric-slide.flac
+passo-mato-2.mp3: SFX Kit by Wyzowl (github.com/wyzowl/sfx-kit), CC0 — foley-paper-slide.flac

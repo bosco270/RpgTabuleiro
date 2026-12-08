@@ -1,19 +1,72 @@
 // =============================================================
-//  SONS — todos gerados na hora com a Web Audio API.
-//  Não tem arquivo de áudio: cada efeito é uma pequena "receita"
-//  de osciladores e ruído. Quer mudar um som? Mexa na receita.
+//  SONS
+//  1. Sons gravados (CC0) em public/sons/: cada evento tem 2 a 4
+//     variações, sorteadas a cada vez para não cansar o ouvido.
+//     A lista fica em public/sons/sons.json; para trocar um som,
+//     troque o arquivo (ou acrescente mais na lista).
+//  2. Se o arquivo não carregou (ou ainda está carregando), toca a
+//     "receita" sintetizada com a Web Audio API, como antes.
+//  Efeitos e ambiente têm volumes separados.
 // =============================================================
-import type { EntradaLog } from "../tipos";
+import type { Animacao, EntradaLog, Pos } from "../tipos";
 
 const CHAVE = "rpg-tabuleiro:som";
 const cfg = (() => {
-  try { return { ligado: true, volume: 0.6, ...JSON.parse(localStorage.getItem(CHAVE) ?? "{}") }; }
-  catch { return { ligado: true, volume: 0.6 }; }
+  const padrao = { ligado: true, volume: 0.6, volumeAmbiente: 0.5 };
+  try { return { ...padrao, ...JSON.parse(localStorage.getItem(CHAVE) ?? "{}") }; }
+  catch { return padrao; }
 })();
 
 let ctx: AudioContext | null = null;
 let saida: GainNode;
+/** O ambiente (chuva, taverna...) tem o seu próprio volume. */
+let saidaAmb: GainNode;
 let ruidoBuf: AudioBuffer;
+
+// ------------------------------------------------------------ sons gravados
+
+const amostras = new Map<string, AudioBuffer[]>();
+const ultimaVariacao = new Map<string, number>();
+let carregando = false;
+
+async function carregarAmostras(c: AudioContext) {
+  if (carregando) return;
+  carregando = true;
+  try {
+    const lista: Record<string, string[]> = await (await fetch("/sons/sons.json")).json();
+    await Promise.all(Object.entries(lista).map(async ([evento, arquivos]) => {
+      const bufs = (await Promise.all(arquivos.map(async (a) => {
+        try { return await c.decodeAudioData(await (await fetch(`/sons/${a}`)).arrayBuffer()); }
+        catch { return null; }
+      }))).filter((b): b is AudioBuffer => !!b);
+      if (bufs.length) amostras.set(evento, bufs);
+    }));
+  } catch { /* sem arquivos: fica só o sintetizado */ }
+}
+
+interface OpAmostra { vol?: number; quando?: number; tom?: number; filtro?: { tipo: BiquadFilterType; freq: number } }
+
+/** Toca uma variação sorteada do evento. Falso se não tem gravação (aí quem chamou usa a receita). */
+function amostra(evento: string, o: OpAmostra = {}): boolean {
+  const bufs = amostras.get(evento);
+  const c = iniciar();
+  if (!c || !bufs?.length) return false;
+  // sorteia sem repetir a última
+  let i = Math.floor(Math.random() * bufs.length);
+  if (bufs.length > 1 && i === ultimaVariacao.get(evento)) i = (i + 1) % bufs.length;
+  ultimaVariacao.set(evento, i);
+  const t = c.currentTime + (o.quando ?? 0);
+  const src = c.createBufferSource();
+  src.buffer = bufs[i];
+  src.playbackRate.value = (o.tom ?? 1) * r(0.94, 1.06); // cada golpe um pouquinho diferente
+  const g = c.createGain();
+  g.gain.value = (o.vol ?? 0.8) * r(0.88, 1);
+  let no: AudioNode = src;
+  if (o.filtro) { const f = c.createBiquadFilter(); f.type = o.filtro.tipo; f.frequency.value = o.filtro.freq; src.connect(f); no = f; }
+  no.connect(g).connect(saida);
+  src.start(t);
+  return true;
+}
 
 function iniciar(): AudioContext | null {
   if (!cfg.ligado) return null;
@@ -23,6 +76,10 @@ function iniciar(): AudioContext | null {
     ctx = new AC();
     saida = ctx.createGain();
     saida.gain.value = cfg.volume;
+    saidaAmb = ctx.createGain();
+    saidaAmb.gain.value = cfg.volumeAmbiente;
+    saidaAmb.connect(ctx.destination);
+    void carregarAmostras(ctx);
     // um pouco de "sala" (reverb) para não soar seco
     const sala = ctx.createConvolver();
     sala.buffer = impulso(ctx, 1.4, 3);
@@ -57,7 +114,7 @@ function impulso(c: AudioContext, seg: number, queda: number) {
 
 // ------------------------------------------------------------ peças básicas
 
-interface OpTom { tipo?: OscillatorType; vol?: number; fim?: number; ataque?: number; quando?: number; filtro?: number }
+interface OpTom { tipo?: OscillatorType; vol?: number; fim?: number; ataque?: number; quando?: number; filtro?: number; amb?: boolean }
 
 function tom(freq: number, dur: number, o: OpTom = {}) {
   const c = iniciar(); if (!c) return;
@@ -73,11 +130,11 @@ function tom(freq: number, dur: number, o: OpTom = {}) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   let no: AudioNode = osc;
   if (o.filtro) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.filtro; osc.connect(f); no = f; }
-  no.connect(g).connect(saida);
+  no.connect(g).connect(o.amb ? saidaAmb : saida);
   osc.start(t); osc.stop(t + dur + 0.05);
 }
 
-interface OpRuido { vol?: number; tipo?: BiquadFilterType; freq?: number; fim?: number; q?: number; ataque?: number; quando?: number }
+interface OpRuido { vol?: number; tipo?: BiquadFilterType; freq?: number; fim?: number; q?: number; ataque?: number; quando?: number; amb?: boolean }
 
 function ruido(dur: number, o: OpRuido = {}) {
   const c = iniciar(); if (!c) return;
@@ -93,7 +150,7 @@ function ruido(dur: number, o: OpRuido = {}) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(o.vol ?? 0.3, t + (o.ataque ?? 0.004));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(saida);
+  src.connect(f).connect(g).connect(o.amb ? saidaAmb : saida);
   src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
 }
 
@@ -101,7 +158,8 @@ const r = (a: number, b: number) => a + Math.random() * (b - a);
 
 // ------------------------------------------------------------ receitas
 
-export const som = {
+/** As receitas sintetizadas (usadas quando não há gravação). */
+const sint = {
   /** Dados chacoalhando na mão. */
   chacoalhar(seg: number) {
     let t = 0;
@@ -223,13 +281,64 @@ export const som = {
   moeda() { tom(1568, 0.09, { vol: 0.09 }); tom(2093, 0.16, { vol: 0.08, quando: 0.07 }); tom(2637, 0.2, { vol: 0.05, quando: 0.15 }); },
   ping() { tom(1320, 0.18, { vol: 0.1 }); tom(1760, 0.22, { vol: 0.08, quando: 0.09 }); },
 
+};
+
+/** Evento gravado ou, se não tiver, a receita. */
+const ou = (evento: string, receita: () => void, o?: OpAmostra) => () => { if (!amostra(evento, o)) receita(); };
+
+export const som = {
+  ...sint,
+  corte: ou("corte", sint.corte),
+  impacto: ou("impacto", sint.impacto),
+  flecha: ou("flecha", sint.flecha),
+  fogo: ou("fogo", sint.fogo),
+  gelo: ou("gelo", sint.gelo),
+  raio: ou("raio", sint.raio, { vol: 0.7 }),
+  sombra: ou("sombra", sint.sombra),
+  veneno: ou("veneno", sint.veneno),
+  luz: ou("luz", sint.luz),
+  cura: ou("cura", sint.cura),
+  buff: ou("buff", sint.buff, { vol: 0.6 }),
+  maldicao: ou("maldicao", sint.maldicao),
+  teleporte: ou("teleporte", sint.teleporte),
+  aparo: ou("aparo", sint.aparo, { vol: 0.55 }),
+  critico: ou("critico", sint.critico, { vol: 0.7 }),
+  morte: ou("morte", sint.morte),
+  vitoria: ou("vitoria", sint.vitoria),
+  derrota: ou("derrota", sint.derrota),
+  gongo: ou("gongo", sint.gongo, { vol: 0.6 }),
+  sinoSuaVez: ou("sua-vez", sint.sinoSuaVez, { vol: 0.6 }),
+  tique: ou("vez", sint.tique, { vol: 0.3 }),
+  pagina: ou("pagina", sint.pagina, { vol: 0.6 }),
+  moeda: ou("moeda", sint.moeda, { vol: 0.7 }),
+  ping: ou("ping", sint.ping, { vol: 0.6 }),
+  /** Passos no ritmo do boneco andando, com o som do chão de cada casa. */
+  passos(n = 3, chaoDe?: (i: number) => string, porCasa = 0.19) {
+    for (let i = 0; i < Math.min(n, 8); i++) {
+      const chao = chaoDe?.(i) ?? "";
+      const quando = i * porCasa + 0.05;
+      if (chao === "agua" && amostra("passo-agua", { vol: 0.45, quando })) continue;
+      if (chao === "gelo" && amostra("passo-gelo", { vol: 0.4, quando, tom: 1.2 })) continue;
+      if (chao === "mato" && amostra("passo-mato", { vol: 0.5, quando })) continue;
+      // terra e pedra: o mesmo passo, mais abafado na terra
+      const ok = amostra("passo", { vol: 0.5, quando, tom: chao === "pedra" ? 1.15 : 0.95,
+        filtro: chao === "pedra" ? undefined : { tipo: "lowpass", freq: 2200 } });
+      if (!ok) { sint.passos(1); }
+    }
+  },
   // ---------------------------------------------------------- controles
   get ligado() { return cfg.ligado as boolean; },
   get volume() { return cfg.volume as number; },
+  get volumeAmbiente() { return cfg.volumeAmbiente as number; },
+  configurarAmbiente(volume: number) {
+    cfg.volumeAmbiente = volume;
+    try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch { /* ignora */ }
+    if (ctx) saidaAmb.gain.value = volume;
+  },
   configurar(ligado: boolean, volume: number) {
     cfg.ligado = ligado; cfg.volume = volume;
     try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch { /* ignora */ }
-    if (ctx) saida.gain.value = ligado ? volume : 0;
+    if (ctx) { saida.gain.value = ligado ? volume : 0; saidaAmb.gain.value = ligado ? cfg.volumeAmbiente : 0; }
     if (ligado) iniciar();
     if (!ligado) { pararAmbiente?.(); pararAmbiente = null; }
     else if (ambienteAtual) { const a = ambienteAtual; ambienteAtual = ""; tocarAmbiente(a); }
@@ -249,7 +358,7 @@ function ruidoContinuo(c: AudioContext, filtro: BiquadFilterType, freq: number, 
   const f = c.createBiquadFilter(); f.type = filtro; f.frequency.value = freq; f.Q.value = q;
   const g = c.createGain(); g.gain.value = 0;
   g.gain.linearRampToValueAtTime(vol, c.currentTime + 2.5); // entra devagar
-  src.connect(f).connect(g).connect(saida);
+  src.connect(f).connect(g).connect(saidaAmb);
   src.start();
   return { src, f, g };
 }
@@ -268,7 +377,7 @@ export function tocarAmbiente(tipo: string) {
   switch (tipo) {
     case "chuva":
       fontes.push(ruidoContinuo(c, "highpass", 1400, 0.5, 0.06), ruidoContinuo(c, "lowpass", 500, 0.7, 0.05));
-      aCada(80, 260, () => tom(r(1800, 3800), 0.04, { vol: 0.015 }));
+      aCada(80, 260, () => tom(r(1800, 3800), 0.04, { vol: 0.015, amb: true }));
       break;
     case "vento": {
       const v = ruidoContinuo(c, "bandpass", 500, 1.2, 0.09);
@@ -280,12 +389,12 @@ export function tocarAmbiente(tipo: string) {
     }
     case "fogueira":
       fontes.push(ruidoContinuo(c, "lowpass", 450, 0.6, 0.06));
-      aCada(60, 420, () => ruido(0.02, { tipo: "bandpass", freq: r(1500, 4000), q: 4, vol: r(0.03, 0.09) }));
+      aCada(60, 420, () => ruido(0.02, { tipo: "bandpass", freq: r(1500, 4000), q: 4, vol: r(0.03, 0.09), amb: true }));
       break;
     case "taverna":
       fontes.push(ruidoContinuo(c, "bandpass", 420, 0.8, 0.05));
-      aCada(1800, 5000, () => { const n = [262, 294, 330, 392, 440, 523][Math.floor(r(0, 6))]; tom(n, 0.6, { tipo: "triangle", vol: 0.025 }); });
-      aCada(4000, 9000, () => { tom(r(2500, 3200), 0.25, { vol: 0.02 }); tom(r(3300, 4000), 0.2, { vol: 0.015, quando: 0.03 }); });
+      aCada(1800, 5000, () => { const n = [262, 294, 330, 392, 440, 523][Math.floor(r(0, 6))]; tom(n, 0.6, { tipo: "triangle", vol: 0.025, amb: true }); });
+      aCada(4000, 9000, () => { tom(r(2500, 3200), 0.25, { vol: 0.02, amb: true }); tom(r(3300, 4000), 0.2, { vol: 0.015, quando: 0.03, amb: true }); });
       break;
     case "floresta":
       fontes.push(ruidoContinuo(c, "bandpass", 700, 0.6, 0.035));
@@ -295,7 +404,7 @@ export function tocarAmbiente(tipo: string) {
       const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
       o1.frequency.value = 55; o2.frequency.value = 55.7; g.gain.value = 0;
       g.gain.linearRampToValueAtTime(0.035, c.currentTime + 3);
-      o1.connect(g); o2.connect(g); g.connect(saida); o1.start(); o2.start();
+      o1.connect(g); o2.connect(g); g.connect(saidaAmb); o1.start(); o2.start();
       fontes.push({ src: o1 as unknown as AudioBufferSourceNode, g }, { src: o2 as unknown as AudioBufferSourceNode, g });
       aCada(2500, 7000, () => tom(r(900, 1500), 0.25, { fim: 500, vol: 0.03 }));
       break;
@@ -317,8 +426,43 @@ const ELEMENTOS: Record<string, () => void> = {
 };
 
 /** Toca o som que combina com uma entrada da crônica. */
-export function tocarEntrada(e: EntradaLog, minhaVez: boolean) {
+// ------------------------------------------------------------ ações animadas
+// Quando o tabuleiro está na tela, o som do golpe acompanha a animação:
+// o "vush" sai junto com o bote e o impacto toca quando o efeito chega.
+
+let tabuleirosNaTela = 0;
+/** O tabuleiro avisa quando aparece e some (os sons das ações passam a seguir a animação). */
+export function tabuleiroNaTela(entrou: boolean) { tabuleirosNaTela += entrou ? 1 : -1; }
+const animacaoToca = () => tabuleirosNaTela > 0 && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const GOLPES = new Set(["", "corte", "impacto"]);
+
+export function somDaAcao(a: Animacao, fase: "soltar" | "impacto") {
   if (!cfg.ligado) return;
+  const el = a.elemento;
+  if (fase === "soltar") {
+    if (el === "flecha") { if (!amostra("flecha-sai", { vol: 0.6 })) sint.flecha(); }
+    else if (a.pose === "golpe" && GOLPES.has(el)) amostra("golpe", { vol: 0.55 });
+    else amostra("conjurar", { vol: 0.45 });
+    return;
+  }
+  const toque = ELEMENTOS[el] ?? (el === "cura" ? som.cura : el === "buff" ? som.buff : el === "maldicao" ? som.maldicao
+    : el === "teleporte" ? som.teleporte : null);
+  toque?.();
+  const levou = Object.values(a.vida).some((v) => v < 0);
+  if (levou && !a.aparou.length) amostra("dor", { vol: 0.35, quando: 0.06 });
+  if (a.aparou.length) setTimeout(som.aparo, 60);
+  if (a.critico) som.critico();
+}
+
+/**
+ * Toca o som que combina com uma entrada da crônica.
+ * @param chao tipo de chão de uma casa (terra, pedra, agua, mato, gelo), para os passos.
+ */
+export function tocarEntrada(e: EntradaLog, minhaVez: boolean, chao?: (p: Pos) => string) {
+  if (!cfg.ligado) return;
+  // a animação do tabuleiro cuida do som desta ação
+  if (e.animacao && animacaoToca()) return;
   const el = ELEMENTOS[e.som];
   if (el) {
     el();
@@ -331,7 +475,13 @@ export function tocarEntrada(e: EntradaLog, minhaVez: boolean) {
     case "buff": return som.buff();
     case "maldicao": return som.maldicao();
     case "teleporte": return som.teleporte();
-    case "passos": return som.passos(3);
+    case "passos": {
+      const cam = e.caminho ?? [];
+      if (cam.length < 2) return som.passos(3);
+      const passos = cam.length - 1;
+      // mesmo ritmo do boneco andando (jogo/andar.ts)
+      return som.passos(passos, (i) => (chao ? chao(cam[i + 1]) : ""), Math.min(190, 1600 / passos) / 1000);
+    }
     case "morte": return som.morte();
     case "vitoria": return som.vitoria();
     case "derrota": return som.derrota();

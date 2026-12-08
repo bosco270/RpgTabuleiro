@@ -33,8 +33,78 @@ const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => v.to
  * @param tirarFundo false = mantém a imagem como veio (só recorta e encaixa).
  */
 export async function converter(arquivo: File, tirarFundo: boolean, tolerancia = 32): Promise<Conversao> {
+  const { cv, px, w, h, tinhaTransparencia, fundo } = await limpar(arquivo, tirarFundo, tolerancia, 768);
+  const caixa = recorte(px, w, 0, w - 1, h);
+  if (!caixa) throw new Error("A imagem ficou vazia. Diminua a tolerância ou desligue \"tirar fundo\".");
+  const blob = await encaixar(cv, caixa, escalaQueCabe(caixa));
+  return { blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo };
+}
+
+export interface Poses { idle: Conversao; golpe: Conversao; cast: Conversao; achouTres: boolean }
+
+/**
+ * Uma imagem com as 3 poses lado a lado (parado, golpe, conjurando) vira 3 bonequinhos.
+ * Separa pelas faixas vazias de fundo entre elas; todas na mesma escala e com os pés na mesma linha,
+ * para o boneco não "pular" de tamanho quando troca de pose.
+ */
+export async function converterPoses(arquivo: File, tirarFundo: boolean, tolerancia = 32): Promise<Poses> {
+  const { cv, px, w, h, tinhaTransparencia, fundo } = await limpar(arquivo, tirarFundo, tolerancia, 1536);
+  // colunas com alguma coisa desenhada
+  const cheia = new Uint8Array(w);
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 24) { cheia[x] = 1; break; }
+  let blocos: [number, number][] = [];
+  for (let x = 0; x < w; x++) {
+    if (!cheia[x]) continue;
+    const ini = x;
+    while (x + 1 < w && cheia[x + 1]) x++;
+    blocos.push([ini, x]);
+  }
+  blocos = blocos.filter(([a, b]) => b - a >= w * 0.015); // farelos do fundo
+  // pedaços demais (espada solta, faísca): junta os vizinhos com o menor vão até sobrarem 3
+  while (blocos.length > 3) {
+    let i = 0;
+    for (let j = 1; j < blocos.length - 1; j++) if (blocos[j + 1][0] - blocos[j][1] < blocos[i + 1][0] - blocos[i][1]) i = j;
+    blocos.splice(i, 2, [blocos[i][0], blocos[i + 1][1]]);
+  }
+  const achouTres = blocos.length === 3;
+  // não deu para separar: corta em terços
+  if (!achouTres) blocos = [0, 1, 2].map((i) => [Math.round((w * i) / 3), Math.round((w * (i + 1)) / 3) - 1]);
+  const caixas = blocos.map(([a, b]) => recorte(px, w, a, b, h));
+  if (caixas.some((c) => !c)) throw new Error("Alguma pose ficou vazia. Diminua a tolerância ou confira se são 3 poses lado a lado.");
+  const k = Math.min(...caixas.map((c) => escalaQueCabe(c!)));
+  const blobs = await Promise.all(caixas.map((c) => encaixar(cv, c!, k)));
+  const conv = (blob: Blob): Conversao => ({ blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo });
+  return { idle: conv(blobs[0]), golpe: conv(blobs[1]), cast: conv(blobs[2]), achouTres };
+}
+
+type Caixa = { x0: number; y0: number; x1: number; y1: number };
+
+function recorte(px: Uint8ClampedArray, w: number, xa: number, xb: number, h: number): Caixa | null {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++)
+    for (let x = xa; x <= xb; x++)
+      if (px[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+
+const escalaQueCabe = (c: Caixa) => Math.min((LARGURA - 8) / (c.x1 - c.x0 + 1), (ALTURA - 6) / (c.y1 - c.y0 + 1));
+
+/** Põe o recorte no quadro 256×320, centralizado e com os pés embaixo. */
+async function encaixar(cv: HTMLCanvasElement, c: Caixa, k: number): Promise<Blob> {
+  const out = document.createElement("canvas");
+  out.width = LARGURA; out.height = ALTURA;
+  const o = out.getContext("2d")!;
+  const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+  const dw = cw * k, dh = ch * k;
+  o.imageSmoothingQuality = "high";
+  o.drawImage(cv, c.x0, c.y0, cw, ch, (LARGURA - dw) / 2, ALTURA - 2 - dh, dw, dh);
+  return new Promise((ok, erro) => out.toBlob((b) => (b ? ok(b) : erro(new Error("Falha ao converter."))), "image/png"));
+}
+
+/** Abre a imagem, reduz se for enorme e apaga o fundo liso ligado às bordas. */
+async function limpar(arquivo: File, tirarFundo: boolean, tolerancia: number, maximo: number) {
   const img = await carregar(arquivo);
-  const escala = Math.min(1, 768 / Math.max(img.width, img.height));
+  const escala = Math.min(1, maximo / Math.max(img.width, img.height));
   const w = Math.max(1, Math.round(img.width * escala)), h = Math.max(1, Math.round(img.height * escala));
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
@@ -93,25 +163,7 @@ export async function converter(arquivo: File, tirarFundo: boolean, tolerancia =
     c.putImageData(dados, 0, 0);
   }
 
-  // recorta o que não é transparente
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (px[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) throw new Error("A imagem ficou vazia. Diminua a tolerância ou desligue \"tirar fundo\".");
-
-  // encaixa em 256×320 com os pés no chão
-  const out = document.createElement("canvas");
-  out.width = LARGURA; out.height = ALTURA;
-  const o = out.getContext("2d")!;
-  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-  const k = Math.min((LARGURA - 8) / cw, (ALTURA - 6) / ch);
-  const dw = cw * k, dh = ch * k;
-  o.imageSmoothingQuality = "high";
-  o.drawImage(cv, x0, y0, cw, ch, (LARGURA - dw) / 2, ALTURA - 2 - dh, dw, dh);
-
-  const blob: Blob = await new Promise((ok, erro) => out.toBlob((b) => (b ? ok(b) : erro(new Error("Falha ao converter."))), "image/png"));
-  return { blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo: hex(Math.round(fr), Math.round(fg), Math.round(fb)) };
+  return { cv, px, w, h, tinhaTransparencia, fundo: hex(Math.round(fr), Math.round(fg), Math.round(fb)) };
 }
 
 // ------------------------------------------------------------ prompt
@@ -130,6 +182,28 @@ Configurações da imagem (siga à risca):
 - O personagem centralizado, ocupando cerca de 85% da altura: a cabeça (e chapéu ou arma erguida) a uns 5% da borda de cima e os pés a uns 3% da borda de baixo. Nada cortado nas bordas.
 - Contorno nítido e bem definido entre o personagem e o fundo, sem brilho, fumaça ou partículas em volta.
 - Iluminação suave vindo de cima e da esquerda, cores vivas, aparência de miniatura pintada.
+- Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
+
+Personagem: ${sobre}`;
+}
+
+/** Texto para pedir as 3 poses numa imagem só (parado, golpe, conjurando). */
+export function promptPoses(personagem?: { nome?: string; classe?: string; historia?: string }) {
+  const sobre = personagem?.nome
+    ? `${personagem.nome}, ${personagem.classe ?? "aventureiro"}. ${personagem.historia ?? ""}`.trim()
+    : "[descreva aqui: raça, classe, roupa, arma, cores e algum detalhe marcante]";
+  return `Crie UMA imagem com o MESMO personagem de RPG de fantasia desenhado 3 vezes, lado a lado, no estilo de uma miniatura de jogo de tabuleiro pintada à mão.
+
+Configurações da imagem (siga à risca):
+- Formato horizontal, tamanho 1536 x 640 pixels (três quadros de 512 x 640 encostados), PNG.
+- Fundo inteiro de uma cor só, chapada: verde puro #00FF00. Sem degradê, sem cenário, sem chão, sem sombra projetada, sem base, sem moldura, sem linhas separando e sem texto.
+- As três figuras bem separadas, com um vão largo de fundo verde entre elas. Nada de uma encostando na outra.
+- O mesmo personagem nas três: mesma roupa, mesmas cores, mesmo tamanho, mesma arma. Corpo inteiro, visto de frente e levemente de cima (uns 15 graus), os pés na mesma altura nas três.
+- Da esquerda para a direita:
+  1. Parado, em pé, relaxado, segurando a arma.
+  2. Golpeando: no meio de um ataque com a arma, inclinado para a frente.
+  3. Conjurando: braço erguido ou mão à frente lançando uma magia, com um leve brilho só na mão.
+- Contorno nítido entre o personagem e o fundo, sem fumaça ou partículas soltas no fundo.
 - Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
 
 Personagem: ${sobre}`;

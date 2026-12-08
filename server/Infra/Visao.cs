@@ -46,8 +46,8 @@ public static class Visao
                 Estados = c.Estados.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value)
             },
             // na névoa, o jogador não recebe o caminho dos NPCs (entregaria onde eles estão)
-            Log = m.Log.Where(Ve).TakeLast(300).Select(e => mestre || !m.Mapa.Nevoa || e.Caminho == null
-                || m.Personagem(e.PersonagemId ?? 0) is not { Npc: true } ? e : Sem(e)),
+            Log = m.Log.Where(Ve).TakeLast(300).Select(e => mestre || !m.Mapa.Nevoa || (e.Caminho == null && e.Animacao == null)
+                || m.Personagem(e.PersonagemId ?? e.Animacao?.AutorId ?? 0) is not { Npc: true } ? e : Sem(e)),
             m.Cena,
             m.Jornada,
             m.Diario,
@@ -81,7 +81,7 @@ public static class Visao
 
     private static object Personagem(Personagem p, Mesa m) => new
     {
-        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.Level, p.Xp, p.Ouro, p.Inventario,
+        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.For, p.Des, p.Con, p.Int,
         p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new

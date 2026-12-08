@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Personagem } from "../tipos";
-import { converter, promptBonequinho, type Conversao } from "../jogo/imagem";
+import { converter, converterPoses, promptBonequinho, promptPoses, type Conversao } from "../jogo/imagem";
 import { MiniaturaSvg } from "./Miniatura";
 import { CLASSES } from "./Token";
 
@@ -11,7 +11,8 @@ import { CLASSES } from "./Token";
 export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   p: Personagem;
   cor: string;
-  aoEnviar: (blob: Blob) => Promise<boolean>;
+  /** pose: sem = imagem principal (apaga as poses antigas); "golpe" ou "cast" = pose extra. */
+  aoEnviar: (blob: Blob, pose?: "golpe" | "cast") => Promise<boolean>;
   aoRemover: () => Promise<boolean>;
   aoFechar: () => void;
 }) {
@@ -22,8 +23,14 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  // "uma" = só o boneco parado; "poses" = uma imagem com parado, golpe e conjurando lado a lado
+  const [tipo, setTipo] = useState<"uma" | "poses">("uma");
+  // poses separadas, na ordem parado/golpe/conjurando (null = jogada fora)
+  const [poses, setPoses] = useState<(Conversao | null)[] | null>(null);
+  const [achouTres, setAchouTres] = useState(true);
   const classe = CLASSES.find((c) => c.id === p.classe)?.nome ?? p.classe;
-  const prompt = promptBonequinho({ nome: p.nome, classe, historia: p.historia });
+  const dadosPrompt = { nome: p.nome, classe, historia: p.historia };
+  const prompt = tipo === "poses" ? promptPoses(dadosPrompt) : promptBonequinho(dadosPrompt);
 
   // refaz a conversão quando muda o arquivo ou os ajustes
   useEffect(() => {
@@ -31,12 +38,31 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
     let cancelado = false;
     setErro(null);
     const t = setTimeout(() => {
+      if (tipo === "poses") {
+        converterPoses(arquivo, tirarFundo, tolerancia)
+          .then((r) => {
+            if (cancelado) return;
+            setAchouTres(r.achouTres);
+            setResultado(r.idle);
+            setPoses([r.idle, r.golpe, r.cast]);
+          })
+          .catch((e) => { if (!cancelado) { setErro((e as Error).message); setResultado(null); setPoses(null); } });
+        return;
+      }
+      setPoses(null);
       converter(arquivo, tirarFundo, tolerancia)
         .then((r) => { if (!cancelado) setResultado((antigo) => { if (antigo) URL.revokeObjectURL(antigo.url); return r; }); })
         .catch((e) => { if (!cancelado) { setErro((e as Error).message); setResultado(null); } });
     }, 120);
     return () => { cancelado = true; clearTimeout(t); };
-  }, [arquivo, tirarFundo, tolerancia]);
+  }, [arquivo, tirarFundo, tolerancia, tipo]);
+
+  const trocar = (i: number, j: number) => setPoses((ps) => {
+    if (!ps) return ps;
+    const n = [...ps]; [n[i], n[j]] = [n[j], n[i]];
+    return n;
+  });
+  const principal = tipo === "poses" ? poses?.[0] ?? null : resultado;
 
   const copiar = async () => {
     try { await navigator.clipboard.writeText(prompt); setCopiado(true); setTimeout(() => setCopiado(false), 1800); }
@@ -47,12 +73,17 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
     <div className="modal-fundo" role="dialog" aria-modal="true" aria-labelledby="img-titulo">
       <div className="modal modal-largo">
         <h2 id="img-titulo">Bonequinho de {p.nome}</h2>
+        <div className="seletor-tipo-img" role="radiogroup" aria-label="Tipo de imagem">
+          <button type="button" role="radio" aria-checked={tipo === "uma"} className={tipo === "uma" ? "ativo" : ""} onClick={() => setTipo("uma")}>Uma imagem</button>
+          <button type="button" role="radio" aria-checked={tipo === "poses"} className={tipo === "poses" ? "ativo" : ""} onClick={() => setTipo("poses")}>Com poses de ataque e magia</button>
+        </div>
+        {tipo === "poses" && <p className="sutil">A IA desenha o personagem 3 vezes numa imagem só: parado, golpeando e conjurando. Na hora do ataque ou da magia o boneco troca de pose.</p>}
 
         <section className="img-passos">
           <div>
             <h3>1. Gere a imagem numa IA</h3>
             <p className="sutil">Cole este texto no ChatGPT, Gemini, Copilot ou outra IA de imagem. Pode mudar a última linha à vontade.</p>
-            <textarea readOnly value={prompt} rows={8} onFocus={(e) => e.currentTarget.select()} />
+            <textarea readOnly value={prompt} rows={tipo === "poses" ? 10 : 8} onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="botao" onClick={copiar}>{copiado ? "Copiado!" : "Copiar texto"}</button>
           </div>
 
@@ -81,6 +112,27 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
           </div>
         </section>
 
+        {tipo === "poses" && poses && (
+          <section className="img-poses">
+            {!achouTres && <p className="aviso-form">Não achei 3 figuras separadas, então cortei em terços. Se ficou estranho, peça para a IA deixar mais espaço entre elas.</p>}
+            {poses.map((ps, i) => (
+              <figure key={i} className={ps ? "" : "jogada-fora"}>
+                <figcaption>{["Parado", "Golpe", "Conjurando"][i]}</figcaption>
+                <div className="img-palco">
+                  {ps ? <MiniaturaSvg classe={p.classe} cor={cor} tamanho={96} id={`jp${p.id}-${i}`} imagem={ps.url} /> : <span className="sutil">sem esta pose</span>}
+                </div>
+                <div className="img-pose-botoes">
+                  <button type="button" className="botao mini" disabled={i === 0} onClick={() => trocar(i, i - 1)} aria-label="Trocar com a da esquerda">◀</button>
+                  {i > 0 && (ps
+                    ? <button type="button" className="botao mini" onClick={() => setPoses((x) => x && x.map((v, j) => (j === i ? null : v)))}>Tirar</button>
+                    : null)}
+                  <button type="button" className="botao mini" disabled={i === 2} onClick={() => trocar(i, i + 1)} aria-label="Trocar com a da direita">▶</button>
+                </div>
+              </figure>
+            ))}
+          </section>
+        )}
+
         <section className="img-previa">
           <div>
             <span className="sutil">Agora</span>
@@ -89,20 +141,25 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
           <div>
             <span className="sutil">Como vai ficar</span>
             <div className="img-palco">
-              {resultado ? <MiniaturaSvg classe={p.classe} cor={cor} tamanho={110} id={`jn${p.id}`} imagem={resultado.url} />
+              {principal ? <MiniaturaSvg classe={p.classe} cor={cor} tamanho={110} id={`jn${p.id}`} imagem={principal.url} />
                 : <p className="sutil">Escolha uma imagem</p>}
             </div>
           </div>
         </section>
 
         <div className="form-botoes">
-          <button className="botao principal" disabled={!resultado || enviando} onClick={async () => {
-            if (!resultado) return;
+          <button className="botao principal" disabled={!principal || enviando} onClick={async () => {
+            if (!principal) return;
             setEnviando(true);
-            const ok = await aoEnviar(resultado.blob);
+            // a principal primeiro (ela apaga as poses antigas), depois as poses
+            let ok = await aoEnviar(principal.blob);
+            if (ok && tipo === "poses" && poses) {
+              if (poses[1]) ok = await aoEnviar(poses[1].blob, "golpe");
+              if (ok && poses[2]) ok = await aoEnviar(poses[2].blob, "cast");
+            }
             setEnviando(false);
             if (ok) aoFechar();
-          }}>{enviando ? "Enviando…" : "Usar esta imagem"}</button>
+          }}>{enviando ? "Enviando…" : tipo === "poses" ? "Usar estas poses" : "Usar esta imagem"}</button>
           <button className="botao" onClick={aoFechar}>Fechar</button>
           {p.imagem && <button className="botao perigo" onClick={async () => { if (await aoRemover()) aoFechar(); }}>Voltar ao bonequinho padrão</button>}
         </div>

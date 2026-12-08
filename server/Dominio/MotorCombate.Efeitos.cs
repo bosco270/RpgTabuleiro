@@ -285,7 +285,7 @@ public partial class MotorCombate
         Registrar(m, "narracao", $"📖 {p.Nome} estudou [{livro.Nome}] e aprendeu [{skill.Nome}]!", autor: p).Som = "pagina";
     }
 
-    public void UsarItem(Mesa m, int personagemId, int itemId, Pos? alvoPos)
+    private void UsarItemSemAnimar(Mesa m, int personagemId, int itemId, Pos? alvoPos)
     {
         var p = m.Personagem(personagemId) ?? throw new RegraException("Personagem não encontrado.");
         if (!p.Vivo) throw new RegraException($"{p.Nome} está caído.");

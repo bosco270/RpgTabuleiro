@@ -19,13 +19,15 @@ export const CLASSES: { id: string; nome: string }[] = [
 ];
 
 /** Bonequinho no tabuleiro: um pouco mais alto que a casa, em pé na base. */
-export function Token({ p, tamanho, cor, ativo, selecionado, semAjuste }: {
+export function Token({ p, tamanho, cor, ativo, selecionado, semAjuste, imagem }: {
   p: Personagem; tamanho: number; cor: string; ativo?: boolean; selecionado?: boolean; semAjuste?: boolean;
+  /** Troca a imagem por um instante (pose de golpe ou de conjurar). */
+  imagem?: string | null;
 }) {
   return (
     <svg width={semAjuste ? tamanho : tamanho * 1.3} height={semAjuste ? tamanho * 1.2 : tamanho * 1.56} viewBox="0 0 100 120" className="token"
       style={semAjuste ? undefined : { marginTop: -tamanho * 0.52, marginLeft: -tamanho * 0.15 }}>
-      <Miniatura classe={p.classe} cor={cor} id={`t${p.id}`} ativo={ativo} selecionado={selecionado} imagem={p.imagem}
+      <Miniatura classe={p.classe} cor={cor} id={`t${p.id}`} ativo={ativo} selecionado={selecionado} imagem={imagem !== undefined ? imagem : p.imagem}
         caido={p.vidaAtual <= 0} />
     </svg>
   );

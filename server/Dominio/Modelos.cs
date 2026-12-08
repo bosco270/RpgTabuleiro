@@ -157,6 +157,9 @@ public class Personagem
     public string Historia { get; set; } = "";
     /// <summary>Imagem própria do bonequinho (já convertida pela tela). Null = bonequinho padrão.</summary>
     public string? Imagem { get; set; }
+    /// <summary>Poses opcionais do mesmo personagem: na hora do golpe e ao conjurar.</summary>
+    public string? ImagemGolpe { get; set; }
+    public string? ImagemCast { get; set; }
 
     public int Level { get; set; } = 1;
     public int For { get; set; } = 3;
@@ -259,6 +262,8 @@ public class Combate
 
     /// <summary>Durante um ataque de oportunidade, quem bate não é quem está jogando.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public int? AutorForcado { get; set; }
+    /// <summary>Quem aparou golpes na ação que está acontecendo (para a animação).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<int> Aparos { get; set; } = new();
 
     public EstatCombate Stats(int personagemId)
     {
@@ -315,6 +320,26 @@ public class Buff
 
 // --------------------------- LOG ---------------------------
 
+/// <summary>
+/// O que a tela precisa para animar uma ação: quem fez, de onde, em quais casas, com que elemento,
+/// e quanto a vida de cada um mudou (negativo = dano, positivo = cura).
+/// </summary>
+public class Animacao
+{
+    /// <summary>ataque, skill, item ou oportunidade.</summary>
+    public string Tipo { get; set; } = "";
+    public int AutorId { get; set; }
+    public Pos? De { get; set; }
+    public List<Pos> Casas { get; set; } = new();
+    /// <summary>fogo, gelo, raio, veneno, sombra, luz, cura, buff, corte, impacto, flecha...</summary>
+    public string Elemento { get; set; } = "";
+    /// <summary>golpe (pose de ataque) ou cast (pose de conjurar).</summary>
+    public string Pose { get; set; } = "golpe";
+    public Dictionary<int, int> Vida { get; set; } = new();
+    public List<int> Aparou { get; set; } = new();
+    public bool Critico { get; set; }
+}
+
 public class EntradaLog
 {
     public int Id { get; set; }
@@ -333,6 +358,8 @@ public class EntradaLog
     public string Som { get; set; } = "";
     /// <summary>Movimento: as casas por onde o personagem passou (a tela anima o boneco andando).</summary>
     public List<Pos>? Caminho { get; set; }
+    /// <summary>Ataque, skill ou item: o roteiro para a tela animar (quem, onde, quanto).</summary>
+    public Animacao? Animacao { get; set; }
     public DateTime Quando { get; set; } = DateTime.UtcNow;
 }
 

@@ -316,13 +316,21 @@ public static class Endpoints
             var nome = $"{pid}-{Guid.NewGuid():N}{ext}";
             await using (var fs = File.Create(Path.Combine(pasta, nome))) await arq.CopyToAsync(fs);
             var url = $"/uploads/{id}/bonecos/{nome}";
+            // ?pose=golpe ou ?pose=cast: as poses opcionais; sem pose, a imagem principal
+            var pose = ctx.Request.Query["pose"].ToString();
             return await Tratar(async () =>
             {
                 await store.Mutar(id, mm =>
                 {
                     var pp = mm.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
-                    pp.Imagem = url;
-                    MotorCombate.Registrar(mm, "sistema", $"🖼️ {pp.Nome} ganhou um bonequinho novo.", autor: pp);
+                    if (pose == "golpe") pp.ImagemGolpe = url;
+                    else if (pose == "cast") pp.ImagemCast = url;
+                    else
+                    {
+                        pp.Imagem = url;
+                        pp.ImagemGolpe = pp.ImagemCast = null; // poses de outra imagem não combinam mais
+                        MotorCombate.Registrar(mm, "sistema", $"🖼️ {pp.Nome} ganhou um bonequinho novo.", autor: pp);
+                    }
                 });
                 return Results.Ok(new { url });
             });
@@ -332,7 +340,7 @@ public static class Endpoints
         {
             var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
             if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
-            p.Imagem = null;
+            p.Imagem = p.ImagemGolpe = p.ImagemCast = null;
         }));
 
         // --------------------------------------------------------------- jornada
