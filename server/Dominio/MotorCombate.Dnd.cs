@@ -90,6 +90,7 @@ public partial class MotorCombate
     private void DndComecarTurno(Personagem p, EstadoCombatente e, Mesa m)
     {
         e.AcaoUsada = e.BonusUsada = e.ReacaoUsada = e.Atacou = false;
+        e.AtaquesFeitos = 0;
         e.Alerta = false;
         e.MovimentoRestante = Regras.Movimento(p, m);
         if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
@@ -197,11 +198,15 @@ public partial class MotorCombate
         int dist = Grade.Distancia(origem, alvoPos);
         if (dist > alcance) throw new RegraException($"Fora do alcance de {nomeArma} ({dist}/{alcance} casas).");
         if (!Grade.LinhaDeVisao(m.Mapa, origem, alvoPos)) throw new RegraException("Algo bloqueia a visão.");
-        GastarAcao(est, secundaria ? "bonus" : "acao", secundaria ? "o ataque da mão secundária" : "o ataque");
-        if (!secundaria) est.Atacou = true;
+        // ataque extra: a mesma ação ainda tem golpes sobrando (dá para andar entre eles)
+        int porAcao = RegrasDnd.AtaquesPorAcao(p);
+        bool continuacao = !secundaria && est.Atacou && est.AtaquesFeitos < porAcao;
+        if (!continuacao) GastarAcao(est, secundaria ? "bonus" : "acao", secundaria ? "o ataque da mão secundária" : "o ataque");
+        if (!secundaria) { est.Atacou = true; est.AtaquesFeitos++; }
+        string qual = !secundaria && porAcao > 1 ? $" (ataque {est.AtaquesFeitos} de {porAcao})" : "";
 
         var linhas = GolpeDeArma(m, p, alvo, arma, alcance > 1, out var rolagens, out var imp, secundaria);
-        Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]{(secundaria ? " (mão secundária)" : "")}!\n" + linhas, rolagens, p).Som =
+        Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]{(secundaria ? " (mão secundária)" : qual)}!\n" + linhas, rolagens, p).Som =
             alcance > 1 ? "flecha" : (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
         if (imp != null) DepoisDoDano(m, new[] { (alvo, imp) });
     }

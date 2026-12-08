@@ -28,6 +28,9 @@ Inspirado no combate de *Divinity: Original Sin*.
     usos por descanso.
   - Testes contra a morte (e atacar herói caído), descanso curto e longo, pontos de atributo nos níveis 4, 8, 12, 16 e 19.
   - **Sorte suave** opcional para quem está começando: dado de dano e de cura nunca rola menos que a metade.
+  - **Sem classes obrigatórias**: a ficha guarda só a progressão (tipo de conjurador e ataque extra), e
+    **arquétipos** opcionais (Combatente, Conjurador, Especialista, Híbrido) ajudam a montar personagens sem
+    decidir as skills de ninguém.
   - Equipamento do jeito do D&D: duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
     consumíveis e pergaminhos.
   - Nenhum conteúdo pronto vem junto: magias, itens, personagens e monstros são criados pela mesa, com uma ajuda
@@ -48,7 +51,8 @@ Inspirado no combate de *Divinity: Original Sin*.
 - O mestre alterna entre **Preparar** (montar personagens, monstros, magias, itens e mapa) e **Jogar**
   (conduzir a sessão, só com as ferramentas de jogo).
 - **Paleta de comandos** (`Ctrl+K` ou `/`): digite o que quer fazer, como "iniciar combate" ou "ficha lyra".
-- **Ficha do personagem** com atributos, magias e mochila; **livros** que ensinam magias.
+- **Ficha do personagem** com atributos, magias e mochila; **livros** que ensinam magias; e, se o mestre deixar,
+  os jogadores **propõem skills** pela ficha para o mestre aprovar.
 - **Mapas salvos** para trocar de cenário entre um combate e outro.
 - **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar magias,
   itens e monstros para outra mesa; **backup** da mesa inteira.
@@ -194,10 +198,11 @@ cd tests
 dotnet run
 ```
 
-São 91 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
+São 95 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
 condições, superfícies, invocação, alerta, saque, resumo e as regras do D&D (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
-descanso, duas armas, armaduras, sintonização e subida de nível). Não precisam de pacote extra.
+descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de
+conjurador e arquétipos). Não precisam de pacote extra.
 
 ---
 

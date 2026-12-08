@@ -838,5 +838,57 @@ Teste("D&D: atacar herói caído tem vantagem; de perto é crítico e conta duas
     Verdade(vistos > 0, "precisava ver um acerto");
 });
 
+Teste("D&D: ataque extra no nível 5 deixa atacar duas vezes com a mesma ação", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    var g = m.Personagem(10)!; g.Level = 5; g.Dnd.AtaquesExtras = 1;
+    m.Personagem(11)!.Dnd.VidaMax = 200; m.Personagem(11)!.VidaAtual = 200;
+    Igual(2, RegrasDnd.AtaquesPorAcao(g));
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    motor.Atacar(m, 10, new Pos(1, 2));
+    motor.Atacar(m, 10, new Pos(1, 2));
+    Verdade(m.Log.Any(x => x.Texto.Contains("(ataque 2 de 2)")), "crônica conta os ataques");
+    try { motor.Atacar(m, 10, new Pos(1, 2)); throw new Exception("deixou um 3º ataque"); } catch (RegraException) { }
+    g.Level = 4; Igual(1, RegrasDnd.AtaquesPorAcao(g), "antes do 5, um só");
+});
+Teste("D&D: tipo de conjurador põe os espaços de magia pela tabela do nível", () =>
+{
+    var (m, _) = DuploDnd(); var g = m.Personagem(10)!;
+    g.Dnd.Conjurador = "completo"; g.Level = 5; RegrasDnd.AplicarConjurador(g);
+    Verdade(g.Dnd.Espacos.Take(3).SequenceEqual(new[] { 4, 3, 2 }), "completo nível 5 = 4/3/2");
+    g.Dnd.Conjurador = "meio"; RegrasDnd.AplicarConjurador(g);
+    Verdade(g.Dnd.Espacos.Take(2).SequenceEqual(new[] { 4, 2 }), "meio nível 5 = 4/2");
+    g.Level = 1; RegrasDnd.AplicarConjurador(g); Igual(0, g.Dnd.Espacos.Sum(), "meio começa no 2");
+    g.Dnd.Conjurador = "completo"; g.Level = 2; RegrasDnd.AplicarConjurador(g); g.Level = 3;
+    var txt = RegrasDnd.SubirNivel(g);
+    Verdade(txt.Contains("Espaços de magia agora 4/2"), "subir de nível anuncia os espaços novos");
+    g.Dnd.Conjurador = "manual"; g.Dnd.Espacos = new() { 9, 0, 0, 0, 0, 0, 0, 0, 0 }; RegrasDnd.AplicarConjurador(g);
+    Igual(9, g.Dnd.Espacos[0], "manual não mexe");
+});
+
+Teste("D&D: mesa nova vem com os 4 arquétipos e o equipamento sugerido existe", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    Verdade(m.Arquetipos.Select(a => a.Nome).SequenceEqual(new[] { "Combatente", "Conjurador", "Especialista", "Híbrido" }), "os quatro");
+    Verdade(m.Arquetipos.All(a => a.Prioridade.Distinct().Count() == 6), "prioridade com os seis");
+    Verdade(m.Arquetipos.All(a => a.ArmaId != null && m.Equipamento(a.ArmaId) != null), "arma sugerida existe na mesa");
+    var bram = m.Personagens.First(p => p.Nome == "Bram");
+    Igual(2, bram.Dnd.AtaquesExtras); Igual("nenhum", bram.Dnd.Conjurador);
+});
+
+Teste("D&D: subir de nível deixa uma nota só para o mestre", () =>
+{
+    var (m, motor) = DuploDnd(); var g = m.Personagem(10)!;
+    g.Level = 4; g.Dnd.Conjurador = "completo"; RegrasDnd.AplicarConjurador(g);
+    motor.DarXp(m, g, Regras.XpParaSubir(4));
+    Igual(5, g.Level);
+    var nota = m.Log.Last(x => x.Texto.StartsWith("📈"));
+    Verdade(nota.Privado && nota.Jogadores.Count == 0, "só o mestre vê");
+    Verdade(nota.Texto.Contains("magia de 3º nível"), "avisa o nível de magia novo");
+    var orc = m.Personagem(11)!; int antes = m.Log.Count(x => x.Texto.StartsWith("📈"));
+    motor.DarXp(m, orc, 1000);
+    Igual(antes, m.Log.Count(x => x.Texto.StartsWith("📈")), "NPC não gera nota");
+});
+
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
 return falhas == 0 ? 0 : 1;

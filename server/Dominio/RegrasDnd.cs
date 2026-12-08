@@ -134,9 +134,53 @@ public static class RegrasDnd
         p.Dnd.VidaMax += ganho;
         p.VidaAtual += ganho;
         int livres = PontosLivres(p);
+        var antes = p.Dnd.Espacos.ToList();
+        AplicarConjurador(p);
+        bool espacosNovos = !antes.SequenceEqual(p.Dnd.Espacos);
+        int ataques = AtaquesPorAcao(p), ataquesAntes = AtaquesPorAcao(p, p.Level - 1);
         return $" Vida máxima +{ganho} ({p.Dnd.VidaMax})." +
+               (espacosNovos ? $" Espaços de magia agora {string.Join("/", p.Dnd.Espacos.Where(n => n > 0))}." : "") +
+               (ataques > ataquesAntes ? $" Ataque extra: {ataques} ataques por ação." : "") +
                (NiveisDeMelhoria.Contains(p.Level) && !p.Npc ? $" Ganhou 2 pontos de atributo ({livres} para distribuir na ficha)." : "") +
                (p.Level is 5 or 9 or 13 or 17 ? $" Proficiência agora {Sinal(Proficiencia(p.Level))}." : "");
+    }
+
+    /// <summary>Espaços de magia de um conjurador completo por nível de personagem (mecânica do SRD 5.1).</summary>
+    private static readonly int[][] EspacosCompleto =
+    {
+        new[] { 2 }, new[] { 3 }, new[] { 4, 2 }, new[] { 4, 3 }, new[] { 4, 3, 2 }, new[] { 4, 3, 3 }, new[] { 4, 3, 3, 1 }, new[] { 4, 3, 3, 2 },
+        new[] { 4, 3, 3, 3, 1 }, new[] { 4, 3, 3, 3, 2 }, new[] { 4, 3, 3, 3, 2, 1 }, new[] { 4, 3, 3, 3, 2, 1 }, new[] { 4, 3, 3, 3, 2, 1, 1 },
+        new[] { 4, 3, 3, 3, 2, 1, 1 }, new[] { 4, 3, 3, 3, 2, 1, 1, 1 }, new[] { 4, 3, 3, 3, 2, 1, 1, 1 }, new[] { 4, 3, 3, 3, 2, 1, 1, 1, 1 },
+        new[] { 4, 3, 3, 3, 3, 1, 1, 1, 1 }, new[] { 4, 3, 3, 3, 3, 2, 1, 1, 1 }, new[] { 4, 3, 3, 3, 3, 2, 2, 1, 1 },
+    };
+    public static readonly string[] TiposConjurador = { "manual", "completo", "meio", "nenhum" };
+
+    /// <summary>Espaços de magia para o tipo de conjurador e o nível (meio conjurador começa no nível 2).</summary>
+    public static List<int> EspacosPara(string tipo, int nivel)
+    {
+        int n = Math.Clamp(nivel, 1, 20);
+        int[] linha = tipo switch
+        {
+            "completo" => EspacosCompleto[n - 1],
+            "meio" when n >= 2 => EspacosCompleto[(n + 1) / 2 - 1],
+            _ => Array.Empty<int>(),
+        };
+        return Enumerable.Range(0, 9).Select(i => i < linha.Length ? linha[i] : 0).ToList();
+    }
+
+    /// <summary>Fora do "manual", os espaços seguem a tabela do nível (os gastos não passam do novo total).</summary>
+    public static void AplicarConjurador(Personagem p)
+    {
+        if (p.Dnd.Conjurador is not ("completo" or "meio" or "nenhum")) return;
+        p.Dnd.Espacos = EspacosPara(p.Dnd.Conjurador, p.Level);
+        for (int i = 0; i < 9; i++) p.Dnd.EspacosUsados[i] = Math.Min(p.Dnd.EspacosUsados[i], p.Dnd.Espacos[i]);
+    }
+
+    /// <summary>Ataques com arma por ação: 1, mais o ataque extra nos níveis 5, 11 e 20 (até onde a ficha manda).</summary>
+    public static int AtaquesPorAcao(Personagem p, int? nivel = null)
+    {
+        int n = nivel ?? p.Level;
+        return 1 + new[] { 5, 11, 20 }.Take(Math.Clamp(p.Dnd.AtaquesExtras, 0, 3)).Count(x => n >= x);
     }
 
     public static int EspacosLivres(Personagem p, int nivel) =>

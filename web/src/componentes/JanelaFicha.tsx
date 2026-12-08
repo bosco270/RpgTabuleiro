@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Skill } from "../tipos";
 import { Retrato } from "./Token";
 import { Mochila } from "./JanelaMochila";
 import { descreverSkill, iconeSkill } from "./BarraAcoes";
 import { ResumoFichaDnd } from "./Dnd";
-import { custoDnd, descreverDnd, skillsDoSistema, usosLivres } from "../jogo/dnd";
+import { custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema, usosLivres } from "../jogo/dnd";
+import { FormSkill, novaSkill } from "./PainelMestre";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -46,6 +47,10 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
   const livres = mesa.sistema !== "dnd" && p.calc.pontosTotais !== null ? p.calc.pontosTotais - p.calc.pontosUsados : 0;
   const distribuir = podeMexer && !emCombate && livres > 0;
   const xpFracao = Math.min(1, p.xp / Math.max(1, p.calc.xpProximo));
+  // propostas de skill: o jogador monta no construtor e o mestre aprova
+  const [propondo, setPropondo] = useState(false);
+  const podePropor = !!mesa.jogadoresPropoem && podeMexer && !mestre && !p.npc;
+  const minhasPropostas = propostasDeSkill(mesa).filter((s) => s.propostaPara === p.id);
 
   return (
     <div className="modal-fundo" onClick={aoFechar}>
@@ -121,7 +126,7 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
 
           <div className="ficha-bloco">
             <h3>{dnd ? "Ataques e magias" : "Skills"} <span className="sutil">{skills.length}/9{dnd ? "" : ` · ${p.calc.limiteSkills} por turno`}</span></h3>
-            {skills.length === 0 && <p className="sutil">Nenhuma skill ainda. Livros de habilidade da mochila ensinam novas.</p>}
+            {skills.length === 0 && <p className="sutil">Nenhuma skill ainda. Livros de habilidade da mochila ensinam novas{podePropor ? ", ou proponha uma ao mestre" : ""}.</p>}
             <ul className="ficha-skills">
               {skills.map((s) => (
                 <li key={s.id}>
@@ -133,6 +138,20 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
                 </li>
               ))}
             </ul>
+            {minhasPropostas.length > 0 && (
+              <ul className="ficha-skills propostas-minhas">
+                {minhasPropostas.map((s) => (
+                  <li key={s.id}>
+                    <span className="skill-icone" aria-hidden>💡</span>
+                    <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">esperando o mestre</span>
+                      <small>{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</small>
+                    </span>
+                    {podeMexer && !mestre && <button className="link" onClick={() => chamar("DELETE", `/skills/${s.id}/proposta`, undefined, "Proposta retirada")}>Retirar</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {podePropor && <button className="botao" onClick={() => setPropondo(true)}>💡 Propor uma skill ao mestre</button>}
           </div>
 
           {est && (est.condicoes.length > 0 || est.buffs.length > 0) && (
@@ -161,6 +180,17 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
           <Mochila mesa={mesa} p={p} mestre={mestre} podeMexer={podeMexer} emCombate={emCombate} chamar={chamar} aoUsar={aoUsar} aoFechar={aoFechar} />
         </section>
       </div>
+      {propondo && (
+        <div className="modal-fundo" onClick={(e) => { e.stopPropagation(); setPropondo(false); }}>
+          <div className="modal modal-largo proposta-janela" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p className="sutil">Monte a skill do jeito que imaginou. Ela vai para o mestre, que aprova, ajusta ou recusa. Até lá, ninguém usa.</p>
+            <FormSkill inicial={dnd ? { ...novaSkill(), sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true, quantidade: 1, faces: 10 } : novaSkill()}
+              chamar={chamar} aoFechar={() => setPropondo(false)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={[]} dnd={dnd}
+              titulo={`Propor uma skill para ${p.nome}`} textoBotao="Enviar ao mestre"
+              aoSalvar={(sk) => chamar("POST", "/skills/propor", { personagemId: p.id, skill: sk }, "Proposta enviada ao mestre")} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

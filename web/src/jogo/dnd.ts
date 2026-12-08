@@ -26,7 +26,10 @@ export const sinal = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export const valorAtr = (p: Personagem, a: AtributoDnd) => p.dnd[a.toLowerCase() as "for"];
 
 /** Skills da mesa que valem no sistema atual. */
-export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => (s.sistema ?? "legado") === (m.sistema ?? "legado"));
+/** Skills do sistema da mesa, sem as propostas que ainda esperam o mestre. */
+export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => !s.proposta && (s.sistema ?? "legado") === (m.sistema ?? "legado"));
+/** Propostas de skill esperando o mestre (o jogador recebe só as dele). */
+export const propostasDeSkill = (m: Mesa) => m.skills.filter((s) => s.proposta && (s.sistema ?? "legado") === (m.sistema ?? "legado"));
 
 export function espacosLivres(p: Personagem, nivel: number) {
   if (nivel < 1 || nivel > 9) return Infinity;

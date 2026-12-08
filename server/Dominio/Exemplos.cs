@@ -159,6 +159,32 @@ public static class Exemplos
     /// Deixa a mesa de exemplo pronta para o D&D: fichas D&D para os personagens e o bestiário (números
     /// nossos, nada copiado), mapa no tamanho bom para 6 casas de movimento e nenhuma skill (a mesa cria as suas).
     /// </summary>
+    /// <summary>Os quatro arquétipos que vêm prontos (nossos, nada copiado). O mestre duplica, muda ou apaga.</summary>
+    public static List<Arquetipo> ArquetiposPadrao(Mesa m)
+    {
+        Atributo[] O(params Atributo[] a) => a;
+        int? Eq(string nome) => m.Equipamentos.FirstOrDefault(e => e.Nome == nome)?.Id;
+        return new()
+        {
+            new Arquetipo { Id = m.NovoId(), Nome = "Combatente", DadoVida = 10, Conjurador = "nenhum", AtaquesExtras = 2,
+                Resistencias = new() { Atributo.For, Atributo.Con }, Prioridade = O(Atributo.For, Atributo.Con, Atributo.Des, Atributo.Sab, Atributo.Car, Atributo.Int).ToList(),
+                AtributoMagia = Atributo.Sab, ArmaId = Eq("Espada Longa"), ArmaduraId = Eq("Cota de Malha"),
+                Descricao = "Linha de frente: aguenta pancada e bate forte. Ganha ataque extra no nível 5 (e no 11). Golpes especiais com usos por descanso combinam com ele." },
+            new Arquetipo { Id = m.NovoId(), Nome = "Conjurador", DadoVida = 6, Conjurador = "completo",
+                Resistencias = new() { Atributo.Int, Atributo.Sab }, Prioridade = O(Atributo.Int, Atributo.Con, Atributo.Des, Atributo.Sab, Atributo.Car, Atributo.For).ToList(),
+                AtributoMagia = Atributo.Int, ArmaId = Eq("Cajado de Freixo"),
+                Descricao = "Frágil, mas é quem muda a luta: espaços de magia desde o nível 1, áreas e controle. Fica atrás da linha de frente." },
+            new Arquetipo { Id = m.NovoId(), Nome = "Especialista", DadoVida = 8, Conjurador = "nenhum",
+                Resistencias = new() { Atributo.Des, Atributo.Int }, Prioridade = O(Atributo.Des, Atributo.Con, Atributo.Sab, Atributo.Int, Atributo.Car, Atributo.For).ToList(),
+                AtributoMagia = Atributo.Int, ArmaId = Eq("Arco Curto"), ArmaduraId = Eq("Gibão de Couro"),
+                Descricao = "Ágil e preciso: arco ou adaga, anda muito e escolhe bem o alvo. Truques e golpes com usos por descanso dão a identidade dele." },
+            new Arquetipo { Id = m.NovoId(), Nome = "Híbrido", DadoVida = 10, Conjurador = "meio", AtaquesExtras = 1,
+                Resistencias = new() { Atributo.Sab, Atributo.Car }, Prioridade = O(Atributo.For, Atributo.Car, Atributo.Con, Atributo.Sab, Atributo.Des, Atributo.Int).ToList(),
+                AtributoMagia = Atributo.Car, ArmaId = Eq("Espada Longa"), ArmaduraId = Eq("Cota de Malha"),
+                Descricao = "Arma numa mão e magia na outra: meio conjurador (espaços a partir do nível 2) e ataque extra no nível 5." },
+        };
+    }
+
     public static void ParaDnd(Mesa m)
     {
         m.Sistema = Sistemas.Dnd;
@@ -198,6 +224,15 @@ public static class Exemplos
                 case "Lobo": F(p, 12, 15, 12, 3, 12, 6, 11, 13, Array.Empty<Atributo>(), Atributo.Sab, 0, 8); break;
             }
         }
+        // progressão dos heróis de exemplo: quem conjura ganha espaços pela tabela; quem luta com arma, ataque extra
+        foreach (var p in m.Personagens)
+            switch (p.Nome)
+            {
+                case "Bram": p.Dnd.Conjurador = "nenhum"; p.Dnd.AtaquesExtras = 2; break;
+                case "Kael": p.Dnd.Conjurador = "nenhum"; p.Dnd.AtaquesExtras = 1; break;
+                case "Lyra": p.Dnd.Conjurador = "completo"; break;
+                case "Irmã Sol": p.Dnd.Conjurador = "completo"; break;
+            }
         foreach (var p in todos) p.VidaAtual = Regras.VidaMax(p, m);
 
         // armas e armaduras no jeito do D&D (dado da arma, propriedades, tipo de armadura)
@@ -245,6 +280,7 @@ public static class Exemplos
         var livros = m.Consumiveis.Where(c => c.Efeito == "Livro").Select(c => c.Id).ToHashSet();
         m.Consumiveis.RemoveAll(c => livros.Contains(c.Id));
         foreach (var p in todos) p.Inventario.RemoveAll(i => i.Tipo == "consumivel" && livros.Contains(i.RefId));
+        if (m.Arquetipos.Count == 0) m.Arquetipos.AddRange(ArquetiposPadrao(m));
     }
 
     private static Consumivel Cons(Mesa m, string nome, string desc, string efeito, int q, int f,

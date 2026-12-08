@@ -32,13 +32,14 @@ public static class Visao
             m.Resumo,
             Jogadores = m.Jogadores.Select(j => new { j.Id, j.Nome, j.Cor, j.Skin }),
             Personagens = m.Personagens.Where(Enxerga).Select(p => Personagem(p, m)),
-            Skills = m.Skills.Select(s => new
+            Skills = m.Skills.Where(s => !s.Proposta || mestre || (jogadorId is int jp && s.PropostaPor == jp)).Select(s => new
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Recarga, s.Som, s.Condicao, s.Superficie, CustoPa = Regras.CustoSkill(s),
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
                 s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador,
-                s.UsosPorDescanso, s.VoltaNoDescanso
+                s.UsosPorDescanso, s.VoltaNoDescanso,
+                s.Proposta, s.PropostaPor, s.PropostaPara
             }),
             m.Equipamentos,
             m.Consumiveis,
@@ -61,6 +62,8 @@ public static class Visao
             MapasSalvos = mestre ? m.MapasSalvos : null,
             m.Sistema,
             m.SorteSuave,
+            m.JogadoresPropoem,
+            Arquetipos = mestre ? m.Arquetipos : null,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,
@@ -101,6 +104,7 @@ public static class Visao
             Resist = RegrasDnd.Seis.ToDictionary(a => a.ToString(), a => RegrasDnd.Resistencia(p, a, m)),
             Caido = RegrasDnd.Caido(p, m),
             PontosLivres = RegrasDnd.PontosLivres(p),
+            AtaquesPorAcao = RegrasDnd.AtaquesPorAcao(p),
             Sintonizados = RegrasDnd.Sintonizados(p, m),
         } : null,
         p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,

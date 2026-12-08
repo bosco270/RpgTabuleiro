@@ -238,6 +238,29 @@ public partial class MotorCombate
         foreach (var h in herois) DarXp(m, h, xp);
     }
 
+    /// <summary>
+    /// D&D: quando um herói sobe de nível, uma nota só para o mestre. As skills não vêm de tabela: a nota lembra que é
+    /// uma boa hora para uma skill nova (livro, treino, recompensa, criar junto) e aponta o que o nível costuma trazer.
+    /// </summary>
+    public static void DicaDeNivel(Mesa m, Personagem p)
+    {
+        if (!m.EhDnd || p.Npc || p.InvocadoPor != null) return;
+        int n = p.Level;
+        var dicas = new List<string>();
+        int qtd = p.SkillIds.Count(id => m.Skill(id)?.Sistema == Sistemas.Dnd);
+        dicas.Add($"Boa hora para uma skill nova: livro, treino, recompensa ou criar junto com quem joga. Hoje {(qtd == 0 ? "não tem nenhuma" : $"tem {qtd}")}.");
+        if (RegrasDnd.NiveisDeMelhoria.Contains(n)) dicas.Add("Ganhou 2 pontos de atributo: quem joga distribui na ficha.");
+        // primeira vez que alcança um nível de magia
+        int maior = p.Dnd.Espacos.FindLastIndex(x => x > 0) + 1;
+        if (maior > 0 && p.Dnd.Conjurador is "completo" or "meio" && RegrasDnd.EspacosPara(p.Dnd.Conjurador, n - 1).FindLastIndex(x => x > 0) + 1 < maior)
+            dicas.Add($"Agora alcança magia de {maior}º nível: uma magia nova desse nível cai bem.");
+        if (n == 5 && p.Dnd.AtaquesExtras == 0 && p.Dnd.Conjurador is "nenhum" or "manual" && p.Dnd.Espacos.Sum() == 0)
+            dicas.Add("No nível 5, quem luta com arma costuma ganhar ataque extra (Editar → Progressão).");
+        if (n is 3 or 6 or 10 or 14) dicas.Add("No D&D, este é um nível em que costuma chegar uma habilidade marcante: um golpe com usos por descanso, uma reação especial...");
+        var e = Registrar(m, "sistema", $"📈 Só para o mestre: {p.Nome} chegou ao nível {n}.\n" + string.Join("\n", dicas.Select(d => "• " + d)), autor: p);
+        e.Privado = true;
+    }
+
     public void DarXp(Mesa m, Personagem p, int xp)
     {
         if (m.Combate?.Ativo == true && xp > 0) m.Combate.Stats(p.Id).Xp += xp;
@@ -250,6 +273,7 @@ public partial class MotorCombate
             if (m.EhDnd)
             {
                 Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p).Som = "buff";
+                DicaDeNivel(m, p);
                 continue;
             }
             p.VidaAtual += Regras.VidaMax(p, m) - vidaAntes;

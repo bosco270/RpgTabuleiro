@@ -69,7 +69,12 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: 
   const p = prof(nivel);
   const grupo = nivelDoGrupo(mesa);
   const ref = referenciaInimigo(grupo);
-  const avisos = avaliarFicha(f, nivel, npc, grupo, comArmadura);
+  const conj = f.conjurador ?? "manual";
+  // fora do manual, o que vale é a tabela do nível (o servidor recalcula ao salvar)
+  const espacos = conj === "manual" ? f.espacos : espacosPara(conj, nivel);
+  const avisos = avaliarFicha({ ...f, espacos }, nivel, npc, grupo, comArmadura);
+  const extras = f.ataquesExtras ?? 0;
+  const ataquesAgora = 1 + [5, 11, 20].slice(0, extras).filter((n) => nivel >= n).length;
   const vs = vidaSugerida(f.dadoVida, nivel, f.con);
   // matriz padrão: o maior valor de agora recebe 15, o segundo 14... (mantém a ideia de quem é bom em quê)
   const usarMatriz = () => {
@@ -120,6 +125,19 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: 
       </p>
       {avisos.map((a, i) => <p key={i} className={`aviso-equilibrio ${a.nivel}`}>{a.nivel === "ok" ? "✓ " : "⚠ "}{a.texto}</p>)}
 
+      <fieldset className="progressao-dnd">
+        <legend>Progressão <span className="sutil">(como o personagem cresce; as skills continuam livres)</span></legend>
+        <label title="Quem luta com arma costuma ganhar um 2º ataque por ação no nível 5">Ataque extra
+          <select value={extras} onChange={(e) => muda("ataquesExtras", Number(e.target.value))}>
+            <option value={0}>Nenhum (1 ataque por ação)</option>
+            <option value={1}>+1 ataque no nível 5</option>
+            <option value={2}>+1 no nível 5 e +1 no 11</option>
+            <option value={3}>+1 no nível 5, no 11 e no 20</option>
+          </select>
+        </label>
+        <span className="sutil">Agora: {ataquesAgora} ataque{ataquesAgora > 1 ? "s" : ""} por ação. No D&D, quem luta com arma costuma ter o primeiro (+1 no 5); só o combatente puro chega aos outros.</span>
+      </fieldset>
+
       <fieldset className="resist-dnd">
         <legend>Testes de resistência proficientes <span className="sutil">(soma {sinal(p)})</span></legend>
         {SEIS.map((a) => (
@@ -139,19 +157,26 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: 
           </select>
         </label>
         <span className="sutil">CD {8 + p + mod(f[chave(f.atributoMagia)])} · acerto de magia {sinal(p + mod(f[chave(f.atributoMagia)]))}</span>
+        <label title="Fora do 'escritos à mão', os espaços acompanham o nível sozinhos">Espaços de magia
+          <select value={conj} onChange={(e) => {
+            const c = e.target.value as NonNullable<FichaDnd["conjurador"]>;
+            setF({ ...f, conjurador: c, espacos: c === "manual" ? f.espacos : espacosPara(c, nivel) });
+          }}>
+            <option value="completo">Conjurador completo (desde o nível 1, até magia de 9º)</option>
+            <option value="meio">Meio conjurador (começa no nível 2, até magia de 5º)</option>
+            <option value="nenhum">Sem magia (golpes com usos por descanso)</option>
+            <option value="manual">Escritos à mão</option>
+          </select>
+        </label>
         <div className="espacos-edit" aria-label="Espaços de magia por nível">
-          {f.espacos.map((n, i) => (
+          {espacos.map((n, i) => (
             <label key={i} title={`Espaços de magia de nível ${i + 1}`}>{i + 1}º
-              <input type="number" min={0} max={9} value={n} onChange={(e) => muda("espacos", f.espacos.map((x, j) => (j === i ? Math.max(0, Math.min(9, Number(e.target.value))) : x)))} />
+              <input type="number" min={0} max={9} value={n} disabled={conj !== "manual"}
+                onChange={(e) => muda("espacos", f.espacos.map((x, j) => (j === i ? Math.max(0, Math.min(9, Number(e.target.value))) : x)))} />
             </label>
           ))}
         </div>
-        <div className="espacos-sugestao">
-          <span className="sutil">Preencher para o nível {nivel}:</span>
-          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("completo", nivel))} title="Mago, clérigo: espaços desde o nível 1, até magia de 9º">Conjurador completo</button>
-          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("meio", nivel))} title="Paladino, patrulheiro: começa no nível 2, até magia de 5º">Meio conjurador</button>
-          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("nenhum", nivel))} title="Guerreiro, ladino: sem espaços (use golpes com usos por descanso)">Sem magia</button>
-        </div>
+        {conj !== "manual" && <p className="sutil">Os espaços seguem o nível sozinhos: ao subir de nível, os novos aparecem na hora.</p>}
       </fieldset>
     </>
   );

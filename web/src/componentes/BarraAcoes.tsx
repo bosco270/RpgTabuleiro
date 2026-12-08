@@ -53,6 +53,10 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
   const validas = skillsDoSistema(mesa);
   const skills = ator ? ator.skillIds.map((id) => validas.find((s) => s.id === id)).filter(Boolean) as Skill[] : [];
   const arma = ator ? mesa.equipamentos.find((e) => e.id === ator.armaId) : undefined;
+  // ataque extra: a ação já foi gasta no 1º golpe, mas ainda sobram ataques dela
+  const porAcao = ator?.dnd2?.ataquesPorAcao ?? 1;
+  const sobraAtaque = !!est?.atacou && (est?.ataquesFeitos ?? 0) < porAcao;
+  const podeAtacarDnd = !!est && (!est.acaoUsada || sobraAtaque);
   const livres = !ator ? 0 : ehDnd(mesa) ? ator.dnd2?.pontosLivres ?? 0 : ator.calc.pontosTotais !== null ? ator.calc.pontosTotais - ator.calc.pontosUsados : 0;
 
   const motivoSkill = (s: Skill): string | null => {
@@ -80,7 +84,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
       if (!podeAgir) return;
       const k = e.key.toLowerCase();
       if (k === "m") setModo({ tipo: "mover" });
-      else if (k === "a" && !(dnd && est?.acaoUsada)) setModo({ tipo: "atacar" });
+      else if (k === "a" && !(dnd && !podeAtacarDnd)) setModo({ tipo: "atacar" });
       else if (k === "p") aoPassar();
       else if (k === "l" && ator && !dnd && ator.paAtual >= 1) aoAlerta();
       else if (k === "d" && dnd && est && !est.acaoUsada) chamar?.("POST", "/combate/disparada", { personagemId: ator!.id });
@@ -146,12 +150,12 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
             <button className={`acao ${ativo("mover") ? "ligada" : ""}`} onClick={() => setModo(ativo("mover") ? { tipo: "nada" } : { tipo: "mover" })}>
               <span className="acao-icone">👣</span><span className="acao-nome">Mover</span><span className="acao-tecla">M</span>
             </button>
-            <button className={`acao ${ativo("atacar") && !(modo.tipo === "atacar" && modo.secundaria) ? "ligada" : ""}`} disabled={dnd ? !!est?.acaoUsada : ator.paAtual < 2}
+            <button className={`acao ${ativo("atacar") && !(modo.tipo === "atacar" && modo.secundaria) ? "ligada" : ""}`} disabled={dnd ? !podeAtacarDnd : ator.paAtual < 2}
               onClick={() => setModo(ativo("atacar") ? { tipo: "nada" } : { tipo: "atacar" })}
               title={dnd
-                ? `${arma?.nome ?? "Punhos"}: d20 ${ator.dnd2 ? (ator.dnd2.acertoArma >= 0 ? "+" : "") + ator.dnd2.acertoArma : ""} contra a CA; dano ${arma ? `${arma.quantidade}d${arma.faces}` : "1"} + ${arma?.atributo === "Des" ? "DES" : "FOR"}, alcance ${arma?.alcance ?? 1}. Gasta a ação.`
+                ? `${arma?.nome ?? "Punhos"}: d20 ${ator.dnd2 ? (ator.dnd2.acertoArma >= 0 ? "+" : "") + ator.dnd2.acertoArma : ""} contra a CA; dano ${arma ? `${arma.quantidade}d${arma.faces}` : "1"} + ${arma?.atributo === "Des" ? "DES" : "FOR"}, alcance ${arma?.alcance ?? 1}. Gasta a ação${porAcao > 1 ? ` (${porAcao} ataques por ação; dá para andar entre eles)` : ""}.`
                 : arma ? `${arma.nome}: ${arma.quantidade}d${arma.faces} + ${arma.atributo.toUpperCase()}, alcance ${arma.alcance}` : "Punhos: 1d3 + FOR"}>
-              <span className="acao-icone">⚔️</span><span className="acao-nome">Atacar</span><span className="acao-custo">{dnd ? "●" : 2}</span><span className="acao-tecla">A</span>
+              <span className="acao-icone">⚔️</span><span className="acao-nome">Atacar</span><span className="acao-custo">{dnd ? (porAcao > 1 ? `● ${Math.max(0, porAcao - (est?.ataquesFeitos ?? 0))}/${porAcao}` : "●") : 2}</span><span className="acao-tecla">A</span>
             </button>
             {dnd && est && (() => {
               // duas armas leves: depois do ataque, a outra mão ataca com a ação bônus

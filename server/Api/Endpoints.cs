@@ -11,6 +11,8 @@ public record AjusteDto(int? Vida, int? Pa);
 public record NomeMapaDto(string? Nome);
 public record SistemaDto(string Sistema);
 public record SorteSuaveDto(string Modo);
+public record PropostasDto(bool Ligado);
+public record PropostaDto(int PersonagemId, Skill Skill);
 public record EspacoDto(int Nivel, int Mudanca);
 public record VantagemDto(string? Tipo);
 public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId, bool Secundaria = false);
@@ -189,6 +191,7 @@ public static class Endpoints
             {
                 var extra = RegrasDnd.SubirNivel(p);
                 MotorCombate.Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + extra, autor: p).Som = "buff";
+                MotorCombate.DicaDeNivel(m, p);
                 return;
             }
             p.VidaAtual = Regras.VidaMax(p, m);
@@ -248,6 +251,55 @@ public static class Endpoints
             var s = new Skill { Id = m.NovoId(), Sistema = m.Sistema };
             CopiarSkill(dto, s);
             m.Skills.Add(s);
+        }));
+
+        // ------------------------------------------------ propostas de skill dos jogadores
+        mesa.MapPut("/propostas", (string id, PropostasDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.JogadoresPropoem = dto.Ligado;
+            MotorCombate.Registrar(m, "sistema", dto.Ligado ? "💡 Os jogadores agora podem propor skills para os próprios personagens (pela ficha). O mestre aprova, ajusta ou recusa."
+                : "💡 Propostas de skill fechadas.");
+        }));
+        mesa.MapPost("/skills/propor", (string id, PropostaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var j = q.Jogador ?? throw new UnauthorizedAccessException("Entre na mesa primeiro.");
+            if (!m.JogadoresPropoem) throw new RegraException("O mestre não abriu propostas de skill nesta mesa.");
+            var p = m.Personagem(dto.PersonagemId) ?? throw new RegraException("Personagem não encontrado.");
+            if (p.JogadorId != j.Id) throw new UnauthorizedAccessException("Só dá para propor skill para o seu personagem.");
+            if (m.Skills.Count(s => s.Proposta && s.PropostaPor == j.Id) >= 3) throw new RegraException("Você já tem 3 propostas esperando o mestre.");
+            var s = new Skill { Id = m.NovoId(), Sistema = m.Sistema, Proposta = true, PropostaPor = j.Id, PropostaPara = p.Id };
+            CopiarSkill(dto.Skill, s);
+            if (s.Categoria == CategoriaSkill.Invocacao) throw new RegraException("Invocação usa o bestiário do mestre: peça para ele montar.");
+            m.Skills.Add(s);
+            var e = MotorCombate.Registrar(m, "sistema", $"💡 {j.Nome} propôs a skill [{s.Nome}] para {p.Nome}. O mestre vê em Preparar → Skills.", autor: p);
+            e.Privado = true; e.Jogadores = new() { j.Id };
+        }));
+        mesa.MapPost("/skills/{sid:int}/aprovar", (string id, int sid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var s = m.Skill(sid) ?? throw new RegraException("Proposta não encontrada.");
+            if (!s.Proposta) throw new RegraException("Essa skill não é uma proposta.");
+            var p = m.Personagem(s.PropostaPara ?? 0);
+            if (p != null && p.SkillIds.Count >= Regras.SkillsConhecidasMax)
+                throw new RegraException($"{p.Nome} já conhece {Regras.SkillsConhecidasMax} skills. Tire uma antes (Editar).");
+            s.Proposta = false;
+            if (p != null && !p.SkillIds.Contains(s.Id)) p.SkillIds.Add(s.Id);
+            MotorCombate.Registrar(m, "narracao", $"✨ O mestre aprovou [{s.Nome}]{(p != null ? $": {p.Nome} aprendeu!" : ".")}", autor: p).Som = "buff";
+            s.PropostaPor = s.PropostaPara = null;
+        }));
+        mesa.MapDelete("/skills/{sid:int}/proposta", (string id, int sid, string? motivo, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var s = m.Skill(sid) ?? throw new RegraException("Proposta não encontrada.");
+            if (!s.Proposta) throw new RegraException("Essa skill não é uma proposta.");
+            bool dono = q.Jogador != null && s.PropostaPor == q.Jogador.Id;
+            if (!q.Mestre && !dono) throw new UnauthorizedAccessException("Essa proposta não é sua.");
+            m.Skills.Remove(s);
+            if (q.Mestre && s.PropostaPor is int jid)
+            {
+                var e = MotorCombate.Registrar(m, "sistema", $"💡 O mestre recusou a proposta [{s.Nome}]" + (string.IsNullOrWhiteSpace(motivo) ? "." : $": {Limitar(motivo, 200)}"));
+                e.Privado = true; e.Jogadores = new() { jid };
+            }
         }));
 
         mesa.MapPut("/skills/{sid:int}", (string id, int sid, Skill dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
@@ -562,6 +614,42 @@ public static class Endpoints
         }));
 
         // ---------------------------------------------------------------- sistema de regras
+        // --------------------------------------------------------------- arquétipos (D&D, só o mestre)
+        mesa.MapPost("/arquetipos", (string id, Arquetipo dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Arquetipos.Count >= 40) throw new RegraException("Já são 40 arquétipos. Apague algum antes.");
+            var a = new Arquetipo { Id = m.NovoId() };
+            CopiarArquetipo(dto, a, m);
+            m.Arquetipos.Add(a);
+        }));
+        mesa.MapPut("/arquetipos/{aid:int}", (string id, int aid, Arquetipo dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            CopiarArquetipo(dto, m.Arquetipos.FirstOrDefault(x => x.Id == aid) ?? throw new RegraException("Arquétipo não encontrado."), m);
+        }));
+        mesa.MapPost("/arquetipos/{aid:int}/duplicar", (string id, int aid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var o = m.Arquetipos.FirstOrDefault(x => x.Id == aid) ?? throw new RegraException("Arquétipo não encontrado.");
+            var a = new Arquetipo { Id = m.NovoId() };
+            CopiarArquetipo(o, a, m);
+            a.Nome = Limitar($"{o.Nome} (cópia)", 40);
+            m.Arquetipos.Insert(m.Arquetipos.IndexOf(o) + 1, a);
+        }));
+        mesa.MapDelete("/arquetipos/{aid:int}", (string id, int aid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Arquetipos.RemoveAll(x => x.Id == aid);
+        }));
+        // traz de volta os quatro prontos (os que já existem com o mesmo nome ficam como estão)
+        mesa.MapPost("/arquetipos/padrao", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            foreach (var a in Exemplos.ArquetiposPadrao(m))
+                if (!m.Arquetipos.Any(x => x.Nome == a.Nome)) m.Arquetipos.Add(a);
+        }));
+
         mesa.MapPut("/sorte-suave", (string id, SorteSuaveDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
@@ -736,7 +824,7 @@ public static class Endpoints
         p.MagicosIds = (d.MagicosIds ?? new()).Where(i => m.Equipamento(i)?.Tipo == TipoEquipamento.Amuleto).Distinct().Take(6).ToList();
         if (p.MagicosIds.Count(i => m.Equipamento(i)!.Sintonizacao) > RegrasDnd.SintonizacaoMax)
             throw new RegraException($"Cada personagem se sintoniza com no máximo {RegrasDnd.SintonizacaoMax} itens mágicos.");
-        p.SkillIds = (d.SkillIds ?? new()).Where(id => m.Skill(id) != null).Distinct().ToList();
+        p.SkillIds = (d.SkillIds ?? new()).Where(id => m.Skill(id) is { Proposta: false }).Distinct().ToList();
     }
 
     /// <summary>Copia a ficha D&D, mantendo o que é do jogo (espaços gastos, testes contra a morte).</summary>
@@ -755,7 +843,28 @@ public static class Endpoints
         f.For = novo.For; f.Des = novo.Des; f.Con = novo.Con; f.Int = novo.Int; f.Sab = novo.Sab; f.Car = novo.Car;
         f.VidaMax = novo.VidaMax; f.Ca = novo.Ca; f.Deslocamento = novo.Deslocamento; f.AtributoMagia = novo.AtributoMagia;
         f.Resistencias = novo.Resistencias; f.Espacos = novo.Espacos; f.DadoVida = novo.DadoVida;
+        f.Conjurador = RegrasDnd.TiposConjurador.Contains(d.Conjurador) ? d.Conjurador : "manual";
+        f.AtaquesExtras = Math.Clamp(d.AtaquesExtras, 0, 3);
+        RegrasDnd.AplicarConjurador(p);
         for (int i = 0; i < 9; i++) f.EspacosUsados[i] = Math.Min(f.EspacosUsados[i], f.Espacos[i]);
+    }
+
+    private static void CopiarArquetipo(Arquetipo d, Arquetipo a, Mesa m)
+    {
+        a.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Arquétipo sem nome" : d.Nome, 40);
+        a.Descricao = Limitar(d.Descricao ?? "", 600);
+        a.DadoVida = d.DadoVida is 6 or 8 or 10 or 12 ? d.DadoVida : 8;
+        a.Resistencias = (d.Resistencias ?? new()).Distinct().Take(6).ToList();
+        // prioridade: os seis, sem repetir; o que faltar vai no fim
+        var ordem = (d.Prioridade ?? new()).Distinct().Where(RegrasDnd.Seis.Contains).ToList();
+        a.Prioridade = ordem.Concat(RegrasDnd.Seis.Where(x => !ordem.Contains(x))).ToList();
+        a.AtributoMagia = d.AtributoMagia;
+        a.Conjurador = RegrasDnd.TiposConjurador.Contains(d.Conjurador) ? d.Conjurador : "nenhum";
+        a.AtaquesExtras = Math.Clamp(d.AtaquesExtras, 0, 3);
+        a.Deslocamento = Math.Clamp(d.Deslocamento, 1, 20);
+        a.ArmaId = Tipo(m, d.ArmaId, TipoEquipamento.Arma);
+        a.ArmaduraId = Tipo(m, d.ArmaduraId, TipoEquipamento.Armadura);
+        a.SecundariaId = m.Equipamento(d.SecundariaId)?.Tipo is TipoEquipamento.Arma or TipoEquipamento.Escudo ? d.SecundariaId : null;
     }
 
     private static int? Tipo(Mesa m, int? id, TipoEquipamento t) => m.Equipamento(id)?.Tipo == t ? id : null;

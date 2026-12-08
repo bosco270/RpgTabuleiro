@@ -367,7 +367,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
       c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
       for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
-        for (const [id, icone, nome, dica] of SECOES[m])
+        for (const [id, icone, nome, dica] of SECOES[m].filter(([x]) => x !== "arquetipos" || ehDnd(mesa)))
           c.push({ id: `sec-${m}-${id}`, grupo: rotulo, nome: `${icone} ${nome}`, busca: `${dica} novo nova criar editar`, rodar: () => usarModoMesa(m, id) });
     }
     // personagens

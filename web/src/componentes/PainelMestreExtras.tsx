@@ -285,6 +285,15 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   return (
     <div className="aba form">
       <SecaoSistema mesa={mesa} chamar={chamar} />
+      <section className="secao-propostas">
+        <h3>Skills dos jogadores</h3>
+        <label className="check">
+          <input type="checkbox" checked={!!mesa.jogadoresPropoem} onChange={(e) => chamar("PUT", "/propostas", { ligado: e.target.checked })} />
+          Jogadores podem propor skills para os próprios personagens
+        </label>
+        <p className="sutil">Eles montam no mesmo construtor, pela ficha, com a mesma ajuda de equilíbrio. A proposta chega em Preparar → Skills,
+          e você aprova, ajusta ou recusa. Até lá, ninguém usa. Cada jogador pode ter até 3 propostas esperando.</p>
+      </section>
       <SecaoNotas mesa={mesa} chamar={chamar} linhas={14} />
       <SecaoBackup mesa={mesa} chamar={chamar} />
     </div>

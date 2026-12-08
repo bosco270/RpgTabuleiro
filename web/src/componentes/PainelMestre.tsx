@@ -11,17 +11,19 @@ import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
 import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
 import { AbaItensDnd } from "./ItensDnd";
-import { LIM_DND, NOME_ATR, SEIS, custoDnd, descreverDnd, ehDnd, skillsDoSistema } from "../jogo/dnd";
+import { AbaArquetipos, EscolherArquetipo } from "./Arquetipos";
+import { LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, ehDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
-export type Aba = "combate" | "aovivo" | "personagens" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
+export type Aba = "combate" | "aovivo" | "personagens" | "arquetipos" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
 export type ModoMesa = "preparar" | "jogar";
 
 /** As seções de cada modo, na ordem do menu (ícone, nome, para que serve). */
 export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
   preparar: [
     ["personagens", "👥", "Personagens", "Heróis e NPCs da mesa"],
+    ["arquetipos", "🧭", "Arquétipos", "Modelos opcionais para montar personagens (D&D)"],
     ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
     ["skills", "✨", "Skills", "Magias, golpes e habilidades"],
     ["itens", "🎒", "Itens", "Armas, armaduras, amuletos e consumíveis"],
@@ -50,7 +52,8 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
   aba: Aba;
   setAba: (a: Aba) => void;
 }) {
-  const secoes = SECOES[modoMesa];
+  // arquétipos são do D&D
+  const secoes = SECOES[modoMesa].filter(([id]) => id !== "arquetipos" || ehDnd(mesa));
   const atual = secoes.find(([id]) => id === aba) ?? secoes[0];
   if (!aberto && modoMesa === "jogar") return null;
   return (
@@ -70,6 +73,7 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
         {atual[0] === "combate" && <AbaCombate mesa={mesa} chamar={chamar} />}
         {atual[0] === "aovivo" && <AbaAoVivo mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
         {atual[0] === "personagens" && <AbaPersonagens mesa={mesa} chamar={chamar} setModo={setModo} abrirImagem={abrirImagem} abrirMochila={abrirMochila} />}
+        {atual[0] === "arquetipos" && <AbaArquetipos mesa={mesa} chamar={chamar} />}
         {atual[0] === "skills" && <AbaSkills mesa={mesa} chamar={chamar} />}
         {atual[0] === "itens" && <AbaItens mesa={mesa} chamar={chamar} />}
         {atual[0] === "mapa" && <AbaMapa mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
@@ -255,6 +259,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         </label>
       )}
 
+      {dnd && <EscolherArquetipo mesa={mesa} p={{ ...p, dnd: p.dnd ?? fichaDndPadrao() }} setP={setP} />}
       {dnd ? (
         <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} comArmadura={!!p.armaduraId} />
       ) : (<>
@@ -331,7 +336,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
 
 // ======================================================================== skills
 
-const novaSkill = (): Skill => ({
+export const novaSkill = (): Skill => ({
   id: 0, nome: "", historia: "", categoria: "Dano", formato: "Alvo", alcance: 1, tamanhoArea: 1,
   quantidade: 2, faces: 6, atributo: "Int", afeta: "Inimigos", duracaoBuff: 2, recarga: 0, custoPa: 0, som: "", condicao: "", superficie: "",
 });
@@ -341,8 +346,17 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const dnd = ehDnd(mesa);
   if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} dnd={dnd} />;
   const lista = skillsDoSistema(mesa);
+  const propostas = propostasDeSkill(mesa);
   return (
     <div className="aba">
+      {propostas.length > 0 && (
+        <section className="propostas">
+          <h3>💡 Propostas dos jogadores <span className="sutil">{propostas.length}</span></h3>
+          <ul className="lista-itens">
+            {propostas.map((s) => <PropostaSkill key={s.id} s={s} mesa={mesa} chamar={chamar} aoAjustar={() => setEditando(s)} />)}
+          </ul>
+        </section>
+      )}
       <button className="botao principal" onClick={() => setEditando(dnd ? { ...novaSkill(), sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true, quantidade: 1, faces: 10 } : novaSkill())}>
         {dnd ? "Novo ataque ou magia" : "Nova skill"}
       </button>
@@ -359,6 +373,42 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Uma proposta de skill de jogador, para o mestre aprovar, ajustar ou recusar. */
+function PropostaSkill({ s, mesa, chamar, aoAjustar }: { s: Skill; mesa: Mesa; chamar: Chamar; aoAjustar: () => void }) {
+  const [recusando, setRecusando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const dnd = ehDnd(mesa);
+  const para = mesa.personagens.find((p) => p.id === s.propostaPara);
+  const quem = mesa.jogadores.find((j) => j.id === s.propostaPor);
+  const aviso = dnd ? avaliarMagia(s) : null;
+  return (
+    <li className="proposta">
+      <div className="item-texto">
+        <strong>{s.nome} <span className="sutil">· {dnd ? custoDnd(s, true) : `${s.custoPa} PA`}</span></strong>
+        <span className="sutil">{quem?.nome ?? "Um jogador"} propôs para {para?.nome ?? "?"} · {dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</span>
+        {s.historia && <em>{s.historia}</em>}
+        {aviso && <span className={`aviso-equilibrio ${aviso.nivel}`}>{aviso.nivel === "ok" ? "✓ " : "⚠ "}{aviso.texto}</span>}
+      </div>
+      {recusando ? (
+        <form className="linha" onSubmit={async (e) => {
+          e.preventDefault();
+          await chamar("DELETE", `/skills/${s.id}/proposta?motivo=${encodeURIComponent(motivo)}`, undefined, "Proposta recusada");
+        }}>
+          <input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Por quê? (opcional, só quem propôs vê)" aria-label="Motivo" />
+          <button type="submit" className="botao mini perigo">Recusar</button>
+          <button type="button" className="botao mini" onClick={() => setRecusando(false)}>Voltar</button>
+        </form>
+      ) : (
+        <div className="item-botoes">
+          <button className="principal" onClick={() => chamar("POST", `/skills/${s.id}/aprovar`, undefined, `${para?.nome ?? "O personagem"} aprendeu ${s.nome}`)}>Aprovar</button>
+          <button onClick={aoAjustar} title="Abre o construtor; salve e depois aprove">Ajustar</button>
+          <button onClick={() => setRecusando(true)}>Recusar</button>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -445,8 +495,11 @@ function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
   );
 }
 
-function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, dnd }: {
+export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, dnd, aoSalvar, titulo, textoBotao }: {
   inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[]; dnd: boolean;
+  /** Troca o salvar normal (ex.: jogador propondo uma skill). */
+  aoSalvar?: (s: Skill) => Promise<boolean>;
+  titulo?: string; textoBotao?: string;
 }) {
   const lim = dnd ? { ...limBase, ...LIM_DND } : limBase;
   const [s, setS] = useState<Skill>(inicial);
@@ -458,13 +511,13 @@ function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, 
 
   const salvar = async () => {
     if (ehInvoca && !s.modeloId) { alert("Escolha qual criatura do bestiário aparece."); return; }
-    const ok = novo ? await chamar("POST", "/skills", s, "Skill criada") : await chamar("PUT", `/skills/${s.id}`, s, "Skill salva");
+    const ok = aoSalvar ? await aoSalvar(s) : novo ? await chamar("POST", "/skills", s, "Skill criada") : await chamar("PUT", `/skills/${s.id}`, s, "Skill salva");
     if (ok) aoFechar();
   };
 
   return (
     <form className="aba form" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
-      <h3>{novo ? (dnd ? "Novo ataque ou magia" : "Nova skill") : `Editar ${inicial.nome}`}</h3>
+      <h3>{titulo ?? (novo ? (dnd ? "Novo ataque ou magia" : "Nova skill") : `Editar ${inicial.nome}`)}</h3>
       <label>Nome<input value={s.nome} onChange={(e) => muda("nome", e.target.value)} required maxLength={40} /></label>
       <label>A historinha<textarea rows={2} value={s.historia} onChange={(e) => muda("historia", e.target.value)} maxLength={1000}
         placeholder="De onde vem esse poder? Como ele parece quando é usado?" /></label>
@@ -633,9 +686,9 @@ function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, 
       )}
 
       <div className="form-botoes">
-        <button type="submit" className="botao principal">{novo ? "Criar" : "Salvar"}</button>
+        <button type="submit" className="botao principal">{textoBotao ?? (novo ? "Criar" : "Salvar")}</button>
         <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>
-        {!novo && <button type="button" className="botao perigo" onClick={async () => {
+        {!novo && !aoSalvar && <button type="button" className="botao perigo" onClick={async () => {
           if (confirm(`Apagar a skill ${inicial.nome}? Ela sai de todos os personagens.`) && await chamar("DELETE", `/skills/${inicial.id}`, undefined, "Skill apagada")) aoFechar();
         }}>Apagar</button>}
       </div>

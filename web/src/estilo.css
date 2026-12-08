@@ -1694,3 +1694,25 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .resumo-dnd .ficha-pontos { margin: 0; }
 .resumo-dnd .ficha-pontos small { opacity: .75; font-weight: 400; }
 .resumo-dnd .ficha-pontos { border-radius: 8px; padding: 5px 10px; display: block; }
+
+/* ======================================================== arquétipos */
+.lista-arquetipos li { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.lista-arquetipos li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lista-arquetipos li small { opacity: .8; }
+.lista-arquetipos .botoes { display: flex; gap: 4px; flex-wrap: wrap; flex: none; }
+.prioridade-arquetipo ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 12px; }
+.prioridade-arquetipo li { display: flex; align-items: center; gap: 6px; }
+.prioridade-arquetipo li > span { width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; opacity: .75; }
+.prioridade-arquetipo li strong { flex: 1; }
+.arquetipo-escolha .linha { align-items: center; }
+.arquetipo-escolha select { width: auto; }
+
+/* ======================================================== propostas de skill */
+.propostas { border: 1px dashed color-mix(in srgb, var(--destaque, #e6b84a) 60%, transparent); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+.propostas h3 { margin-top: 0; }
+.propostas li.proposta { flex-wrap: wrap; }
+.propostas li.proposta em { opacity: .8; }
+.propostas li.proposta form.linha { width: 100%; align-items: center; }
+.propostas-minhas li { opacity: .8; align-items: center; }
+.proposta-janela { max-height: 90vh; overflow: auto; }
+.secao-propostas { margin-top: 14px; }

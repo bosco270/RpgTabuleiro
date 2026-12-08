@@ -5,36 +5,19 @@ As regras em si estão no [REGRAS.md](REGRAS.md).
 
 ## Onde paramos (08/12/2026)
 
-O D&D está jogável de ponta a ponta. Nesta rodada entraram:
-- usos por descanso;
-- sorte suave;
-- pose "caído" e ataque em herói caído;
-- esquiva com pulinho e tombo ao cair;
-- filtro "Só os meus" na crônica;
-- ajuda na criação de fichas.
-
-Os 91 testes passam. O próximo grande passo é **classes e níveis**, esperando três respostas:
-1. As classes são criadas pela mesa do zero, ou vêm 3 ou 4 modelos genéricos nossos para editar?
-2. As subclasses entram já ou ficam para depois?
-3. A multiclasse fica para bem depois?
+O D&D está jogável de ponta a ponta, e a grande decisão sobre classes foi tomada (veja Decisões): **nada de classes
+obrigatórias**. A progressão fica na ficha, os arquétipos são modelos opcionais, e as skills continuam livres,
+criadas pela mesa e agora também propostas pelos jogadores. Os 95 testes passam.
 
 ## O que falta
 
 Em ordem de prioridade (dá para mudar):
 
-1. **Classes e níveis** (segunda versão do D&D). A classe seria criada pela mesa, como as magias, com:
-   - dado de vida;
-   - 2 resistências;
-   - armaduras que sabe usar;
-   - tipo de conjurador (completo, meio ou nenhum), com os espaços de magia calculados pela tabela;
-   - uma trilha de níveis ("no nível X ganha a skill Y", ataque extra no nível 5).
-
-   Ao subir de nível, o personagem ganha tudo isso sozinho.
-2. **Ajuda em tudo o que se cria**: classes (quando existirem) e encontros, que mostrariam se a luta está fácil, média ou difícil.
-3. **Construtor de skill (extras, sem pressa)**: hitbox centrada no alvo, padrões prontos (cruz, anel, T),
+1. **Ajuda nos encontros**: mostrar se uma luta está fácil, média ou difícil para o grupo.
+2. **Construtor de skill (extras, sem pressa)**: hitbox centrada no alvo, padrões prontos (cruz, anel, T),
    casas com efeitos diferentes (centro cheio, bordas metade) e girar em 8 direções. Hoje ele já resolve.
-4. **Preparar (sem pressa)**: listas em mestre-detalhe e formulários padronizados. Hoje ele já está bom.
-5. **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
+3. **Preparar (sem pressa)**: listas em mestre-detalhe e formulários padronizados. Hoje ele já está bom.
+4. **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
    com tempo para escolher e tratar os áudios.
 
 ## Decisões
@@ -47,6 +30,19 @@ Em ordem de prioridade (dá para mudar):
   **Nenhum conteúdo pronto é importado** (magias, itens, monstros): tudo é criado pela mesa, com uma ajuda que
   compara com as faixas comuns do D&D e avisa quando algo foge muito.
 - Nenhuma skill do Legado vai para o D&D: a mesa D&D começa sem magias.
+
+**Classes (decidido em 08/12)**
+- A essência do projeto é o grupo criar as próprias skills junto com o mestre. Por isso **não há classes
+  obrigatórias**, subclasses nem árvores de habilidades: ninguém escolhe uma classe para descobrir o que pode usar.
+- **Personagem**, **skill**, **equipamento** e **progressão** são coisas separadas. A skill é independente
+  e pode ser dada a qualquer personagem.
+- A **progressão** fica na ficha: tipo de conjurador (os espaços seguem o nível) e ataque extra. Ela diz como o
+  personagem cresce, não quais skills ele tem.
+- **Arquétipos** são modelos opcionais (Combatente, Conjurador, Especialista, Híbrido) que o mestre duplica, muda
+  ou ignora. Aplicar preenche a ficha uma vez; o personagem não fica preso.
+- **Skills novas vêm pela história**: livros, treino, recompensa, criação junto. Ao subir de nível, o mestre recebe uma
+  nota só para ele. Os jogadores também podem **propor** skills, que o mestre aprova, ajusta ou recusa.
+- Multiclasse não se aplica (não há classes).
 
 **Escolhas pequenas que eu assumi (dá para mudar)**
 - Proficiência pelo nível (+2 a +6), sem classes por enquanto: todo mundo é proficiente com as próprias armas.
@@ -108,3 +104,10 @@ Em ordem de prioridade (dá para mudar):
 - Pose "caído" no prompt (4 poses numa imagem) e boneco que tomba de lado quando não tem a pose.
 - Esquiva com pulinho para o lado quando o ataque erra.
 - Filtro "Só os meus" na crônica ("Só os NPCs" para o mestre).
+
+**Progressão sem classes (08/12)**
+- Ficha com tipo de conjurador (espaços de magia automáticos pelo nível) e ataque extra (nível 5, 11, 20), com vários
+  ataques na mesma ação.
+- Arquétipos opcionais por mesa, com os 4 prontos, e "Começar por um arquétipo" no Editar.
+- Nota só para o mestre quando um herói sobe de nível.
+- Jogadores propõem skills pela ficha; o mestre aprova, ajusta ou recusa em Preparar → Skills.

@@ -12,6 +12,10 @@ export interface FichaDnd {
   espacos: number[]; espacosUsados: number[]; dadoVida: number; dadosVidaUsados: number; pontosAtributoUsados?: number;
   /** Usos gastos das skills com limite por descanso (id da skill → quantos). */
   usosGastos?: Record<string, number>;
+  /** Como os espaços de magia crescem: escritos à mão ou pela tabela do tipo de conjurador. */
+  conjurador?: "manual" | "completo" | "meio" | "nenhum";
+  /** Ataque extra: 0 nenhum; 1 = +1 no nível 5; 2 = também no 11; 3 = também no 20. */
+  ataquesExtras?: number;
   sucessos: number; falhas: number; estabilizado: boolean; morto: boolean;
 }
 
@@ -21,6 +25,8 @@ export interface CalcDnd {
   mods: Record<AtributoDnd, number>; resist: Record<AtributoDnd, number>; caido: boolean;
   /** Pontos de atributo para distribuir (ganha 2 nos níveis 4, 8, 12, 16 e 19). */
   pontosLivres?: number; sintonizados?: number;
+  /** Ataques com arma por ação (1 + ataque extra). */
+  ataquesPorAcao?: number;
 }
 /** No D&D o Amuleto é qualquer item mágico; o Escudo vai na mão livre. */
 export type TipoEquipamento = "Arma" | "Armadura" | "Amuleto" | "Escudo";
@@ -123,6 +129,8 @@ export interface Skill {
   resistencia?: AtributoDnd;
   metadeSePassar?: boolean;
   somaModificador?: boolean;
+  /** Proposta de um jogador esperando o mestre (ninguém usa nem aprende até ele aprovar). */
+  proposta?: boolean; propostaPor?: number | null; propostaPara?: number | null;
   /** D&D: usos por descanso (0 = sem esse limite). */
   usosPorDescanso?: number;
   /** D&D: em qual descanso os usos voltam. */
@@ -151,6 +159,8 @@ export interface EstadoCombatente {
   alerta?: boolean;
   /** D&D: o que já gastou neste turno. */
   acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean; atacou?: boolean;
+  /** D&D: ataques com arma já feitos nesta ação (ataque extra). */
+  ataquesFeitos?: number;
   /** D&D: vantagem/desvantagem dada pelo mestre para a próxima rolagem. */
   proximaRolagem?: "" | "vantagem" | "desvantagem";
 }
@@ -206,6 +216,10 @@ export interface Mesa {
   notasMestre: string | null;
   /** Só o mestre: mapas de batalha guardados. */
   mapasSalvos?: MapaSalvo[] | null;
+  /** Jogadores podem propor skills para os próprios personagens. */
+  jogadoresPropoem?: boolean;
+  /** D&D: arquétipos opcionais (só o mestre recebe). */
+  arquetipos?: Arquetipo[] | null;
   consumiveis: Consumivel[];
   testes: PedidoTeste[];
   modelos: Personagem[] | null;
@@ -240,3 +254,15 @@ export interface Votacao { id: number; pergunta: string; opcoes: string[]; votos
 export interface Agenda { quando: string | null; observacao: string; presencas: Record<string, string> }
 
 export type Papel = "mestre" | "jogador" | "visitante";
+
+/** Arquétipo do D&D: referência opcional para montar personagens. Aplicar preenche a ficha uma vez; nada fica preso. */
+export interface Arquetipo {
+  id: number; nome: string; descricao: string; dadoVida: number;
+  resistencias: AtributoDnd[];
+  /** Os seis atributos do mais importante para o menos (a matriz padrão vai nessa ordem). */
+  prioridade: AtributoDnd[];
+  atributoMagia: AtributoDnd;
+  conjurador: "manual" | "completo" | "meio" | "nenhum";
+  ataquesExtras: number; deslocamento: number;
+  armaId: number | null; armaduraId: number | null; secundariaId: number | null;
+}

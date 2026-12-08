@@ -71,6 +71,10 @@ public class Mesa
     /// <summary>D&D, opção do mestre para quem está começando: dados de dano e de cura nunca rolam menos que a metade.
     /// "" = desligada, "herois" = só os heróis, "todos" = heróis e inimigos.</summary>
     public string SorteSuave { get; set; } = "";
+    /// <summary>D&D: arquétipos (modelos opcionais de personagem). Aplicar um preenche a ficha uma vez; nada fica preso a ele.</summary>
+    public List<Arquetipo> Arquetipos { get; set; } = new();
+    /// <summary>Jogadores podem propor skills para os próprios personagens (o mestre aprova, ajusta ou recusa).</summary>
+    public bool JogadoresPropoem { get; set; }
     /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
     public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
@@ -264,6 +268,11 @@ public class FichaDnd
     public int DadosVidaUsados { get; set; }
     /// <summary>Pontos de atributo já gastos (ganha 2 nos níveis 4, 8, 12, 16 e 19).</summary>
     public int PontosAtributoUsados { get; set; }
+    /// <summary>Como os espaços de magia crescem: "manual" (escritos à mão), "completo", "meio" ou "nenhum".
+    /// Fora do manual, os espaços seguem a tabela do nível sozinhos.</summary>
+    public string Conjurador { get; set; } = "manual";
+    /// <summary>Ataque extra: 0 = nenhum; 1 = +1 ataque por ação no nível 5; 2 = também no 11; 3 = também no 20.</summary>
+    public int AtaquesExtras { get; set; }
     /// <summary>Usos gastos das skills com limite por descanso (id da skill → quantos).</summary>
     public Dictionary<int, int> UsosGastos { get; set; } = new();
     /// <summary>Testes contra a morte (só heróis caídos).</summary>
@@ -363,6 +372,11 @@ public class Skill
     public bool MetadeSePassar { get; set; } = true;
     /// <summary>Soma o modificador do atributo no dano (como ataque com arma).</summary>
     public bool SomaModificador { get; set; }
+    /// <summary>Proposta de um jogador, esperando o mestre. Enquanto isso, ninguém usa nem aprende.</summary>
+    public bool Proposta { get; set; }
+    /// <summary>Quem propôs (jogador) e para qual personagem.</summary>
+    public int? PropostaPor { get; set; }
+    public int? PropostaPara { get; set; }
     /// <summary>Usos por descanso (golpes de guerreiro e afins). 0 = sem esse limite.</summary>
     public int UsosPorDescanso { get; set; }
     /// <summary>Em qual descanso os usos voltam: "curto" (volta nos dois) ou "longo".</summary>
@@ -423,6 +437,8 @@ public class EstadoCombatente
     public bool AcaoUsada { get; set; }
     /// <summary>Atacou com a ação neste turno (libera o ataque da mão secundária como ação bônus).</summary>
     public bool Atacou { get; set; }
+    /// <summary>D&D: ataques com arma já feitos nesta ação (ataque extra deixa fazer mais de um).</summary>
+    public int AtaquesFeitos { get; set; }
     public bool BonusUsada { get; set; }
     public bool ReacaoUsada { get; set; }
     /// <summary>O mestre deu "vantagem" ou "desvantagem" para a próxima rolagem desse personagem.</summary>
@@ -694,4 +710,30 @@ public class Agenda
     public DateTime? Quando { get; set; }
     public string Observacao { get; set; } = "";
     public Dictionary<int, string> Presencas { get; set; } = new(); // jogadorId -> vou / talvez / nao
+}
+
+/// <summary>
+/// Arquétipo do D&D: uma referência opcional para montar personagens (Combatente, Conjurador...).
+/// Não é dono do personagem nem das skills: aplicar só preenche o formulário, e o mestre muda o que quiser depois.
+/// </summary>
+public class Arquetipo
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    /// <summary>Estilo de combate e ideia geral, em texto livre.</summary>
+    public string Descricao { get; set; } = "";
+    public int DadoVida { get; set; } = 8;
+    /// <summary>As duas resistências em que costuma ser proficiente.</summary>
+    public List<Atributo> Resistencias { get; set; } = new();
+    /// <summary>Os seis atributos do mais importante para o menos (a matriz padrão vai nessa ordem).</summary>
+    public List<Atributo> Prioridade { get; set; } = new();
+    public Atributo AtributoMagia { get; set; } = Atributo.Int;
+    /// <summary>"completo", "meio", "nenhum" ou "manual".</summary>
+    public string Conjurador { get; set; } = "nenhum";
+    public int AtaquesExtras { get; set; }
+    public int Deslocamento { get; set; } = 6;
+    /// <summary>Equipamento sugerido (da própria mesa). Vazio = não mexe.</summary>
+    public int? ArmaId { get; set; }
+    public int? ArmaduraId { get; set; }
+    public int? SecundariaId { get; set; }
 }

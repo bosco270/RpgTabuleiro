@@ -20,8 +20,8 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
 
 ## Ficha
 - **6 atributos** (FOR, DES, CON, INT, SAB, CAR), de 1 a 30. **Modificador = (valor − 10) ÷ 2**, para baixo.
-- **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Sem classes por enquanto:
-  todo mundo é proficiente com as próprias armas.
+- **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Não há classes:
+  todo mundo é proficiente com as próprias armas (veja Progressão e Arquétipos).
 - **Vida máxima, CA e deslocamento** são escritos na ficha. A CA escrita vale para quem está sem armadura;
   com armadura do D&D, a CA é calculada por ela (veja Equipamento).
 - **Testes de resistência**: modificador + proficiência nos marcados.
@@ -72,11 +72,36 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
 - Magia em área também pega quem está caído. Ele **falha sozinho** nas resistências de FOR e DES.
 - No tabuleiro, quem cai tomba de lado. Se o bonequinho tem a pose "caído", ela aparece no lugar.
 
+## Progressão (sem classes)
+O RPG Tabuleiro **não tem classes obrigatórias**: as skills são criadas pela mesa e não pertencem a ninguém.
+O que a ficha guarda é só **como o personagem cresce**:
+- **Espaços de magia**: conjurador completo (desde o nível 1, até magia de 9º), meio conjurador (começa no 2,
+  até magia de 5º), sem magia, ou escritos à mão. Fora do "à mão", os espaços seguem a tabela do nível sozinhos.
+- **Ataque extra**: +1 ataque por ação no nível 5, e opcionalmente no 11 e no 20. Os ataques da mesma ação podem
+  ter movimento entre eles. O botão Atacar mostra quantos sobram (`● 1/2`).
+
 ## Subir de nível
 - A vida máxima cresce a média do dado de vida + CON (ex.: d10 e CON +2 = +8).
 - Nos níveis **4, 8, 12, 16 e 19** o personagem ganha **2 pontos de atributo**. Quem joga com ele (ou o mestre)
   distribui na ficha, no **+** de cada atributo, fora do combate. Máximo 20 em cada. Subir a CON aumenta a vida de todos os níveis.
 - A proficiência sobe nos níveis 5, 9, 13 e 17.
+- Os espaços de magia e o ataque extra seguem a progressão da ficha, e a crônica avisa o que mudou.
+- **Nenhuma skill vem sozinha.** Quando um herói sobe, o mestre recebe uma nota que só ele vê, lembrando que é boa
+  hora para uma skill nova (livro, treino, recompensa ou criar junto) e apontando o que o nível costuma trazer.
+
+## Arquétipos (opcionais)
+Em **Preparar → Arquétipos** ficam modelos de referência: vêm Combatente, Conjurador, Especialista e Híbrido, e o mestre
+cria, edita, duplica ou apaga. Cada um guarda dado de vida, atributos em ordem de importância, resistências,
+tipo de conjurador, atributo de magia, ataque extra, deslocamento e equipamento sugerido.
+
+No **Editar** do personagem, "Começar por um arquétipo" preenche o formulário uma vez (e, se quiser, a matriz padrão
+na ordem, a CA e a vida). O personagem não fica preso ao arquétipo e as skills não mudam.
+
+## Skills propostas pelos jogadores
+Na aba **Mesa**, o mestre pode deixar os jogadores **proporem skills** para os próprios personagens. O jogador monta no
+mesmo construtor, pela ficha, com a mesma ajuda de equilíbrio. A proposta aparece em **Preparar → Skills**, onde o
+mestre **aprova** (o personagem aprende na hora), **ajusta** ou **recusa** (com um motivo que só quem propôs vê).
+Até lá, ninguém usa. Cada jogador pode ter até 3 propostas esperando; invocação fica com o mestre (usa o bestiário).
 
 ## Descanso
 - **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
@@ -93,8 +118,7 @@ Ao editar um personagem, a tela compara a ficha com o comum do D&D e avisa quand
 - **Herói**: atributos (matriz padrão + melhorias), máximo de 20, vida para o nível e espaços de magia.
 - **Monstro**: CA, vida e acerto comparados com um grupo do nível médio dos heróis.
 
-Botões rápidos: **matriz padrão** (15, 14, 13, 12, 10, 8 na ordem dos atributos de agora), **vida sugerida** e
-espaços de magia de **conjurador completo**, **meio conjurador** (começa no nível 2) ou **sem magia**.
+Botões rápidos: **matriz padrão** (15, 14, 13, 12, 10, 8 na ordem dos atributos de agora) e **vida sugerida**.
 
 ## Equipamento
 - **Mãos**: arma na mão principal; na outra, um **escudo** (+2 na CA) ou uma segunda arma **leve**.
@@ -116,7 +140,8 @@ O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modif
 20 natural sempre passa; 1 natural sempre falha. CDs comuns: 10 fácil, 15 média, 20 difícil, 25 muito difícil.
 
 ## Ainda não tem
-- Classes e o que cada uma ganha por nível.
+- Classes obrigatórias e árvores de habilidades: é de propósito. A progressão e os arquétipos fazem esse papel sem
+  decidir as skills de ninguém.
 
 ---
 
