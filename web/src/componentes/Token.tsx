@@ -28,7 +28,7 @@ export function Token({ p, tamanho, cor, ativo, selecionado, semAjuste, imagem }
     <svg width={semAjuste ? tamanho : tamanho * 1.3} height={semAjuste ? tamanho * 1.2 : tamanho * 1.56} viewBox="0 0 100 120" className="token"
       style={semAjuste ? undefined : { marginTop: -tamanho * 0.52, marginLeft: -tamanho * 0.15 }}>
       <Miniatura classe={p.classe} cor={cor} id={`t${p.id}`} ativo={ativo} selecionado={selecionado} imagem={imagem !== undefined ? imagem : p.imagem}
-        caido={p.vidaAtual <= 0} />
+        caido={p.vidaAtual <= 0 && !(imagem && imagem === p.imagemCaido)} />
     </svg>
   );
 }

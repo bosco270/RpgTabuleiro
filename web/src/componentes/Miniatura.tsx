@@ -70,10 +70,13 @@ export function Miniatura({ classe, cor, id, caido, ativo, selecionado, vida, im
         <ellipse cx="50" cy="103" rx="25" ry="6.5" fill={cor} opacity=".55" stroke={cor} strokeWidth="2" />
       )}
       {imagem ? (
+        <g className={caido ? "corpo-caido" : undefined}>
         <g transform={`translate(50 103) ${caido ? "rotate(-82) translate(0 -18)" : ""} translate(-50 -103)`}>
           <image href={imagem} x="6" y="-2" width="88" height="108" preserveAspectRatio="xMidYMax meet" />
         </g>
+        </g>
       ) : (
+      <g className={caido ? "corpo-caido" : undefined}>
       <g transform={`translate(50 103) ${caido ? "rotate(-82) translate(0 -18)" : ""} scale(${escala}) translate(-50 -103)`}>
         <Atras classe={classe} />
 
@@ -89,6 +92,7 @@ export function Miniatura({ classe, cor, id, caido, ativo, selecionado, vida, im
         <circle cx="50" cy="38" r="12.5" fill={classe === "morto-vivo" ? OSSO : `url(#${g("cabeca")})`} stroke={escuro} strokeWidth="1.5" />
 
         <Frente classe={classe} cor={cor} claro={claro} escuro={escuro} aco={`url(#${g("aco")})`} />
+      </g>
       </g>
       )}
 

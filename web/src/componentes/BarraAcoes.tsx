@@ -3,7 +3,7 @@ import type { Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { Retrato } from "./Token";
 import { BotoesVantagem, EspacosResumo, EstadoTurnoDnd, TestesMorte } from "./Dnd";
-import { descreverDnd, ehDnd, motivoMagiaDnd, skillsDoSistema } from "../jogo/dnd";
+import { descreverDnd, ehDnd, motivoMagiaDnd, skillsDoSistema, usosLivres } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -176,7 +176,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoAl
                   title={`${s.nome}\n${dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}\n\n${s.historia}${motivo ? `\n\n⚠ ${motivo}` : ""}`}>
                   <span className="acao-icone">{iconeSkill(s)}</span>
                   <span className="acao-nome">{s.nome}</span>
-                  <span className="acao-custo">{dnd ? (s.uso === "bonus" ? "▲" : "●") + ((s.nivelMagia ?? 0) > 0 ? ` ${s.nivelMagia}º` : "") : s.custoPa}</span>
+                  <span className="acao-custo">{dnd ? (s.uso === "bonus" ? "▲" : "●") + ((s.usosPorDescanso ?? 0) > 0 ? ` ${usosLivres(ator, s)}/${s.usosPorDescanso}` : (s.nivelMagia ?? 0) > 0 ? ` ${s.nivelMagia}º` : "") : s.custoPa}</span>
                   {rec ? <span className="acao-recarga" title="Turnos até recarregar">⟳{rec}</span> : null}
                   {i < 9 && <span className="acao-tecla">{i + 1}</span>}
                 </button>

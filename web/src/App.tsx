@@ -175,6 +175,9 @@ function MesaTela({ mesaId }: { mesaId: string }) {
 
   const atualId = mesa?.combate?.ativo ? mesa.combate.atualId : null;
   const meus = useMemo(() => mesa?.personagens.filter((p) => papel === "mestre" || (jogadorId !== null && p.jogadorId === jogadorId)) ?? [], [mesa, papel, jogadorId]);
+  // "Só os meus" na crônica: o jogador vê os dele; o mestre, os NPCs
+  const meusNaCronica = useMemo(() => (mesa?.personagens ?? []).filter((p) => (papel === "mestre" ? p.npc : p.jogadorId !== null && p.jogadorId === jogadorId)).map((p) => p.id),
+    [mesa?.personagens, papel, jogadorId]);
   const controla = useCallback((p: Personagem) => papel === "mestre" || (jogadorId !== null && p.jogadorId === jogadorId), [papel, jogadorId]);
 
   // quando muda o turno, a barra passa a mostrar quem está jogando
@@ -357,7 +360,10 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       if (!combate) c.push({ id: "iniciar", grupo: "Mestre", nome: "Iniciar combate", busca: "luta iniciativa", rodar: () => { usarModoMesa("jogar"); acao("POST", "/combate/iniciar"); } });
       else c.push({ id: "encerrar", grupo: "Mestre", nome: "Encerrar combate", busca: "fim luta", rodar: () => acao("POST", "/combate/encerrar", undefined, "Combate encerrado") });
       if (mesa.desfazer?.quantos) c.push({ id: "desfazer", grupo: "Mestre", nome: `Desfazer: ${mesa.desfazer.ultima}`, atalho: "Ctrl+Z", rodar: () => acao("POST", "/desfazer") });
-      if (!combate) c.push({ id: "descansar", grupo: "Mestre", nome: "Descansar o grupo (vida e PA cheios)", busca: "curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Grupo descansado") });
+      if (!combate && ehDnd(mesa)) {
+        c.push({ id: "descanso-curto", grupo: "Mestre", nome: "Descanso curto (dados de vida e usos de descanso curto)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descanso-curto", undefined, "Descanso curto") });
+        c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
+      } else if (!combate) c.push({ id: "descansar", grupo: "Mestre", nome: "Descansar o grupo (vida e PA cheios)", busca: "curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Grupo descansado") });
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
       c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
       for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
@@ -536,7 +542,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           ))}
         </nav>
         {abaLateral === "cronica" && (
-          <Log mesa={mesa} entradas={mesa.log} papel={papel}
+          <Log mesa={mesa} entradas={mesa.log} papel={papel} meus={meusNaCronica}
             aoLimpar={papel === "mestre" ? () => {
               if (confirm("Apagar a crônica para todo mundo? O que foi guardado no diário (📌) continua lá.")) acao("DELETE", "/log", undefined);
             } : undefined}
@@ -594,7 +600,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
               const fd = new FormData();
               fd.append("imagem", blob, "bonequinho.png");
               return acao("POST", `/personagens/${p.id}/imagem${pose ? `?pose=${pose}` : ""}`, fd,
-                pose ? `Pose de ${pose === "golpe" ? "golpe" : "magia"} salva` : "Bonequinho trocado");
+                pose ? `Pose de ${pose === "golpe" ? "golpe" : pose === "caido" ? "caído" : "magia"} salva` : "Bonequinho trocado");
             }}
             aoRemover={() => acao("DELETE", `/personagens/${p.id}/imagem`, undefined, "Voltou ao bonequinho padrão")} />
         );

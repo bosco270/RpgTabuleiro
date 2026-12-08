@@ -1585,12 +1585,42 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .mapa-botoes { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
 
 /* ======================================================== sistema D&D */
-.token-lugar.leva-errou > svg, .token-iso.leva-errou > svg { animation: desviou .45s ease-out both; }
-@keyframes desviou { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(10%) rotate(4deg); } }
+/* esquiva: agacha, pula para o lado e cai de volta */
+.token-lugar.leva-errou > svg, .token-iso.leva-errou > svg { transform-origin: 50% 100%; animation: desviou .6s cubic-bezier(.3, .7, .4, 1) both; }
+@keyframes desviou {
+  0%, 100% { transform: translate(0, 0) scale(1, 1); }
+  15% { transform: translate(0, 0) scale(1.07, .9); }
+  45% { transform: translate(16%, -24%) rotate(7deg) scale(.97, 1.05); }
+  72% { transform: translate(11%, 0) scale(1.06, .93); }
+  88% { transform: translate(5%, 0) scale(1, 1); }
+}
+
+/* tombo: a miniatura já desenha o corpo deitado quando chega a 0; aqui ele cai até lá, depois da tremida do golpe.
+   O grupo de fora gira ao contrário do deitado (82°) e volta a 0, então o boneco começa em pé e termina no chão. */
+.no-chao .corpo-caido { transform-box: view-box; transform-origin: 50px 103px; animation: tombo .65s .4s cubic-bezier(.55, 0, .8, .4) both; }
+@keyframes tombo {
+  0% { rotate: 82deg; translate: 0 18px; }
+  62% { rotate: -8deg; translate: 0 0; }
+  80% { rotate: 3deg; translate: 0 0; }
+  100% { rotate: 0deg; translate: 0 0; }
+}
+/* com a pose "caído", ela entra com uma queda curta */
+.token-lugar.com-caido > svg, .token-iso.com-caido > svg { transform-origin: 50% 100%; animation: assenta .4s .4s ease-in both; }
+.token-lugar.com-caido[class*="leva-"] > svg, .token-iso.com-caido[class*="leva-"] > svg { animation: levou .45s linear both, assenta .4s .4s ease-in both; }
+@keyframes assenta { 0% { translate: 0 -12%; opacity: .4; } 100% { translate: 0 0; opacity: 1; } }
+/* caído no D&D (ainda pode levantar) fica menos apagado que morto */
+.token-lugar.no-chao.caido, .token-iso.no-chao.caido { opacity: .88; filter: grayscale(.35); }
+@media (prefers-reduced-motion: reduce) {
+  .no-chao .corpo-caido { animation: none !important; }
+  .token-lugar.com-caido > svg, .token-iso.com-caido > svg { animation: none !important; }
+}
 .numero-flutua small.rotulo-errou { color: #e6e1d6; font-size: 15px; }
 .numero-flutua small.rotulo-resistiu { color: #a9caff; }
 
 .secao-sistema .sistemas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.secao-sistema .sorte-suave { margin-top: 10px; }
+.secao-sistema .sorte-suave label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.secao-sistema .sorte-suave select { width: auto; }
 .sistema { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 8px;
   background: rgba(255,255,255,.03); border: 1px solid rgba(233,185,73,.2); color: inherit; font: inherit; cursor: pointer; }
 .sistema strong { font-size: 1.05rem; }
@@ -1607,6 +1637,7 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .espacos-edit { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; }
 .espacos-edit label { display: flex; flex-direction: column; align-items: center; font-size: 12px; }
 .espacos-edit input { width: 3em; text-align: center; }
+.espacos-sugestao { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px; }
 .skill-dnd { display: flex; flex-direction: column; gap: 6px; }
 .aviso-equilibrio { margin: 2px 0; padding: 6px 10px; border-radius: 6px; font-size: .9rem; }
 .aviso-equilibrio.ok { background: rgba(95,191,90,.1); border-left: 3px solid #5fbf5a; }

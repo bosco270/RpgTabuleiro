@@ -68,6 +68,9 @@ public class Mesa
     /// <summary>"legado" (pontos de ação) ou "dnd". Só o mestre troca, fora do combate.</summary>
     public string Sistema { get; set; } = Sistemas.Legado;
     [System.Text.Json.Serialization.JsonIgnore] public bool EhDnd => Sistema == Sistemas.Dnd;
+    /// <summary>D&D, opção do mestre para quem está começando: dados de dano e de cura nunca rolam menos que a metade.
+    /// "" = desligada, "herois" = só os heróis, "todos" = heróis e inimigos.</summary>
+    public string SorteSuave { get; set; } = "";
     /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
     public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
@@ -193,6 +196,8 @@ public class Personagem
     /// <summary>Poses opcionais do mesmo personagem: na hora do golpe e ao conjurar.</summary>
     public string? ImagemGolpe { get; set; }
     public string? ImagemCast { get; set; }
+    /// <summary>Pose opcional "caído": aparece quando o personagem está a 0 de vida.</summary>
+    public string? ImagemCaido { get; set; }
 
     public int Level { get; set; } = 1;
     public int For { get; set; } = 3;
@@ -259,6 +264,8 @@ public class FichaDnd
     public int DadosVidaUsados { get; set; }
     /// <summary>Pontos de atributo já gastos (ganha 2 nos níveis 4, 8, 12, 16 e 19).</summary>
     public int PontosAtributoUsados { get; set; }
+    /// <summary>Usos gastos das skills com limite por descanso (id da skill → quantos).</summary>
+    public Dictionary<int, int> UsosGastos { get; set; } = new();
     /// <summary>Testes contra a morte (só heróis caídos).</summary>
     public int Sucessos { get; set; }
     public int Falhas { get; set; }
@@ -356,6 +363,10 @@ public class Skill
     public bool MetadeSePassar { get; set; } = true;
     /// <summary>Soma o modificador do atributo no dano (como ataque com arma).</summary>
     public bool SomaModificador { get; set; }
+    /// <summary>Usos por descanso (golpes de guerreiro e afins). 0 = sem esse limite.</summary>
+    public int UsosPorDescanso { get; set; }
+    /// <summary>Em qual descanso os usos voltam: "curto" (volta nos dois) ou "longo".</summary>
+    public string VoltaNoDescanso { get; set; } = "curto";
 }
 
 // ------------------------- COMBATE -------------------------

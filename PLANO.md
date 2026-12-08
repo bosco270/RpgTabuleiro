@@ -3,27 +3,39 @@
 O que falta fazer, as decisões que guiam o projeto e o que já foi feito.
 As regras em si estão no [REGRAS.md](REGRAS.md).
 
+## Onde paramos (08/12/2026)
+
+O D&D está jogável de ponta a ponta. Nesta rodada entraram:
+- usos por descanso;
+- sorte suave;
+- pose "caído" e ataque em herói caído;
+- esquiva com pulinho e tombo ao cair;
+- filtro "Só os meus" na crônica;
+- ajuda na criação de fichas.
+
+Os 91 testes passam. O próximo grande passo é **classes e níveis**, esperando três respostas:
+1. As classes são criadas pela mesa do zero, ou vêm 3 ou 4 modelos genéricos nossos para editar?
+2. As subclasses entram já ou ficam para depois?
+3. A multiclasse fica para bem depois?
+
 ## O que falta
 
 Em ordem de prioridade (dá para mudar):
 
-1. **Usos por descanso** no D&D: golpes e magias que podem ser usados N vezes por descanso curto ou longo,
-   além do truque (à vontade) e do espaço de magia. É o que mais combina com guerreiro ("1 vez por descanso curto").
-2. **Classes e níveis** (segunda versão do D&D): o que cada classe ganha por nível, proficiências por classe
-   e espaços de magia calculados pela classe em vez de escritos à mão.
-3. **Atacar herói caído** no D&D: hoje não dá para mirar nele. No D&D, cada dano em quem está caído conta
-   uma falha nos testes contra a morte (duas se for crítico).
-4. **Suavizar a sorte** como opção de mesa no D&D (por exemplo, dano mínimo garantido), para quem está começando.
-5. **Terminar o Preparar**: listas em mestre-detalhe (lista à esquerda, formulário à direita), formulários
-   padronizados (rótulo em cima, ajuda curta embaixo, um botão principal) e "Nova magia" / "Novo personagem"
-   direto pela paleta.
-6. **Construtor de skill**: hitbox centrada no alvo, padrões prontos (cruz, anel, T), copiar o formato de outra
-   skill, casas com efeitos diferentes (centro cheio, bordas metade) e girar em 8 direções.
-7. **Animações que faltam**: pulinho na esquiva e tombo ao cair.
-8. **Sons que faltam**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Para trocar, basta pôr
-   arquivos CC0 em `web/public/sons/` e listar em `sons.json`.
-9. **Crônica**: filtro "Só os meus".
-10. **Girar o mapa**: opção do mestre para travar a mesma rotação para todos.
+1. **Classes e níveis** (segunda versão do D&D). A classe seria criada pela mesa, como as magias, com:
+   - dado de vida;
+   - 2 resistências;
+   - armaduras que sabe usar;
+   - tipo de conjurador (completo, meio ou nenhum), com os espaços de magia calculados pela tabela;
+   - uma trilha de níveis ("no nível X ganha a skill Y", ataque extra no nível 5).
+
+   Ao subir de nível, o personagem ganha tudo isso sozinho.
+2. **Ajuda em tudo o que se cria**: classes (quando existirem) e encontros, que mostrariam se a luta está fácil, média ou difícil.
+3. **Construtor de skill (extras, sem pressa)**: hitbox centrada no alvo, padrões prontos (cruz, anel, T),
+   casas com efeitos diferentes (centro cheio, bordas metade) e girar em 8 direções. Hoje ele já resolve.
+4. **Preparar (sem pressa)**: listas em mestre-detalhe e formulários padronizados. Hoje ele já está bom.
+5. **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
+   com tempo para escolher e tratar os áudios.
 
 ## Decisões
 
@@ -48,7 +60,9 @@ Em ordem de prioridade (dá para mudar):
 - Sons gravados só de licença livre (CC0), com os créditos em `web/public/sons/CREDITOS.txt`.
 - Nada de quadros de animação: o boneco ganha movimentos simples e, se o jogador quiser, 3 poses numa imagem só
   (parado, golpe, conjurando), que o navegador separa e alinha.
-- Girar o mapa muda só a tela de cada um; o servidor não sabe da rotação.
+- Girar o mapa muda só a tela de cada um e continua assim: cada jogador pode ver o mapa de um lado, sem problema
+  para a história. O servidor não sabe da rotação.
+- Pose "caído" vem da mesma imagem das outras poses (4 figuras numa imagem só); sem ela, o boneco tomba de lado.
 
 **Repositório**
 - O link do mestre nunca vai para os jogadores.
@@ -85,3 +99,12 @@ Em ordem de prioridade (dá para mudar):
 - Subir de nível aumenta a vida sozinho; 2 pontos de atributo nos níveis 4, 8, 12, 16 e 19, distribuídos na ficha.
 - Espaços de magia na barra de ações, alvo "só em si mesmo" para autobuff e aviso quando um buff é criado como truque.
 - Teste de atributo no D&D: 1d20 + modificador contra a CD.
+- Usos por descanso (1 a 10, voltam no descanso curto ou no longo) para golpes de guerreiro.
+- Sorte suave, opção do mestre: dado de dano e de cura nunca rola menos que a metade (só heróis ou todos).
+- Atacar herói caído: vantagem, crítico de perto, falhas no teste contra a morte; áreas também pegam.
+- Ajuda na ficha: avisos para herói e monstro, matriz padrão, vida sugerida e espaços de magia por tipo de conjurador.
+
+**Mais animação e crônica**
+- Pose "caído" no prompt (4 poses numa imagem) e boneco que tomba de lado quando não tem a pose.
+- Esquiva com pulinho para o lado quando o ataque erra.
+- Filtro "Só os meus" na crônica ("Só os NPCs" para o mestre).

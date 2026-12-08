@@ -40,6 +40,7 @@ public partial class MotorCombate
         var porque = new List<string>();
         var ea = m.Combate!.Estado(alvo.Id);
         if (ea.Condicoes.Any(c => c.Tipo is "atordoado" or "congelado")) { v++; porque.Add($"{alvo.Nome} não consegue se defender"); }
+        if (RegrasDnd.Caido(alvo, m)) { v++; porque.Add($"{alvo.Nome} está caído"); }
         if (aDistancia && atacante.NoTabuleiro)
         {
             var pa = new Pos(atacante.X!.Value, atacante.Y!.Value);
@@ -52,18 +53,26 @@ public partial class MotorCombate
 
     /// <summary>Rola o dano (no crítico, os dados dobram).</summary>
     private Rolagem RolarDano(Mesa m, Personagem quem, int qtd, int faces, int bonus, bool critico, string rotulo)
-        => dados.Rolar(critico ? qtd * 2 : qtd, faces, bonus, rotulo: rotulo + (critico ? " (crítico)" : ""), skin: SkinDe(m, quem));
+        => dados.Rolar(critico ? qtd * 2 : qtd, faces, bonus, piso: PisoSorte(m, quem, faces), rotulo: rotulo + (critico ? " (crítico)" : ""), skin: SkinDe(m, quem));
+
+    /// <summary>Sorte suave: o dado de dano ou de cura não rola menos que a metade (d8 → no mínimo 4).</summary>
+    public static int PisoSorte(Mesa m, Personagem? quem, int faces)
+    {
+        bool vale = m.SorteSuave == "todos" || (m.SorteSuave == "herois" && quem != null && !quem.Npc && (quem.InvocadoPor == null || m.Personagem(quem.InvocadoPor.Value)?.Npc == false));
+        return vale ? Math.Max(1, (faces + 1) / 2) : 1;
+    }
 
     /// <summary>Tira vida no sistema D&D (sem armadura fixa nem aparo: a CA já decidiu se acertou).</summary>
     private Narrador.Impacto Ferir(Mesa m, Personagem alvo, int dano)
     {
         dano = Math.Max(0, dano);
+        bool jaCaido = alvo.VidaAtual <= 0; // herói caído: o dano vira falha no teste contra a morte (FalhaCaido)
         var imp = new Narrador.Impacto { Alvo = alvo.Nome, Dano = dano };
         Contar(m, alvo, Math.Min(dano, alvo.VidaAtual), 0);
         alvo.VidaAtual = Math.Max(0, alvo.VidaAtual - dano);
         imp.VidaAtual = alvo.VidaAtual;
         imp.VidaMax = Regras.VidaMax(alvo, m);
-        imp.Morreu = !alvo.Vivo;
+        imp.Morreu = !alvo.Vivo && !jaCaido;
         // NPC no D&D morre direto; herói cai e vai rolar testes contra a morte
         if (imp.Morreu && alvo.Npc) alvo.Dnd.Morto = true;
         return imp;
@@ -153,6 +162,17 @@ public partial class MotorCombate
         return p.Vivo;
     }
 
+    /// <summary>Dano em herói caído: uma falha no teste contra a morte (duas no crítico). Três falhas, morre.</summary>
+    private static string FalhaCaido(Personagem alvo, bool critico)
+    {
+        var f = alvo.Dnd;
+        f.Estabilizado = false;
+        f.Falhas += critico ? 2 : 1;
+        var t = $"\n💀 {alvo.Nome} estava caído: {(critico ? "duas falhas" : "uma falha")} no teste contra a morte (falhas {Math.Min(3, f.Falhas)}/3).";
+        if (f.Falhas >= 3) { f.Morto = true; t += $"\n☠️ {alvo.Nome} morreu."; }
+        return t;
+    }
+
     /// <summary>Quem leva cura sai do chão e zera os testes contra a morte.</summary>
     private static void Levantar(Personagem a) { a.Dnd.Sucessos = a.Dnd.Falhas = 0; a.Dnd.Estabilizado = false; }
 
@@ -166,7 +186,7 @@ public partial class MotorCombate
             if (!RegrasDnd.PodeDuasArmas(p, m)) throw new RegraException("Para atacar com a outra mão, as duas armas precisam ser leves.");
             if (!est.Atacou) throw new RegraException("Primeiro ataque com a ação; depois a mão secundária ataca como ação bônus.");
         }
-        var alvo = PersonagemEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
+        var alvo = PersonagemEm(m, alvoPos) ?? CaidoEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
         if (alvo.Id == p.Id) throw new RegraException("Atacar a si mesmo? Melhor não.");
         if (Regras.Aliados(p, alvo)) throw new RegraException($"{alvo.Nome} é um aliado.");
 
@@ -196,7 +216,11 @@ public partial class MotorCombate
         var (r, todas, modo) = RolarD20(m, p, acerto, $"Acerto · {p.Nome}", v, d);
         rolagens = todas;
         int nat = r.Naturais[0];
-        bool critico = nat == 20, acertou = nat != 1 && (critico || r.Total >= ca);
+        bool caido = RegrasDnd.Caido(alvo, m);
+        // caído: golpe de perto que acerta é sempre crítico
+        bool dePerto = caido && Grade.Distancia(new Pos(p.X!.Value, p.Y!.Value), new Pos(alvo.X!.Value, alvo.Y!.Value)) <= 1;
+        bool acertou = nat != 1 && (nat == 20 || r.Total >= ca), critico = acertou && (nat == 20 || dePerto);
+        if (critico && nat != 20) porque.Add("golpe de perto em quem está caído é crítico");
         var txt = $"╭─ Acerto: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "");
         imp = null;
         if (!acertou)
@@ -212,6 +236,7 @@ public partial class MotorCombate
         rolagens.Add(dano);
         imp = Ferir(m, alvo, dano.Total);
         return txt + $"\n╰─ Dano: {dano.Formatado()} {RegrasDnd.Sinal(mod)} {Regras.Sigla(atr)}{(arma?.BonusMagico > 0 ? " (com a magia da arma)" : "")} → 💥 {dano.Total}" +
+               (caido ? FalhaCaido(alvo, critico) : "") +
                $"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
     }
 
@@ -258,6 +283,8 @@ public partial class MotorCombate
             throw new RegraException($"{p.Nome} não conhece essa magia.");
         if (pergaminho == null && skill.NivelMagia > 0 && RegrasDnd.EspacosLivres(p, skill.NivelMagia) == 0)
             throw new RegraException($"{p.Nome} não tem espaço de magia de nível {skill.NivelMagia} sobrando.");
+        if (pergaminho == null && RegrasDnd.UsosLivres(p, skill) == 0)
+            throw new RegraException($"{p.Nome} já usou [{skill.Nome}] {skill.UsosPorDescanso}× — volta no descanso {(skill.VoltaNoDescanso == "longo" ? "longo" : "curto")}.");
 
         var origem = new Pos(p.X!.Value, p.Y!.Value);
         var formato = skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : skill.Formato;
@@ -273,12 +300,15 @@ public partial class MotorCombate
 
         GastarAcao(est, pergaminho?.Uso ?? skill.Uso, $"[{pergaminho?.Nome ?? skill.Nome}]");
         if (pergaminho == null && skill.NivelMagia > 0) p.Dnd.EspacosUsados[skill.NivelMagia - 1]++;
+        if (pergaminho == null && skill.UsosPorDescanso > 0) p.Dnd.UsosGastos[skill.Id] = p.Dnd.UsosGastos.GetValueOrDefault(skill.Id) + 1;
         string espaco = pergaminho != null ? $" (lida do pergaminho [{pergaminho.Nome}])"
+            : skill.UsosPorDescanso > 0 ? $" (sobram {RegrasDnd.UsosLivres(p, skill)} de {skill.UsosPorDescanso} até o descanso {(skill.VoltaNoDescanso == "longo" ? "longo" : "curto")})"
             : skill.NivelMagia > 0 ? $" (espaço de nível {skill.NivelMagia}: sobram {RegrasDnd.EspacosLivres(p, skill.NivelMagia)})" : "";
 
         var area = Grade.Area(m.Mapa, skillMira, origem, alvoPos);
         // cura também alcança herói caído (é assim que ele levanta)
-        var atingidos = area.Select(c => PersonagemEm(m, c) ?? (skill.Categoria == CategoriaSkill.Cura ? CaidoEm(m, c) : null))
+        // cura levanta herói caído; dano também pega nele (vira falha no teste contra a morte)
+        var atingidos = area.Select(c => PersonagemEm(m, c) ?? (skill.Categoria is CategoriaSkill.Cura or CategoriaSkill.Dano ? CaidoEm(m, c) : null))
             .Where(x => x != null).Select(x => x!).Where(x => Afeta(skill, p, x)).Distinct().ToList();
 
         switch (skill.Categoria)
@@ -321,7 +351,7 @@ public partial class MotorCombate
         var cheios = new List<Personagem>();
         int mod = s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0;
         // o dano é rolado uma vez para todos (como no D&D); crítico rola os dados extras só para aquele alvo
-        var dano = dados.Rolar(s.Quantidade, s.Faces, mod, rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
+        var dano = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
         string comoTesta = s.Teste switch
         {
             "resistencia" => $"cada alvo testa {Regras.Sigla(s.Resistencia)} contra CD {RegrasDnd.Cd(p, m)}",
@@ -332,7 +362,14 @@ public partial class MotorCombate
         {
             int valor;
             string linha;
-            if (s.Teste == "resistencia")
+            bool caido = RegrasDnd.Caido(a, m), critou = false;
+            if (s.Teste == "resistencia" && caido && s.Resistencia is Atributo.For or Atributo.Des)
+            {
+                // desacordado não se esquiva nem resiste com força: falha sozinho
+                valor = dano.Total; cheios.Add(a);
+                linha = $"{a.Nome}: está caído, falha sozinho em {Regras.Sigla(s.Resistencia)}: 💥 {valor}";
+            }
+            else if (s.Teste == "resistencia")
             {
                 int cd = RegrasDnd.Cd(p, m);
                 var (r, todas, modo) = RolarD20(m, a, RegrasDnd.Resistencia(a, s.Resistencia, m), $"Resistência · {a.Nome}", 0, 0);
@@ -355,14 +392,16 @@ public partial class MotorCombate
                 var (r, todas, modo) = RolarD20(m, p, RegrasDnd.AcertoMagia(p, m), $"Acerto · {p.Nome}", v, d);
                 rolagens.AddRange(todas);
                 int nat = r.Naturais[0];
-                bool critico = nat == 20, acertou = nat != 1 && (critico || r.Total >= ca);
+                bool dePerto = caido && Grade.Distancia(new Pos(p.X!.Value, p.Y!.Value), new Pos(a.X!.Value, a.Y!.Value)) <= 1;
+                bool acertou = nat != 1 && (nat == 20 || r.Total >= ca), critico = acertou && (nat == 20 || dePerto);
+                critou = critico;
                 if (!acertou) { m.Combate!.Erros.Add(a.Id); valor = 0; }
                 else
                 {
                     valor = dano.Total;
                     if (critico)
                     {
-                        var extra = dados.Rolar(s.Quantidade, s.Faces, rotulo: $"Crítico · {s.Nome}", skin: SkinDe(m, p));
+                        var extra = dados.Rolar(s.Quantidade, s.Faces, piso: PisoSorte(m, p, s.Faces), rotulo: $"Crítico · {s.Nome}", skin: SkinDe(m, p));
                         rolagens.Add(extra);
                         valor += extra.Total;
                     }
@@ -371,8 +410,9 @@ public partial class MotorCombate
                 linha = $"{a.Nome}: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "") +
                         (acertou ? $": 💥 {valor}" : ": ❌");
             }
-            linhas.Add(linha);
             if (valor > 0) impactos.Add((a, Ferir(m, a, valor)));
+            if (valor > 0 && caido) linha += FalhaCaido(a, critou).Replace("\n", " ");
+            linhas.Add(linha);
         }
         // na tela: no ataque, primeiro os acertos e depois o dano; na resistência, o dano antes
         if (s.Teste == "ataque") rolagens.Add(dano); else rolagens.Insert(0, dano);
@@ -388,7 +428,7 @@ public partial class MotorCombate
     private void DndSkillCura(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
     {
         int mod = RegrasDnd.ModDe(p, p.Dnd.AtributoMagia, m);
-        var r = dados.Rolar(s.Quantidade, s.Faces, mod, rotulo: $"{s.Nome} · {p.Nome}", skin: SkinDe(m, p));
+        var r = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"{s.Nome} · {p.Nome}", skin: SkinDe(m, p));
         var linhas = new List<string>();
         foreach (var a in alvos)
         {
@@ -416,7 +456,7 @@ public partial class MotorCombate
             var alvos = atingidos.Where(a => Regras.Aliados(a, p)).ToList();
             foreach (var cel in area) if (CaidoEm(m, cel) is { } caido && Regras.Aliados(caido, p) && !alvos.Contains(caido)) alvos.Add(caido);
             if (alvos.Count == 0) alvos.Add(p);
-            var r = dados.Rolar(c.Quantidade, c.Faces, c.BonusFixo, rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
+            var r = dados.Rolar(c.Quantidade, c.Faces, c.BonusFixo, piso: PisoSorte(m, p, c.Faces), rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
             var linhas = new List<string>();
             foreach (var a in alvos)
             {
@@ -434,7 +474,7 @@ public partial class MotorCombate
         else
         {
             var alvos = atingidos.Where(a => a.Id != p.Id).ToList();
-            var dano = dados.Rolar(c.Quantidade, c.Faces, c.BonusFixo, rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
+            var dano = dados.Rolar(c.Quantidade, c.Faces, c.BonusFixo, piso: PisoSorte(m, p, c.Faces), rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
             var rolagens = new List<Rolagem> { dano };
             var linhas = new List<string>();
             var impactos = new List<(Personagem, Narrador.Impacto)>();
@@ -475,13 +515,14 @@ public partial class MotorCombate
         if (m.Combate?.Ativo == true) throw new RegraException("Não dá pra descansar no meio do combate.");
         var linhas = new List<string>();
         var rolagens = new List<Rolagem>();
+        foreach (var p in m.Personagens.Where(x => !x.Dnd.Morto)) RegrasDnd.RecuperarUsos(p, m, longo: false);
         foreach (var p in m.Personagens.Where(x => !x.Npc && x.InvocadoPor == null && !x.Dnd.Morto && x.Vivo))
         {
             int max = Regras.VidaMax(p, m), ganhou = 0, usados = 0;
             int con = RegrasDnd.Mod(p.Dnd.Con);
             while (p.VidaAtual < max && p.Dnd.DadosVidaUsados < p.Level && max - p.VidaAtual >= p.Dnd.DadoVida / 2)
             {
-                var r = dados.Rolar(1, p.Dnd.DadoVida, con, rotulo: $"Dado de vida · {p.Nome}", skin: SkinDe(m, p));
+                var r = dados.Rolar(1, p.Dnd.DadoVida, con, piso: PisoSorte(m, p, p.Dnd.DadoVida), rotulo: $"Dado de vida · {p.Nome}", skin: SkinDe(m, p));
                 rolagens.Add(r);
                 int cura = Math.Min(Math.Max(1, r.Total), max - p.VidaAtual);
                 p.VidaAtual += cura; ganhou += cura; usados++;
@@ -489,7 +530,7 @@ public partial class MotorCombate
             }
             if (usados > 0) linhas.Add($"💚 {p.Nome}: {usados} dado{(usados > 1 ? "s" : "")} de vida, +{ganhou} → {p.VidaAtual}/{max} HP");
         }
-        Registrar(m, "narracao", "☕ O grupo fez um descanso curto." + (linhas.Count > 0 ? "\n" + string.Join("\n", linhas) : "\nNinguém precisou (ou tinha) dados de vida."),
+        Registrar(m, "narracao", "☕ O grupo fez um descanso curto. Os usos de descanso curto voltaram." + (linhas.Count > 0 ? "\n" + string.Join("\n", linhas) : "\nNinguém precisou (ou tinha) dados de vida."),
             rolagens.Count > 0 ? rolagens : null);
     }
 
@@ -500,9 +541,10 @@ public partial class MotorCombate
         {
             p.VidaAtual = Regras.VidaMax(p, m);
             p.Dnd.EspacosUsados = Enumerable.Repeat(0, 9).ToList();
+            RegrasDnd.RecuperarUsos(p, m, longo: true);
             p.Dnd.DadosVidaUsados = Math.Max(0, p.Dnd.DadosVidaUsados - Math.Max(1, p.Level / 2));
             Levantar(p);
         }
-        Registrar(m, "narracao", "🔥 O grupo fez um descanso longo. Vida cheia e espaços de magia de volta.");
+        Registrar(m, "narracao", "🔥 O grupo fez um descanso longo. Vida cheia, espaços de magia e usos de volta.");
     }
 }

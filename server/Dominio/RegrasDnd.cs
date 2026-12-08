@@ -13,6 +13,19 @@ public static class RegrasDnd
     public const int CdItem = 13;            // resistência contra consumíveis de dano
     // Limites das magias no D&D (maiores que no Legado: uma bola de fogo tem 8d6 e vai longe)
     public const int SkillDadosMax = 20, SkillAlcanceMax = 30, SkillRaioMax = 6, SkillConeMax = 8;
+    /// <summary>Usos por descanso de uma skill (golpes de guerreiro e afins).</summary>
+    public const int UsosPorDescansoMax = 10;
+
+    /// <summary>Quantos usos sobram até o descanso (int.MaxValue = sem esse limite).</summary>
+    public static int UsosLivres(Personagem p, Skill s) =>
+        s.UsosPorDescanso <= 0 ? int.MaxValue : Math.Max(0, s.UsosPorDescanso - p.Dnd.UsosGastos.GetValueOrDefault(s.Id));
+
+    /// <summary>Devolve os usos: no descanso curto só os "curto"; no longo, todos.</summary>
+    public static void RecuperarUsos(Personagem p, Mesa m, bool longo)
+    {
+        foreach (var id in p.Dnd.UsosGastos.Keys.ToList())
+            if (longo || m.Skill(id)?.VoltaNoDescanso != "longo") p.Dnd.UsosGastos.Remove(id);
+    }
 
     /// <summary>
     /// Tamanho do mapa no D&D. Cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AtributoDnd, EstadoCombatente, FichaDnd, Mesa, Personagem, Skill } from "../tipos";
-import { DICA_ATR, NOME_ATR, SEIS, SIGLA, avaliarMagia, espacosLivres, mod, referenciaInimigo, sinal } from "../jogo/dnd";
+import { DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, avaliarMagia, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -45,17 +45,39 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         Cada personagem guarda as duas fichas, e skills de um sistema não aparecem no outro: dá para trocar e voltar sem perder nada.
         {atual === "dnd" && " Mecânica inspirada no SRD 5e da Wizards of the Coast (CC-BY 4.0); nenhum conteúdo pronto é usado."}
       </p>
+      {atual === "dnd" && (
+        <div className="sorte-suave">
+          <label>Sorte suave
+            <select value={mesa.sorteSuave ?? ""} onChange={(e) => chamar("PUT", "/sorte-suave", { modo: e.target.value })}>
+              <option value="">Desligada (D&D normal)</option>
+              <option value="herois">Só para os heróis</option>
+              <option value="todos">Para todos</option>
+            </select>
+          </label>
+          <p className="sutil">Para quem está começando: nenhum dado de dano ou de cura rola menos que a metade (um d8 dá no mínimo 4).
+            O d20 continua livre: errar e acertar não mudam. Na crônica, o dado que subiu aparece como 2↑4.</p>
+        </div>
+      )}
     </section>
   );
 }
 
 // =================================================================== ficha D&D (formulário do mestre)
 
-export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; setF: (f: FichaDnd) => void; nivel: number; npc: boolean; mesa: Mesa }) {
+export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: FichaDnd; setF: (f: FichaDnd) => void; nivel: number; npc: boolean; mesa: Mesa; comArmadura?: boolean }) {
   const muda = <K extends keyof FichaDnd>(k: K, v: FichaDnd[K]) => setF({ ...f, [k]: v });
   const p = prof(nivel);
-  const ref = referenciaInimigo(Math.max(1, Math.round(
-    mesa.personagens.filter((x) => !x.npc).reduce((t, x) => t + x.level, 0) / Math.max(1, mesa.personagens.filter((x) => !x.npc).length))));
+  const grupo = nivelDoGrupo(mesa);
+  const ref = referenciaInimigo(grupo);
+  const avisos = avaliarFicha(f, nivel, npc, grupo, comArmadura);
+  const vs = vidaSugerida(f.dadoVida, nivel, f.con);
+  // matriz padrão: o maior valor de agora recebe 15, o segundo 14... (mantém a ideia de quem é bom em quê)
+  const usarMatriz = () => {
+    const ordem = SEIS.map((a, i) => ({ a, v: f[chave(a)], i })).sort((x, y) => y.v - x.v || x.i - y.i);
+    const novo = { ...f };
+    ordem.forEach(({ a }, k) => { novo[chave(a)] = MATRIZ_PADRAO[k]; });
+    setF(novo);
+  };
   return (
     <>
       <fieldset className="atributos atributos-dnd">
@@ -74,7 +96,10 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; set
           );
         })}
       </fieldset>
-      <p className="sutil">Herói comum começa com 15, 14, 13, 12, 10 e 8 espalhados pelos atributos.</p>
+      <p className="sutil">
+        Herói comum começa com 15, 14, 13, 12, 10 e 8 espalhados pelos atributos.{" "}
+        {!npc && <button type="button" className="botao mini" onClick={usarMatriz} title="O maior atributo de agora vira 15, o segundo 14, e assim por diante">Usar a matriz padrão</button>}
+      </p>
 
       <div className="linha linha-dnd">
         <label>Vida máxima<input type="number" min={1} max={999} value={f.vidaMax} onChange={(e) => muda("vidaMax", Number(e.target.value))} /></label>
@@ -90,8 +115,10 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; set
         Sugestão de vida no nível {nivel}: d{f.dadoVida} cheio no 1º nível e a média depois, mais CON em cada nível ≈{" "}
         <strong>{f.dadoVida + (nivel - 1) * (f.dadoVida / 2 + 1) + nivel * mod(f.con)}</strong>.
         CA sem armadura costuma ser 10 + DES ({10 + mod(f.des)}).
-        {npc && <> Para um inimigo à altura do grupo: CA {ref.ca}, vida {ref.vida}, acerto {ref.acerto}, dano {ref.dano}.</>}
+        {npc && <> Para um inimigo à altura do grupo: CA {ref.ca}, vida {ref.vida}, acerto {ref.acerto}, dano {ref.dano}.</>}{" "}
+        {f.vidaMax !== vs && <button type="button" className="botao mini" onClick={() => muda("vidaMax", vs)}>Usar vida {vs}</button>}
       </p>
+      {avisos.map((a, i) => <p key={i} className={`aviso-equilibrio ${a.nivel}`}>{a.nivel === "ok" ? "✓ " : "⚠ "}{a.texto}</p>)}
 
       <fieldset className="resist-dnd">
         <legend>Testes de resistência proficientes <span className="sutil">(soma {sinal(p)})</span></legend>
@@ -119,7 +146,12 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa }: { f: FichaDnd; set
             </label>
           ))}
         </div>
-        <p className="sutil">Um conjurador de nível 1 costuma ter 2 espaços de 1º; no nível 5, 4/3/2 (1º/2º/3º).</p>
+        <div className="espacos-sugestao">
+          <span className="sutil">Preencher para o nível {nivel}:</span>
+          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("completo", nivel))} title="Mago, clérigo: espaços desde o nível 1, até magia de 9º">Conjurador completo</button>
+          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("meio", nivel))} title="Paladino, patrulheiro: começa no nível 2, até magia de 5º">Meio conjurador</button>
+          <button type="button" className="botao mini" onClick={() => muda("espacos", espacosPara("nenhum", nivel))} title="Guerreiro, ladino: sem espaços (use golpes com usos por descanso)">Sem magia</button>
+        </div>
       </fieldset>
     </>
   );
@@ -247,12 +279,30 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
     <fieldset className="skill-dnd">
       <legend>Regras do D&D</legend>
       <div className="linha">
-        <label>Nível
-          <select value={s.nivelMagia ?? 0} onChange={(e) => muda("nivelMagia", Number(e.target.value))}>
-            <option value={0}>Truque (à vontade)</option>
-            {Array.from({ length: 9 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}º (gasta espaço)</option>)}
+        <label title="O que limita o uso: à vontade, um espaço de magia ou algumas vezes por descanso">Limite
+          <select value={(s.usosPorDescanso ?? 0) > 0 ? "usos" : String(s.nivelMagia ?? 0)} onChange={(e) => {
+            if (e.target.value === "usos") { muda("nivelMagia", 0); muda("usosPorDescanso", 1); if (!s.voltaNoDescanso) muda("voltaNoDescanso", "curto"); }
+            else { muda("usosPorDescanso", 0); muda("nivelMagia", Number(e.target.value)); }
+          }}>
+            <option value="0">Truque (à vontade)</option>
+            {Array.from({ length: 9 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}º nível (gasta espaço)</option>)}
+            <option value="usos">Usos por descanso</option>
           </select>
         </label>
+        {(s.usosPorDescanso ?? 0) > 0 && (
+          <>
+            <label>Usos
+              <input type="number" min={1} max={LIM_DND.usos} value={s.usosPorDescanso}
+                onChange={(e) => muda("usosPorDescanso", Math.max(1, Math.min(LIM_DND.usos, Number(e.target.value) || 1)))} />
+            </label>
+            <label>Voltam no
+              <select value={s.voltaNoDescanso ?? "curto"} onChange={(e) => muda("voltaNoDescanso", e.target.value as "curto" | "longo")}>
+                <option value="curto">Descanso curto</option>
+                <option value="longo">Descanso longo</option>
+              </select>
+            </label>
+          </>
+        )}
         <label>Gasta
           <select value={s.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}>
             <option value="acao">Ação</option>
@@ -288,6 +338,7 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
       <p className="sutil">
         {dano && s.teste === "resistencia" ? "Bom para áreas: cada alvo rola d20 + atributo contra a CD de quem usou. " : ""}
         {dano && (s.teste ?? "ataque") === "ataque" ? "Bom para um alvo só: rola d20 + acerto de magia contra a CA. 20 natural é crítico. " : ""}
+        {(s.usosPorDescanso ?? 0) > 0 ? "Usos por descanso: bom para golpes de guerreiro. Descanso curto devolve os usos \"curto\"; o longo devolve todos. " : ""}
         A cura soma o modificador do atributo de magia de quem usa.
       </p>
     </fieldset>

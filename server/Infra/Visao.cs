@@ -37,7 +37,8 @@ public static class Visao
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Recarga, s.Som, s.Condicao, s.Superficie, CustoPa = Regras.CustoSkill(s),
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
-                s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador
+                s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador,
+                s.UsosPorDescanso, s.VoltaNoDescanso
             }),
             m.Equipamentos,
             m.Consumiveis,
@@ -59,6 +60,7 @@ public static class Visao
             NotasMestre = mestre ? m.NotasMestre : null,
             MapasSalvos = mestre ? m.MapasSalvos : null,
             m.Sistema,
+            m.SorteSuave,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,
@@ -84,7 +86,7 @@ public static class Visao
 
     private static object Personagem(Personagem p, Mesa m) => new
     {
-        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.Level, p.Xp, p.Ouro, p.Inventario,
+        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.For, p.Des, p.Con, p.Int,
         p.Dnd,
         Dnd2 = m.EhDnd ? new

@@ -4,7 +4,7 @@ import { Retrato } from "./Token";
 import { Mochila } from "./JanelaMochila";
 import { descreverSkill, iconeSkill } from "./BarraAcoes";
 import { ResumoFichaDnd } from "./Dnd";
-import { descreverDnd, skillsDoSistema } from "../jogo/dnd";
+import { custoDnd, descreverDnd, skillsDoSistema, usosLivres } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -126,7 +126,7 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
               {skills.map((s) => (
                 <li key={s.id}>
                   <span className="skill-icone" aria-hidden>{iconeSkill(s)}</span>
-                  <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">{dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º`) : `${s.custoPa} PA`}</span>
+                  <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">{dnd ? ((s.usosPorDescanso ?? 0) > 0 ? `${usosLivres(p, s)}/${s.usosPorDescanso} até o descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : custoDnd(s)) : `${s.custoPa} PA`}</span>
                     <small>{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</small>
                     {s.historia && <em>{s.historia}</em>}
                   </span>

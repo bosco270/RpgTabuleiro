@@ -9,11 +9,11 @@ Inspirado no combate de *Divinity: Original Sin*.
 - Cada **jogador** entra pelo link de convite, escolhe nome, cor e dados, e pega um personagem.
 - Tudo atualiza **na hora** para todo mundo (SignalR), sem recarregar a página.
 - Os **dados rolam na tela** com os mesmos valores que o servidor tirou, e a **crônica** conta cada ação
-  numa linha (clique para ver os dados, a CA, a resistência e o dano).
+  numa linha (clique para ver os dados, a CA, a resistência e o dano), com filtros como Destaques e Só os meus.
 - **Bonequinhos em miniatura** pintados com a cor de cada jogador, ou uma **imagem própria**, que o navegador
-  recorta e ajusta antes de enviar. A imagem pode ter **3 poses** (parado, golpe e conjurando).
+  recorta e ajusta antes de enviar. A imagem pode ter **4 poses** (parado, golpe, conjurando e caído).
 - **Animações** de ataque e de magia por elemento (fogo, gelo, raio, veneno, luz, sombra...), com projétil,
-  área se espalhando e número de dano em quem apanha.
+  área se espalhando, número de dano em quem apanha, pulinho de esquiva e tombo de quem cai.
 - **Sons gravados** de domínio público, com passos que mudam conforme o chão.
 - Duas vistas: **Normal** (inclinada) e **Precisão** (de cima), e o mapa **gira** de 90 em 90 graus.
   Dois temas: **Noite** e **Pergaminho**.
@@ -24,12 +24,14 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **D&D** (padrão das mesas novas): mecânica inspirada no SRD 5e.
   - d20 contra a CA, crítico no 20, vantagem e desvantagem.
   - Turno com ação, ação bônus, movimento e reação (ataque de oportunidade).
-  - Magias com ataque ou teste de resistência, espaços de magia por nível e truques à vontade.
-  - Testes contra a morte, descanso curto e longo, pontos de atributo nos níveis 4, 8, 12, 16 e 19.
+  - Magias com ataque ou teste de resistência, espaços de magia por nível, truques à vontade e golpes com
+    usos por descanso.
+  - Testes contra a morte (e atacar herói caído), descanso curto e longo, pontos de atributo nos níveis 4, 8, 12, 16 e 19.
+  - **Sorte suave** opcional para quem está começando: dado de dano e de cura nunca rola menos que a metade.
   - Equipamento do jeito do D&D: duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
     consumíveis e pergaminhos.
-  - Nenhum conteúdo pronto vem junto: magias, itens e monstros são criados pela mesa, com uma ajuda que
-    avisa quando o dano ou o bônus foge do comum no D&D.
+  - Nenhum conteúdo pronto vem junto: magias, itens, personagens e monstros são criados pela mesa, com uma ajuda
+    que avisa quando algo foge do comum no D&D e botões que preenchem o padrão (matriz de atributos, vida, espaços de magia).
 - **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
   antigas, mas não recebe novidades.
 
@@ -192,10 +194,10 @@ cd tests
 dotnet run
 ```
 
-São 88 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
+São 91 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
 condições, superfícies, invocação, alerta, saque, resumo e as regras do D&D (acerto contra a CA,
-resistência, espaços de magia, testes contra a morte, descanso, duas armas, armaduras, sintonização
-e subida de nível). Não precisam de pacote extra.
+resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
+descanso, duas armas, armaduras, sintonização e subida de nível). Não precisam de pacote extra.
 
 ---
 

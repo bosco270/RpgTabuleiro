@@ -40,15 +40,21 @@ export async function converter(arquivo: File, tirarFundo: boolean, tolerancia =
   return { blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo };
 }
 
-export interface Poses { idle: Conversao; golpe: Conversao; cast: Conversao; achouTres: boolean }
+export interface Poses {
+  idle: Conversao; golpe: Conversao; cast: Conversao;
+  /** Pose "caído" (null = a imagem só tinha 3 poses, no formato antigo). */
+  caido: Conversao | null;
+  /** Quantas figuras separadas achou (4 = tudo certo; 3 = formato antigo; 0 = cortou em partes iguais). */
+  achou: number;
+}
 
 /**
- * Uma imagem com as 3 poses lado a lado (parado, golpe, conjurando) vira 3 bonequinhos.
- * Separa pelas faixas vazias de fundo entre elas; todas na mesma escala e com os pés na mesma linha,
- * para o boneco não "pular" de tamanho quando troca de pose.
+ * Uma imagem com as poses lado a lado (parado, golpe, conjurando e caído) vira 4 bonequinhos.
+ * Separa pelas faixas vazias de fundo entre elas; as poses em pé ficam na mesma escala e com os pés na mesma
+ * linha, para o boneco não "pular" de tamanho quando troca de pose. Imagens antigas, com 3 poses, também servem.
  */
 export async function converterPoses(arquivo: File, tirarFundo: boolean, tolerancia = 32): Promise<Poses> {
-  const { cv, px, w, h, tinhaTransparencia, fundo } = await limpar(arquivo, tirarFundo, tolerancia, 1536);
+  const { cv, px, w, h, tinhaTransparencia, fundo } = await limpar(arquivo, tirarFundo, tolerancia, 2048);
   // colunas com alguma coisa desenhada
   const cheia = new Uint8Array(w);
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 24) { cheia[x] = 1; break; }
@@ -59,22 +65,32 @@ export async function converterPoses(arquivo: File, tirarFundo: boolean, toleran
     while (x + 1 < w && cheia[x + 1]) x++;
     blocos.push([ini, x]);
   }
-  blocos = blocos.filter(([a, b]) => b - a >= w * 0.015); // farelos do fundo
-  // pedaços demais (espada solta, faísca): junta os vizinhos com o menor vão até sobrarem 3
-  while (blocos.length > 3) {
+  blocos = blocos.filter(([a, b]) => b - a >= w * 0.012); // farelos do fundo
+  // pedaços demais (espada solta, faísca): junta os vizinhos com o menor vão até sobrarem 4
+  while (blocos.length > 4) {
     let i = 0;
     for (let j = 1; j < blocos.length - 1; j++) if (blocos[j + 1][0] - blocos[j][1] < blocos[i + 1][0] - blocos[i][1]) i = j;
     blocos.splice(i, 2, [blocos[i][0], blocos[i + 1][1]]);
   }
-  const achouTres = blocos.length === 3;
-  // não deu para separar: corta em terços
-  if (!achouTres) blocos = [0, 1, 2].map((i) => [Math.round((w * i) / 3), Math.round((w * (i + 1)) / 3) - 1]);
-  const caixas = blocos.map(([a, b]) => recorte(px, w, a, b, h));
-  if (caixas.some((c) => !c)) throw new Error("Alguma pose ficou vazia. Diminua a tolerância ou confira se são 3 poses lado a lado.");
-  const k = Math.min(...caixas.map((c) => escalaQueCabe(c!)));
-  const blobs = await Promise.all(caixas.map((c) => encaixar(cv, c!, k)));
+  const achou = blocos.length === 4 || blocos.length === 3 ? blocos.length : 0;
+  // não deu para separar: corta em quatro partes iguais
+  if (!achou) blocos = [0, 1, 2, 3].map((i) => [Math.round((w * i) / 4), Math.round((w * (i + 1)) / 4) - 1]);
+  let caixas = blocos.map(([a, b]) => recorte(px, w, a, b, h));
+  if (caixas.some((c) => !c)) throw new Error("Alguma pose ficou vazia. Diminua a tolerância ou confira se as poses estão lado a lado.");
+  // a pose caída é a mais deitada (mais larga que alta); ela vai para o fim
+  let caidaIdx = -1;
+  if (caixas.length === 4) {
+    const deitada = (c: Caixa) => (c.x1 - c.x0 + 1) / (c.y1 - c.y0 + 1);
+    caidaIdx = 3;
+    for (let i = 0; i < 4; i++) if (deitada(caixas[i]!) > deitada(caixas[caidaIdx]!) && deitada(caixas[i]!) > 1) caidaIdx = i;
+    if (caidaIdx !== 3) caixas = [...caixas.filter((_, i) => i !== caidaIdx), caixas[caidaIdx]];
+  }
+  const empe = caixas.slice(0, 3) as Caixa[];
+  const k = Math.min(...empe.map(escalaQueCabe));
+  const blobs = await Promise.all(empe.map((c) => encaixar(cv, c, k)));
+  const caida = caixas.length === 4 ? await encaixar(cv, caixas[3]!, Math.min(k, escalaQueCabe(caixas[3]!))) : null;
   const conv = (blob: Blob): Conversao => ({ blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo });
-  return { idle: conv(blobs[0]), golpe: conv(blobs[1]), cast: conv(blobs[2]), achouTres };
+  return { idle: conv(blobs[0]), golpe: conv(blobs[1]), cast: conv(blobs[2]), caido: caida ? conv(caida) : null, achou };
 }
 
 type Caixa = { x0: number; y0: number; x1: number; y1: number };
@@ -192,17 +208,18 @@ export function promptPoses(personagem?: { nome?: string; classe?: string; histo
   const sobre = personagem?.nome
     ? `${personagem.nome}, ${personagem.classe ?? "aventureiro"}. ${personagem.historia ?? ""}`.trim()
     : "[descreva aqui: raça, classe, roupa, arma, cores e algum detalhe marcante]";
-  return `Crie UMA imagem com o MESMO personagem de RPG de fantasia desenhado 3 vezes, lado a lado, no estilo de uma miniatura de jogo de tabuleiro pintada à mão.
+  return `Crie UMA imagem com o MESMO personagem de RPG de fantasia desenhado 4 vezes, lado a lado, no estilo de uma miniatura de jogo de tabuleiro pintada à mão.
 
 Configurações da imagem (siga à risca):
-- Formato horizontal, tamanho 1536 x 640 pixels (três quadros de 512 x 640 encostados), PNG.
+- Formato horizontal, tamanho 2048 x 640 pixels (quatro quadros de 512 x 640 encostados), PNG.
 - Fundo inteiro de uma cor só, chapada: verde puro #00FF00. Sem degradê, sem cenário, sem chão, sem sombra projetada, sem base, sem moldura, sem linhas separando e sem texto.
-- As três figuras bem separadas, com um vão largo de fundo verde entre elas. Nada de uma encostando na outra.
-- O mesmo personagem nas três: mesma roupa, mesmas cores, mesmo tamanho, mesma arma. Corpo inteiro, visto de frente e levemente de cima (uns 15 graus), os pés na mesma altura nas três.
+- As quatro figuras bem separadas, com um vão largo de fundo verde entre elas. Nada de uma encostando na outra.
+- O mesmo personagem nas quatro: mesma roupa, mesmas cores, mesmo tamanho, mesma arma. Corpo inteiro, visto de frente e levemente de cima (uns 15 graus). Nas três primeiras, os pés na mesma altura.
 - Da esquerda para a direita:
   1. Parado, em pé, relaxado, segurando a arma.
   2. Golpeando: no meio de um ataque com a arma, inclinado para a frente.
   3. Conjurando: braço erguido ou mão à frente lançando uma magia, com um leve brilho só na mão.
+  4. Caído: deitado de lado no chão, desacordado, olhos fechados, a arma largada ao lado do corpo. Sem sangue.
 - Contorno nítido entre o personagem e o fundo, sem fumaça ou partículas soltas no fundo.
 - Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
 

@@ -11,7 +11,7 @@ import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
 import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
 import { AbaItensDnd } from "./ItensDnd";
-import { LIM_DND, NOME_ATR, SEIS, descreverDnd, ehDnd, skillsDoSistema } from "../jogo/dnd";
+import { LIM_DND, NOME_ATR, SEIS, custoDnd, descreverDnd, ehDnd, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -256,7 +256,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       )}
 
       {dnd ? (
-        <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} />
+        <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} comArmadura={!!p.armaduraId} />
       ) : (<>
       <fieldset className="atributos">
         <legend>Atributos{" "}
@@ -311,7 +311,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
           <label key={s.id} className="check" title={dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}>
             <input type="checkbox" checked={p.skillIds.includes(s.id)}
               onChange={(e) => muda("skillIds", e.target.checked ? [...p.skillIds, s.id] : p.skillIds.filter((x) => x !== s.id))} />
-            {s.nome} <span className="sutil">({dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º`) : `${s.custoPa} PA`})</span>
+            {s.nome} <span className="sutil">({dnd ? custoDnd(s) : `${s.custoPa} PA`})</span>
           </label>
         ))}
       </fieldset>
@@ -351,7 +351,7 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         {lista.map((s) => (
           <li key={s.id}>
             <div className="item-texto">
-              <strong>{s.nome} <span className="sutil">· {dnd ? ((s.nivelMagia ?? 0) === 0 ? "truque" : `${s.nivelMagia}º nível`) : `${s.custoPa} PA`}</span></strong>
+              <strong>{s.nome} <span className="sutil">· {dnd ? custoDnd(s, true) : `${s.custoPa} PA`}</span></strong>
               <span className="sutil">{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</span>
             </div>
             <div className="item-botoes"><button onClick={() => setEditando(s)}>Editar</button></div>
@@ -506,7 +506,7 @@ function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, 
       <div className="skill-desenho">
         <PreviaForma s={s} />
         {dnd ? (
-          <div className="skill-custo"><strong>{(s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
+          <div className="skill-custo"><strong>{(s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}×` : (s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.usosPorDescanso ?? 0) > 0 ? `por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : (s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
             <p className="sutil">{s.uso === "bonus" ? "Gasta a ação bônus." : "Gasta a ação."}</p></div>
         ) : (
           <div className="skill-custo"><strong>{custo}</strong><span>PA</span><p className="sutil">O custo é calculado pelo dado, área e alcance.</p></div>

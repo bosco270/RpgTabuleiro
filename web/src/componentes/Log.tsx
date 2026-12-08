@@ -9,7 +9,7 @@ function Resumo({ texto }: { texto: string }) {
   return <>{partes.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : p))}</>;
 }
 
-const FILTROS: [Filtro, string][] = [["tudo", "Tudo"], ["acoes", "Ações"], ["conversa", "Conversa"], ["destaques", "Destaques"]];
+const FILTROS: [Filtro, string][] = [["tudo", "Tudo"], ["acoes", "Ações"], ["conversa", "Conversa"], ["destaques", "Destaques"], ["meus", "Só os meus"]];
 
 /**
  * O pergaminho do combate. O texto vem pronto do servidor
@@ -17,10 +17,12 @@ const FILTROS: [Filtro, string][] = [["tudo", "Tudo"], ["acoes", "Ações"], ["c
  */
 export interface OpcoesFala { comoPersonagemId?: number; paraJogadorId?: number; paraMestre?: boolean }
 
-export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDestacar, aoLimpar }: {
+export function Log({ mesa, entradas, papel, meus = [], aoFalar, aoNarrar, aoRolar, aoDestacar, aoLimpar }: {
   mesa: Mesa;
   entradas: EntradaLog[];
   papel: Papel;
+  /** Personagens de quem está vendo (jogador: os dele; mestre: os NPCs), para o filtro "Só os meus". */
+  meus?: number[];
   aoFalar: (t: string, opcoes: OpcoesFala) => Promise<void>;
   aoNarrar: (t: string) => Promise<void>;
   aoRolar: (expr: string, motivo: string, secreto: boolean) => Promise<void>;
@@ -60,7 +62,7 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
     if (el && colado) { el.scrollTop = el.scrollHeight; ultimoScroll.current = el.scrollTop; }
   }, [colado, filtro]);
 
-  const linhas = useMemo(() => montarCronica(entradas, mesa, filtro), [entradas, mesa, filtro]);
+  const linhas = useMemo(() => montarCronica(entradas, mesa, filtro, meus), [entradas, mesa, filtro, meus]);
   const pode = papel !== "visitante";
 
   const enviar = async (e: React.FormEvent) => {
@@ -84,8 +86,11 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
       <header className="log-topo">
         <h2>Crônica</h2>
         <div className="log-filtro" role="group" aria-label="Filtrar log">
-          {FILTROS.map(([f, nome]) => (
-            <button key={f} className={filtro === f ? "ativo" : ""} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{nome}</button>
+          {FILTROS.filter(([f]) => f !== "meus" || meus.length > 0).map(([f, nome]) => (
+            <button key={f} className={filtro === f ? "ativo" : ""} aria-pressed={filtro === f} onClick={() => setFiltro(f)}
+              title={f === "meus" ? (papel === "mestre" ? "Só o que os NPCs fizeram ou sofreram" : "Só o que os seus personagens fizeram ou sofreram") : undefined}>
+              {f === "meus" && papel === "mestre" ? "Só os NPCs" : nome}
+            </button>
           ))}
           {aoLimpar && <button onClick={aoLimpar} title="Apaga a crônica para todos. Use 📌 antes para guardar no diário o que importa.">🧹 Limpar</button>}
         </div>
@@ -102,6 +107,7 @@ export function Log({ mesa, entradas, papel, aoFalar, aoNarrar, aoRolar, aoDesta
         {linhas.length === 0 && (
           <p className="log-vazio">{filtro === "tudo" ? "Nada aconteceu ainda. Quando alguém agir, a história aparece aqui."
             : filtro === "destaques" ? "Nenhum lance marcante ainda: críticos, aparos perfeitos, quedas e saques aparecem aqui."
+            : filtro === "meus" ? "Nada com os seus personagens ainda."
             : "Nada por aqui com esse filtro."}</p>
         )}
         {linhas.map((l) => <LinhaCronica key={l.id} l={l} aberta={abertas.has(l.id)} alternar={alternar} mestre={papel === "mestre"} aoDestacar={aoDestacar} />)}

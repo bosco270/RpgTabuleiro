@@ -49,13 +49,17 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
   (ou nada, se a magia não dá metade). As condições da magia só pegam em quem falhou.
 
 ## Magias
-- Nível 0 (**truque**) é à vontade. Nível 1 a 9 gasta um **espaço de magia** daquele nível.
+- O campo **Limite** diz o que segura o uso:
+  - **Truque** (nível 0): à vontade.
+  - **1º a 9º nível**: gasta um **espaço de magia** daquele nível.
+  - **Usos por descanso** (1 a 10): bom para golpes de guerreiro. Os usos voltam no **descanso curto** ou só no
+    **longo**, como o mestre escolher. A barra mostra quantos sobram (`● 1/2`).
 - A **cura** soma o modificador do atributo de magia e levanta herói caído.
 - Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
 - **Atinge** pode ser inimigos, aliados, todo mundo ou **só em si mesmo**. A última é para autobuff: a magia é usada
   direto no botão, sem escolher casa no mapa.
 - **Truque de buff vira buff permanente**: como o truque é à vontade, dá para renovar todo turno. Usar de novo não
-  acumula, só renova a duração. Por isso buff que dura deve gastar espaço de magia, ou ser curto (1 turno).
+  acumula, só renova a duração. Por isso buff que dura deve gastar espaço de magia, ter usos por descanso ou ser curto (1 turno).
   A tela avisa quando um buff é criado como truque.
 - Os espaços livres aparecem na barra de ações (losango cheio = livre, vazio = gasto).
 
@@ -63,6 +67,10 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
 - **Inimigo** a 0 de vida morre.
 - **Herói** a 0 de vida cai. Na vez dele rola d20: 10 ou mais é sucesso, 20 levanta com 1 de vida, 1 conta duas falhas.
   3 sucessos: estabiliza. 3 falhas: morre. Qualquer cura levanta e zera a contagem.
+- **Atacar herói caído**: o ataque tem vantagem, e golpe de perto (casa do lado) que acerta é crítico.
+  Cada acerto conta **uma falha** no teste contra a morte; o crítico conta **duas**. Quem estava estabilizado volta a correr perigo.
+- Magia em área também pega quem está caído. Ele **falha sozinho** nas resistências de FOR e DES.
+- No tabuleiro, quem cai tomba de lado. Se o bonequinho tem a pose "caído", ela aparece no lugar.
 
 ## Subir de nível
 - A vida máxima cresce a média do dado de vida + CON (ex.: d10 e CON +2 = +8).
@@ -72,7 +80,21 @@ e [o Legado](#parte-3-sistema-legado-arquivado).
 
 ## Descanso
 - **Curto**: cada herói gasta dados de vida (um por nível, do tamanho da ficha) + CON até ficar quase cheio.
-- **Longo**: vida cheia, espaços de magia de volta, recupera metade dos dados de vida e zera os testes contra a morte.
+  Os usos de descanso curto voltam.
+- **Longo**: vida cheia, espaços de magia e todos os usos de volta, recupera metade dos dados de vida e zera os testes contra a morte.
+
+## Sorte suave (opção do mestre)
+Na aba **Mesa**, o mestre pode ligar a sorte suave **só para os heróis** ou **para todos**. Ligada, nenhum dado de
+dano ou de cura rola menos que a metade (um d8 dá no mínimo 4). Vale para armas, magias, críticos, poções e dados de vida.
+O d20 continua livre: acertar e errar não mudam. Na crônica, o dado que subiu aparece como `2↑4`.
+
+## Ajuda na ficha
+Ao editar um personagem, a tela compara a ficha com o comum do D&D e avisa quando foge muito:
+- **Herói**: atributos (matriz padrão + melhorias), máximo de 20, vida para o nível e espaços de magia.
+- **Monstro**: CA, vida e acerto comparados com um grupo do nível médio dos heróis.
+
+Botões rápidos: **matriz padrão** (15, 14, 13, 12, 10, 8 na ordem dos atributos de agora), **vida sugerida** e
+espaços de magia de **conjurador completo**, **meio conjurador** (começa no nível 2) ou **sem magia**.
 
 ## Equipamento
 - **Mãos**: arma na mão principal; na outra, um **escudo** (+2 na CA) ou uma segunda arma **leve**.
@@ -95,8 +117,6 @@ O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modif
 
 ## Ainda não tem
 - Classes e o que cada uma ganha por nível.
-- Atacar herói caído (hoje não dá para mirar nele).
-- Usos por descanso (1 vez por descanso curto ou longo) para golpes de guerreiro.
 
 ---
 

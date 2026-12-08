@@ -7,7 +7,7 @@ import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
 import { abrirResumo } from "./ResumoCombate";
 import { SecaoSistema } from "./Dnd";
-import { SEIS, avaliarConsumivel, skillsDoSistema } from "../jogo/dnd";
+import { SEIS, avaliarConsumivel, custoDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
@@ -39,8 +39,8 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           <p>Entram no combate todos os personagens vivos que estão no tabuleiro ({noTabuleiro.length} agora). A iniciativa é rolada na hora.</p>
           <button className="botao principal" disabled={noTabuleiro.length < 2} onClick={() => chamar("POST", "/combate/iniciar", undefined, "Combate iniciado")}>Iniciar combate</button>
           {mesa.sistema === "dnd" ? (<>
-            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Cada herói gasta dados de vida para se curar">Descanso curto</button>
-            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vida cheia e espaços de magia de volta">Descanso longo</button>
+            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Cada herói gasta dados de vida para se curar; os usos de descanso curto voltam">Descanso curto</button>
+            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vida cheia, espaços de magia e todos os usos de volta">Descanso longo</button>
           </>) : (
             <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
           )}
@@ -404,7 +404,7 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
             <label>Magia escrita
               <select value={c.skillId ?? ""} onChange={(e) => muda("skillId", e.target.value ? Number(e.target.value) : null)} required>
                 <option value="">Escolha…</option>
-                {magias.map((s) => <option key={s.id} value={s.id}>{s.nome}{(s.nivelMagia ?? 0) > 0 ? ` (${s.nivelMagia}º)` : " (truque)"}</option>)}
+                {magias.map((s) => <option key={s.id} value={s.id}>{s.nome} ({custoDnd(s)})</option>)}
               </select>
             </label>
             <label>Gasta<select value={c.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}><option value="acao">Ação</option><option value="bonus">Ação bônus</option></select></label>

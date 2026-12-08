@@ -95,7 +95,11 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   const emCena = (p: Personagem, bx: number, by: number) => {
     const at = cena.atores[p.id], hit = cena.atingidos[p.id];
     const cls = [at ? `age pose-${at.pose}` : "", hit ? `leva-${hit}` : ""].join(" ");
-    return { cls, estilo: at ? { ["--bote-x" as string]: `${bx}px`, ["--bote-y" as string]: `${by}px` } : {}, imagem: at ? imagemDaPose(p, at.pose) : undefined };
+    // no chão: a pose "caído" se tiver; sem ela, o boneco tomba de lado (CSS)
+    const noChao = p.vidaAtual <= 0;
+    const chao = noChao ? (p.imagemCaido ? " com-caido" : " tomba") + (p.dnd2?.caido ? " caido" : " morto") : "";
+    return { cls: cls + chao, estilo: at ? { ["--bote-x" as string]: `${bx}px`, ["--bote-y" as string]: `${by}px` } : {},
+      imagem: at ? imagemDaPose(p, at.pose) : noChao && p.imagemCaido ? p.imagemCaido : undefined };
   };
   const efeitoCasas = cena.casas.map((c) => (
     <div key={c.chave} className={`efeito-casa elem-${c.elemento || "neutro"} ${c.centro ? "efeito-centro" : ""}`}
@@ -189,6 +193,8 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     }
 
     if (modo.tipo === "atacar") {
+      // D&D: herói caído também pode ser atacado (cada golpe é uma falha no teste contra a morte)
+      const atacavel = (o: Personagem) => o.npc !== ator.npc && (o.vidaAtual > 0 || (mesa.sistema === "dnd" && !!o.dnd2?.caido));
       const arma = mesa.equipamentos.find((e) => e.id === ator.armaId);
       const alc = arma?.alcance ?? 1;
       for (let x = posAtor.x - alc; x <= posAtor.x + alc; x++)
@@ -197,13 +203,14 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
           if ((x === posAtor.x && y === posAtor.y) || distancia(posAtor, { x, y }) > alc) continue;
           if (!linhaDeVisao(mapa, posAtor, { x, y })) continue;
           const alvo = porCasa.get(chave(x, y));
-          casas.set(chave(x, y), alvo && alvo.vidaAtual > 0 && alvo.npc !== ator.npc ? "alvo-valido" : "alc-ataque");
+          casas.set(chave(x, y), alvo && atacavel(alvo) ? "alvo-valido" : "alc-ataque");
         }
       if (hover) {
         const alvo = porCasa.get(chave(hover.x, hover.y));
-        if (alvo && alvo.npc !== ator.npc && alvo.vidaAtual > 0) {
+        if (alvo && atacavel(alvo)) {
           const d = distancia(posAtor, hover);
-          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !linhaDeVisao(mapa, posAtor, hover) ? "Sem visão" : `Atacar ${alvo.nome}`;
+          const caido = alvo.vidaAtual <= 0 ? (d <= 1 ? " (caído: vantagem, e acertar de perto é crítico)" : " (caído: vantagem)") : "";
+          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !linhaDeVisao(mapa, posAtor, hover) ? "Sem visão" : `Atacar ${alvo.nome}${caido}`;
         }
       }
     }

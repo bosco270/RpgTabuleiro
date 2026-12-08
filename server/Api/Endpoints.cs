@@ -10,6 +10,7 @@ public record PosicaoDto(int? X, int? Y);
 public record AjusteDto(int? Vida, int? Pa);
 public record NomeMapaDto(string? Nome);
 public record SistemaDto(string Sistema);
+public record SorteSuaveDto(string Modo);
 public record EspacoDto(int Nivel, int Mudanca);
 public record VantagemDto(string? Tipo);
 public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId, bool Secundaria = false);
@@ -410,7 +411,7 @@ public static class Endpoints
             var nome = $"{pid}-{Guid.NewGuid():N}{ext}";
             await using (var fs = File.Create(Path.Combine(pasta, nome))) await arq.CopyToAsync(fs);
             var url = $"/uploads/{id}/bonecos/{nome}";
-            // ?pose=golpe ou ?pose=cast: as poses opcionais; sem pose, a imagem principal
+            // ?pose=golpe, ?pose=cast ou ?pose=caido: as poses opcionais; sem pose, a imagem principal
             var pose = ctx.Request.Query["pose"].ToString();
             return await Tratar(async () =>
             {
@@ -419,10 +420,11 @@ public static class Endpoints
                     var pp = mm.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
                     if (pose == "golpe") pp.ImagemGolpe = url;
                     else if (pose == "cast") pp.ImagemCast = url;
+                    else if (pose == "caido") pp.ImagemCaido = url;
                     else
                     {
                         pp.Imagem = url;
-                        pp.ImagemGolpe = pp.ImagemCast = null; // poses de outra imagem não combinam mais
+                        pp.ImagemGolpe = pp.ImagemCast = pp.ImagemCaido = null; // poses de outra imagem não combinam mais
                         MotorCombate.Registrar(mm, "sistema", $"🖼️ {pp.Nome} ganhou um bonequinho novo.", autor: pp);
                     }
                 });
@@ -434,7 +436,7 @@ public static class Endpoints
         {
             var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
             if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
-            p.Imagem = p.ImagemGolpe = p.ImagemCast = null;
+            p.Imagem = p.ImagemGolpe = p.ImagemCast = p.ImagemCaido = null;
         }));
 
         // --------------------------------------------------------------- jornada
@@ -560,6 +562,15 @@ public static class Endpoints
         }));
 
         // ---------------------------------------------------------------- sistema de regras
+        mesa.MapPut("/sorte-suave", (string id, SorteSuaveDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var modo = dto.Modo is "herois" or "todos" ? dto.Modo : "";
+            if (m.SorteSuave == modo) return;
+            m.SorteSuave = modo;
+            MotorCombate.Registrar(m, "sistema", modo == "" ? "🎲 Sorte suave desligada: os dados de dano e cura voltam a rolar livres."
+                : $"🎲 Sorte suave ligada{(modo == "herois" ? " para os heróis" : " para todos")}: dado de dano ou cura nunca rola menos que a metade.");
+        }));
         mesa.MapPut("/sistema", (string id, SistemaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
@@ -790,6 +801,9 @@ public static class Endpoints
         s.Resistencia = d.Resistencia;
         s.MetadeSePassar = d.MetadeSePassar;
         s.SomaModificador = d.SomaModificador;
+        s.UsosPorDescanso = Math.Clamp(d.UsosPorDescanso, 0, RegrasDnd.UsosPorDescansoMax);
+        s.VoltaNoDescanso = d.VoltaNoDescanso == "longo" ? "longo" : "curto";
+        if (s.UsosPorDescanso > 0) s.NivelMagia = 0; // ou gasta espaço, ou tem usos: um limite só
         if (s.Sistema == Sistemas.Dnd) s.Recarga = 0; // no D&D o limite é o espaço de magia
         s.ModeloId = null;
         if (d.Categoria == CategoriaSkill.Invocacao)

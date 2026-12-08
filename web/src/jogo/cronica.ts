@@ -6,7 +6,7 @@ import type { EntradaLog, Mesa } from "../tipos";
 //  aparece quando a pessoa clica na linha.
 // =============================================================
 
-export type Filtro = "tudo" | "acoes" | "conversa" | "destaques";
+export type Filtro = "tudo" | "acoes" | "conversa" | "destaques" | "meus";
 
 export interface Destaque { texto: string; tipo: "critico" | "aparo" | "perigo" | "explosao" | "saque" | "queda" }
 
@@ -62,9 +62,20 @@ function destaquesDe(e: EntradaLog): Destaque[] {
 const ehSeparadorDeVez = (e: EntradaLog) => e.tipo === "turno" && e.texto.startsWith("▶");
 const ehFimDeVezVazio = (e: EntradaLog) => e.tipo === "turno" && e.texto.startsWith("⏳") && !e.texto.includes("\n");
 
-/** Passa da lista crua da crônica para as linhas limpas. */
-export function montarCronica(entradas: EntradaLog[], mesa: Mesa, filtro: Filtro): Linha[] {
+/** A entrada fala de algum destes personagens (fez, levou, foi citado)? */
+function envolve(e: EntradaLog, ids: Set<number>, nomes: string[]) {
+  if (e.personagemId != null && ids.has(e.personagemId)) return true;
+  const a = e.animacao;
+  if (a && (ids.has(a.autorId) || Object.keys(a.vida ?? {}).some((k) => ids.has(Number(k)))
+    || [...(a.errou ?? []), ...(a.resistiu ?? []), ...(a.aparou ?? [])].some((id) => ids.has(id)))) return true;
+  return nomes.some((n) => e.texto.includes(n));
+}
+
+/** Passa da lista crua da crônica para as linhas limpas. meus = personagens de quem está vendo (filtro "Só os meus"). */
+export function montarCronica(entradas: EntradaLog[], mesa: Mesa, filtro: Filtro, meus: number[] = []): Linha[] {
   const nome = (id: number) => mesa.personagens.find((p) => p.id === id)?.nome ?? `#${id}`;
+  const idsMeus = new Set(meus);
+  const nomesMeus = meus.map(nome).filter((n) => n.length >= 3);
   const linhas: Linha[] = [];
   for (const e of entradas) {
     // separadores
@@ -76,6 +87,7 @@ export function montarCronica(entradas: EntradaLog[], mesa: Mesa, filtro: Filtro
     }
     if (ehSeparadorDeVez(e)) {
       if (filtro === "conversa" || filtro === "destaques") continue;
+      if (filtro === "meus" && !envolve(e, idsMeus, nomesMeus)) continue;
       linhas.push({ k: "vez", id: e.id, nome: /Vez de (.+?) —/.exec(e.texto)?.[1] ?? "", cor: e.cor });
       continue;
     }
@@ -83,6 +95,7 @@ export function montarCronica(entradas: EntradaLog[], mesa: Mesa, filtro: Filtro
 
     if (filtro === "acoes" && (CONVERSA.has(e.tipo) || e.tipo === "sistema")) continue;
     if (filtro === "conversa" && !CONVERSA.has(e.tipo)) continue;
+    if (filtro === "meus" && !envolve(e, idsMeus, nomesMeus)) continue;
 
     // passos seguidos do mesmo boneco viram um passeio só
     const anterior = linhas[linhas.length - 1];

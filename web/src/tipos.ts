@@ -10,6 +10,8 @@ export interface FichaDnd {
   for: number; des: number; con: number; int: number; sab: number; car: number;
   vidaMax: number; ca: number; deslocamento: number; atributoMagia: AtributoDnd; resistencias: AtributoDnd[];
   espacos: number[]; espacosUsados: number[]; dadoVida: number; dadosVidaUsados: number; pontosAtributoUsados?: number;
+  /** Usos gastos das skills com limite por descanso (id da skill → quantos). */
+  usosGastos?: Record<string, number>;
   sucessos: number; falhas: number; estabilizado: boolean; morto: boolean;
 }
 
@@ -84,6 +86,8 @@ export interface Personagem {
   historia: string; imagem: string | null;
   /** Poses opcionais: na hora do golpe e na hora de conjurar. */
   imagemGolpe?: string | null; imagemCast?: string | null;
+  /** Pose "caído", mostrada a 0 de vida. */
+  imagemCaido?: string | null;
   level: number; xp: number; ouro: number; inventario: ItemInventario[];
   for: number; des: number; con: number; int: number;
   vidaAtual: number; paAtual: number; x: number | null; y: number | null;
@@ -119,6 +123,10 @@ export interface Skill {
   resistencia?: AtributoDnd;
   metadeSePassar?: boolean;
   somaModificador?: boolean;
+  /** D&D: usos por descanso (0 = sem esse limite). */
+  usosPorDescanso?: number;
+  /** D&D: em qual descanso os usos voltam. */
+  voltaNoDescanso?: "curto" | "longo";
 }
 
 export interface Equipamento {
@@ -182,6 +190,8 @@ export interface Mesa {
   id: string; nome: string; skinMestre: string; mapa: Mapa;
   /** Sistema de regras: Legado (pontos de ação) ou D&D. */
   sistema?: Sistema;
+  /** D&D: dados de dano e cura nunca rolam menos que a metade ("" = desligada). */
+  sorteSuave?: "" | "herois" | "todos";
   jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];
   combate: Combate | null; log: EntradaLog[]; limites: Limites;
   resumo: ResumoCombate | null;

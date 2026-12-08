@@ -11,8 +11,8 @@ import { CLASSES } from "./Token";
 export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   p: Personagem;
   cor: string;
-  /** pose: sem = imagem principal (apaga as poses antigas); "golpe" ou "cast" = pose extra. */
-  aoEnviar: (blob: Blob, pose?: "golpe" | "cast") => Promise<boolean>;
+  /** pose: sem = imagem principal (apaga as poses antigas); "golpe", "cast" ou "caido" = pose extra. */
+  aoEnviar: (blob: Blob, pose?: "golpe" | "cast" | "caido") => Promise<boolean>;
   aoRemover: () => Promise<boolean>;
   aoFechar: () => void;
 }) {
@@ -23,11 +23,11 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [copiado, setCopiado] = useState(false);
-  // "uma" = só o boneco parado; "poses" = uma imagem com parado, golpe e conjurando lado a lado
+  // "uma" = só o boneco parado; "poses" = uma imagem com parado, golpe, conjurando e caído lado a lado
   const [tipo, setTipo] = useState<"uma" | "poses">("uma");
-  // poses separadas, na ordem parado/golpe/conjurando (null = jogada fora)
+  // poses separadas, na ordem parado/golpe/conjurando/caído (null = jogada fora)
   const [poses, setPoses] = useState<(Conversao | null)[] | null>(null);
-  const [achouTres, setAchouTres] = useState(true);
+  const [achou, setAchou] = useState(4);
   const classe = CLASSES.find((c) => c.id === p.classe)?.nome ?? p.classe;
   const dadosPrompt = { nome: p.nome, classe, historia: p.historia };
   const prompt = tipo === "poses" ? promptPoses(dadosPrompt) : promptBonequinho(dadosPrompt);
@@ -42,9 +42,9 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
         converterPoses(arquivo, tirarFundo, tolerancia)
           .then((r) => {
             if (cancelado) return;
-            setAchouTres(r.achouTres);
+            setAchou(r.achou);
             setResultado(r.idle);
-            setPoses([r.idle, r.golpe, r.cast]);
+            setPoses([r.idle, r.golpe, r.cast, r.caido]);
           })
           .catch((e) => { if (!cancelado) { setErro((e as Error).message); setResultado(null); setPoses(null); } });
         return;
@@ -75,9 +75,9 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
         <h2 id="img-titulo">Bonequinho de {p.nome}</h2>
         <div className="seletor-tipo-img" role="radiogroup" aria-label="Tipo de imagem">
           <button type="button" role="radio" aria-checked={tipo === "uma"} className={tipo === "uma" ? "ativo" : ""} onClick={() => setTipo("uma")}>Uma imagem</button>
-          <button type="button" role="radio" aria-checked={tipo === "poses"} className={tipo === "poses" ? "ativo" : ""} onClick={() => setTipo("poses")}>Com poses de ataque e magia</button>
+          <button type="button" role="radio" aria-checked={tipo === "poses"} className={tipo === "poses" ? "ativo" : ""} onClick={() => setTipo("poses")}>Com poses (golpe, magia e caído)</button>
         </div>
-        {tipo === "poses" && <p className="sutil">A IA desenha o personagem 3 vezes numa imagem só: parado, golpeando e conjurando. Na hora do ataque ou da magia o boneco troca de pose.</p>}
+        {tipo === "poses" && <p className="sutil">A IA desenha o personagem 4 vezes numa imagem só: parado, golpeando, conjurando e caído. Na hora do ataque ou da magia o boneco troca de pose, e a 0 de vida ele aparece caído.</p>}
 
         <section className="img-passos">
           <div>
@@ -114,10 +114,11 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
 
         {tipo === "poses" && poses && (
           <section className="img-poses">
-            {!achouTres && <p className="aviso-form">Não achei 3 figuras separadas, então cortei em terços. Se ficou estranho, peça para a IA deixar mais espaço entre elas.</p>}
+            {achou === 0 && <p className="aviso-form">Não achei 4 figuras separadas, então cortei em quatro partes iguais. Se ficou estranho, peça para a IA deixar mais espaço entre elas.</p>}
+            {achou === 3 && <p className="sutil">Achei 3 figuras (o formato antigo, sem a pose caído). Sem ela, o boneco tomba de lado quando cai.</p>}
             {poses.map((ps, i) => (
               <figure key={i} className={ps ? "" : "jogada-fora"}>
-                <figcaption>{["Parado", "Golpe", "Conjurando"][i]}</figcaption>
+                <figcaption>{["Parado", "Golpe", "Conjurando", "Caído"][i]}</figcaption>
                 <div className="img-palco">
                   {ps ? <MiniaturaSvg classe={p.classe} cor={cor} tamanho={96} id={`jp${p.id}-${i}`} imagem={ps.url} /> : <span className="sutil">sem esta pose</span>}
                 </div>
@@ -126,7 +127,7 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
                   {i > 0 && (ps
                     ? <button type="button" className="botao mini" onClick={() => setPoses((x) => x && x.map((v, j) => (j === i ? null : v)))}>Tirar</button>
                     : null)}
-                  <button type="button" className="botao mini" disabled={i === 2} onClick={() => trocar(i, i + 1)} aria-label="Trocar com a da direita">▶</button>
+                  <button type="button" className="botao mini" disabled={i === poses.length - 1} onClick={() => trocar(i, i + 1)} aria-label="Trocar com a da direita">▶</button>
                 </div>
               </figure>
             ))}
@@ -156,6 +157,7 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
             if (ok && tipo === "poses" && poses) {
               if (poses[1]) ok = await aoEnviar(poses[1].blob, "golpe");
               if (ok && poses[2]) ok = await aoEnviar(poses[2].blob, "cast");
+              if (ok && poses[3]) ok = await aoEnviar(poses[3].blob, "caido");
             }
             setEnviando(false);
             if (ok) aoFechar();

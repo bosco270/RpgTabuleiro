@@ -773,5 +773,70 @@ Teste("D&D: skill do Legado não vale na mesa D&D", () =>
     try { motor.UsarSkill(m, 10, 7, new Pos(1, 2)); throw new Exception("usou skill do Legado"); } catch (RegraException) { }
 });
 
+Teste("D&D: usos por descanso acabam e voltam no descanso certo", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Skills.Add(new Skill { Id = 8, Nome = "Golpe", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Alcance = 1, Quantidade = 1, Faces = 6,
+        Teste = "nenhum", UsosPorDescanso = 1, VoltaNoDescanso = "curto" });
+    m.Skills.Add(new Skill { Id = 9, Nome = "Fôlego", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Afeta = AlvoPermitido.Proprio, Atributo = Atributo.Con,
+        Quantidade = 2, DuracaoBuff = 1, Uso = "bonus", UsosPorDescanso = 1, VoltaNoDescanso = "longo" });
+    var g = m.Personagem(10)!; g.SkillIds.AddRange(new[] { 8, 9 });
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    motor.UsarSkill(m, 10, 8, new Pos(1, 2));
+    motor.UsarSkill(m, 10, 9, new Pos(0, 2));
+    Igual(0, RegrasDnd.UsosLivres(g, m.Skill(8)!)); Igual(0, RegrasDnd.UsosLivres(g, m.Skill(9)!));
+    Verdade(m.Log.Any(x => x.Texto.Contains("sobram 0 de 1 até o descanso curto")), "crônica conta os usos");
+    m.Combate.Estado(10).AcaoUsada = false;
+    try { motor.UsarSkill(m, 10, 8, new Pos(1, 2)); throw new Exception("usou sem usos"); } catch (RegraException) { }
+    motor.Encerrar(m);
+    new MotorCombate(new Dados(new Random(1))).DescansoCurto(m);
+    Igual(1, RegrasDnd.UsosLivres(g, m.Skill(8)!), "curto devolve o golpe");
+    Igual(0, RegrasDnd.UsosLivres(g, m.Skill(9)!), "curto não devolve o de descanso longo");
+    MotorCombate.DescansoLongo(m);
+    Igual(1, RegrasDnd.UsosLivres(g, m.Skill(9)!), "longo devolve tudo");
+});
+
+Teste("D&D: sorte suave põe piso na metade do dado de dano (só heróis)", () =>
+{
+    int vistos = 0;
+    for (int seed = 1; seed <= 30; seed++)
+    {
+        var (m, motor) = DuploDnd(seed); m.SorteSuave = "herois"; motor.Iniciar(m);
+        int at = m.Combate!.AtualId!.Value; var alvo = at == 10 ? new Pos(1, 2) : new Pos(0, 2);
+        motor.Atacar(m, at, alvo);
+        var dano = m.Log.Last(x => x.Tipo == "acao").Rolagens.FirstOrDefault(r => r.Rotulo.StartsWith("Dano"));
+        if (dano == null) continue;
+        vistos++;
+        if (at == 10) Verdade(dano.Finais.All(f => f >= 4), "herói: d8 no mínimo 4");
+        else Igual(1, dano.Piso, "inimigo rola livre");
+    }
+    Verdade(vistos > 3, "precisava ver golpes");
+});
+
+Teste("D&D: atacar herói caído tem vantagem; de perto é crítico e conta duas falhas", () =>
+{
+    int vistos = 0;
+    for (int seed = 1; seed <= 40 && vistos < 3; seed++)
+    {
+        var (m, motor) = DuploDnd(seed); motor.Iniciar(m);
+        var g = m.Personagem(10)!; var orc = m.Personagem(11)!;
+        m.Personagens.Add(new Personagem { Id = 12, Nome = "Amigo", X = 5, Y = 0, Dnd = new FichaDnd { VidaMax = 10 } });
+        m.Personagem(12)!.VidaAtual = 10; m.Combate!.Ordem.Add(12);
+        g.VidaAtual = 0;
+        m.Combate.Indice = m.Combate.Ordem.IndexOf(11);
+        motor.Atacar(m, 11, new Pos(0, 2));
+        var e = m.Log.Last(x => x.Tipo == "acao");
+        Verdade(e.Rolagens.Count(r => r.Faces == 20) == 2, "rolou com vantagem (2d20)");
+        if (e.Rolagens.Any(r => r.Rotulo.StartsWith("Dano")))
+        {
+            vistos++;
+            Verdade(e.Texto.Contains("duas falhas"), "golpe de perto em caído é crítico: duas falhas");
+            Igual(2, g.Dnd.Falhas); Igual(0, g.VidaAtual);
+            Verdade(!m.Log.Any(x => x.Tipo == "morte" && x.Texto.Contains("Guerreira caiu")), "não anuncia a queda de novo");
+        }
+    }
+    Verdade(vistos > 0, "precisava ver um acerto");
+});
+
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
 return falhas == 0 ? 0 : 1;

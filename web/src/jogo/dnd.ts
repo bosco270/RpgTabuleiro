@@ -20,7 +20,7 @@ export const DICA_ATR: Record<AtributoDnd, string> = {
 
 export const ehDnd = (m: Mesa) => m.sistema === "dnd";
 /** Limites das magias no D&D (iguais aos do servidor, em RegrasDnd.cs). */
-export const LIM_DND = { skillDadosMax: 20, skillAlcanceMax: 30, skillRaioMax: 6, skillConeMax: 8 };
+export const LIM_DND = { skillDadosMax: 20, skillAlcanceMax: 30, skillRaioMax: 6, skillConeMax: 8, usos: 10 };
 export const mod = (v: number) => Math.floor((v - 10) / 2);
 export const sinal = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export const valorAtr = (p: Personagem, a: AtributoDnd) => p.dnd[a.toLowerCase() as "for"];
@@ -33,17 +33,33 @@ export function espacosLivres(p: Personagem, nivel: number) {
   return Math.max(0, (p.dnd.espacos[nivel - 1] ?? 0) - (p.dnd.espacosUsados[nivel - 1] ?? 0));
 }
 
+/** Quantos usos sobram até o descanso (Infinity = sem esse limite). */
+export function usosLivres(p: Personagem, s: Skill) {
+  const max = s.usosPorDescanso ?? 0;
+  if (max <= 0) return Infinity;
+  return Math.max(0, max - (p.dnd.usosGastos?.[String(s.id)] ?? 0));
+}
+
+/** O que limita a skill, curto: "truque", "2º" ou "2×/curto". */
+export function custoDnd(s: Skill, longo = false) {
+  if ((s.usosPorDescanso ?? 0) > 0) return `${s.usosPorDescanso}×/${s.voltaNoDescanso === "longo" ? "longo" : "curto"}`;
+  if ((s.nivelMagia ?? 0) === 0) return "truque";
+  return longo ? `${s.nivelMagia}º nível` : `${s.nivelMagia}º`;
+}
+
 /** Por que a magia não pode ser usada agora (ou null). */
 export function motivoMagiaDnd(m: Mesa, p: Personagem, s: Skill): string | null {
   const est = m.combate?.ativo ? m.combate.estados[String(p.id)] : undefined;
   if (!est) return "Fora de combate";
   if ((s.uso ?? "acao") === "bonus" ? est.bonusUsada : est.acaoUsada) return s.uso === "bonus" ? "Ação bônus já usada" : "Ação já usada";
   if ((s.nivelMagia ?? 0) > 0 && espacosLivres(p, s.nivelMagia!) === 0) return `Sem espaço de nível ${s.nivelMagia}`;
+  if (usosLivres(p, s) === 0) return `Usos acabaram (volta no descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"})`;
   return null;
 }
 
 export function descreverDnd(s: Skill) {
-  const nivel = (s.nivelMagia ?? 0) === 0 ? "truque" : `nível ${s.nivelMagia}`;
+  const nivel = (s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}`
+    : (s.nivelMagia ?? 0) === 0 ? "truque" : `nível ${s.nivelMagia}`;
   const teste = s.teste === "resistencia" ? `resistência de ${SIGLA[s.resistencia ?? "Des"]}${s.metadeSePassar ? " (metade)" : ""}`
     : s.teste === "nenhum" ? "acerta sempre" : "ataque contra a CA";
   const efeito = s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t`
@@ -68,10 +84,21 @@ export function danoReferencia(nivel: number, area: boolean) {
 
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
-export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff">>): Aviso | null {
+export function avaliarMagia(s: Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar"> & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso">>): Aviso | null {
+  const usos = s.usosPorDescanso ?? 0;
+  if (usos > 0) {
+    // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
+    const eq = s.voltaNoDescanso === "longo" ? 2 : 1;
+    const extra = usos > 3 ? ` ${usos} usos por descanso é bastante: no D&D o comum é 1 a 3.` : "";
+    if (s.categoria === "Buff") return { nivel: usos > 3 ? "alto" : "ok", texto: `Buff com usos por descanso: bom para golpes de guerreiro (ex.: "1 vez por descanso curto").${extra}` };
+    if (s.categoria !== "Dano" && s.categoria !== "Cura") return extra ? { nivel: "alto", texto: extra.trim() } : null;
+    const r = avaliarMagia({ ...s, usosPorDescanso: 0, nivelMagia: eq });
+    if (!r) return null;
+    return { nivel: r.nivel === "ok" && usos > 3 ? "alto" : r.nivel, texto: r.texto.replace(`nível ${eq}`, `um golpe por descanso ${eq === 2 ? "longo" : "curto"}`) + extra };
+  }
   if (s.categoria === "Buff") {
     if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
-      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No D&D, buff que dura gasta espaço de magia (nível 1+) ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
+      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No D&D, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
     return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." };
   }
   if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;
@@ -200,4 +227,62 @@ export function avaliarConsumivel(c: import("../tipos").Consumivel): Aviso[] {
     ]);
   }
   return [];
+}
+
+// ------------------------------------------------------------ ajuda na ficha (heróis e monstros)
+
+/** Espaços de magia de um conjurador completo, por nível de personagem (índice 0 = nível 1). Tabela de mecânica do SRD 5.1. */
+const ESPACOS_COMPLETO: number[][] = [
+  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+
+/** Espaços de magia sugeridos para o nível: conjurador completo, meio conjurador (começa no nível 2) ou nenhum. */
+export function espacosPara(tipo: "completo" | "meio" | "nenhum", nivel: number): number[] {
+  const n = Math.min(20, Math.max(1, nivel));
+  const linha = tipo === "completo" ? ESPACOS_COMPLETO[n - 1] : tipo === "meio" && n >= 2 ? ESPACOS_COMPLETO[Math.ceil(n / 2) - 1] : [];
+  return Array.from({ length: 9 }, (_, i) => linha[i] ?? 0);
+}
+
+/** Vida sugerida: dado de vida cheio no 1º nível, a média depois, mais CON em cada nível. */
+export const vidaSugerida = (dadoVida: number, nivel: number, con: number) =>
+  Math.max(1, dadoVida + (nivel - 1) * (dadoVida / 2 + 1) + nivel * mod(con));
+
+/** Matriz padrão do D&D, em ordem. */
+export const MATRIZ_PADRAO = [15, 14, 13, 12, 10, 8];
+
+/** Avisos sobre uma ficha D&D: compara com o que é comum para o nível (herói) ou para o grupo (monstro). */
+/** comArmadura: a CA da ficha é a sem armadura; com armadura equipada, a CA final vem dela (não avisa sobre a CA). */
+export function avaliarFicha(f: import("../tipos").FichaDnd, nivel: number, npc: boolean, nivelGrupo: number, comArmadura = false): Aviso[] {
+  const avisos: Aviso[] = [];
+  const vals = [f.for, f.des, f.con, f.int, f.sab, f.car];
+  const p = 2 + Math.floor((Math.min(20, Math.max(1, nivel)) - 1) / 4);
+  if (!npc) {
+    // matriz padrão soma +5 nos modificadores; cada melhoria (níveis 4, 8...) vale +1
+    const melhorias = [4, 8, 12, 16, 19].filter((x) => nivel >= x).length;
+    const esperado = 5 + melhorias, soma = vals.reduce((t, v) => t + mod(v), 0);
+    if (vals.some((v) => v > 20)) avisos.push({ nivel: "alto", texto: "Herói passa de 20 num atributo: no D&D, 20 é o máximo (só itens lendários passam disso)." });
+    if (soma > esperado + 2) avisos.push({ nivel: "alto", texto: `Atributos fortes para o nível ${nivel}: os modificadores somam ${sinal(soma)}; o comum é perto de ${sinal(esperado)} (matriz padrão${melhorias ? ` + ${melhorias} melhoria${melhorias > 1 ? "s" : ""}` : ""}).` });
+    else if (soma < esperado - 3) avisos.push({ nivel: "baixo", texto: `Atributos fracos: os modificadores somam ${sinal(soma)}; o comum é perto de ${sinal(esperado)}.` });
+    const vs = vidaSugerida(f.dadoVida, nivel, f.con);
+    if (f.vidaMax > vs * 1.35) avisos.push({ nivel: "alto", texto: `Vida ${f.vidaMax} é muita para o nível ${nivel} (sugestão ≈${vs}).` });
+    else if (f.vidaMax < vs * 0.7) avisos.push({ nivel: "baixo", texto: `Vida ${f.vidaMax} é pouca para o nível ${nivel} (sugestão ≈${vs}).` });
+    const maxCompleto = espacosPara("completo", nivel);
+    if (f.espacos.some((n, i) => n > maxCompleto[i])) avisos.push({ nivel: "alto", texto: `Mais espaços de magia do que um conjurador completo tem no nível ${nivel} (${maxCompleto.filter((n) => n > 0).join("/")}).` });
+    if (!comArmadura && f.ca > 20) avisos.push({ nivel: "alto", texto: `CA ${f.ca} sem armadura é muito alta: herói costuma ficar entre 12 e 18 com tudo somado.` });
+  } else {
+    const ref = referenciaInimigo(nivelGrupo);
+    const faixa = (t: string) => t.split("–").map(Number);
+    const [caMin, caMax] = faixa(ref.ca), [vMin, vMax] = faixa(ref.vida);
+    const acerto = Math.max(mod(f.for), mod(f.des)) + p, acRef = Number(ref.acerto);
+    if (comArmadura) { /* a CA final vem da armadura */ }
+    else if (f.ca > caMax + 2) avisos.push({ nivel: "alto", texto: `CA ${f.ca} é difícil de acertar para um grupo de nível ${nivelGrupo} (comum ${ref.ca}).` });
+    else if (f.ca < caMin - 2) avisos.push({ nivel: "baixo", texto: `CA ${f.ca} é fácil de acertar (comum ${ref.ca}).` });
+    if (f.vidaMax > vMax * 1.5) avisos.push({ nivel: "alto", texto: `Vida ${f.vidaMax}: é um chefe para o grupo de nível ${nivelGrupo} (comum ${ref.vida}). Se for a ideia, ótimo.` });
+    else if (f.vidaMax < vMin * 0.5) avisos.push({ nivel: "baixo", texto: `Vida ${f.vidaMax}: cai com um golpe (comum ${ref.vida}). Bom para capangas.` });
+    if (acerto > acRef + 3) avisos.push({ nivel: "alto", texto: `Acerto ${sinal(acerto)} com arma: vai acertar quase sempre (comum ${ref.acerto}).` });
+    if (avisos.length === 0) avisos.push({ nivel: "ok", texto: `À altura de um grupo de nível ${nivelGrupo}: CA ${ref.ca}, vida ${ref.vida}, acerto ${ref.acerto}.${comArmadura ? " A CA final, com a armadura, aparece na ficha." : ""}` });
+  }
+  return avisos;
 }
