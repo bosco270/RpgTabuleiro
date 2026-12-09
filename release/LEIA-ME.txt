@@ -1,0 +1,62 @@
+RPG TABULEIRO para Windows
+==========================
+
+Mesa de RPG tática em grade para jogar com os amigos pelo navegador. Quem abre o programa é o
+mestre (o "servidor" da mesa). Os jogadores não precisam instalar nada: só abrem um link no navegador.
+
+
+1. ABRIR
+--------
+- Descompacte o zip numa pasta só dele (ex.: Documentos\RPG Tabuleiro). Não rode de dentro do zip.
+- Dê dois cliques em RpgTabuleiro.exe. Uma janela preta abre e o navegador abre a mesa.
+- Na primeira vez, o Windows pode avisar:
+  * "O Windows protegeu o computador" (SmartScreen): clique em "Mais informações" e "Executar assim mesmo".
+    O aviso aparece porque o programa é novo e não é assinado.
+  * O Firewall pergunta se libera o acesso: marque "Redes privadas" e permita. Sem isso, os amigos não entram.
+- Enquanto a janela preta estiver aberta, a mesa está ligada. Fechou a janela, desligou.
+- Não precisa instalar .NET nem mais nada: vai tudo dentro do programa.
+
+
+2. CRIAR A MESA E CHAMAR OS AMIGOS
+----------------------------------
+- Na tela inicial, dê um nome e clique em "Criar mesa como mestre".
+- GUARDE O "LINK DO MESTRE" (botão no topo). É ele que dá acesso de mestre. Nunca mande para os jogadores.
+- Clique em "Copiar convite" e mande para os jogadores. O convite já sai com o endereço deste PC na rede
+  (ex.: http://192.168.0.10:5080/mesa/...). Se vocês usam VPN de jogo, troque pelo endereço da VPN que a janela
+  preta mostra.
+- O botão "📖 Guia" dentro do app explica o resto, para o mestre e para quem joga.
+
+
+3. JOGAR COM QUEM NÃO ESTÁ NA MESMA CASA
+----------------------------------------
+Os endereços 192.168... só funcionam na mesma rede (mesmo Wi-Fi ou cabo). Para jogar pela internet,
+escolha um dos caminhos:
+
+a) VPN de jogo (o mais fácil): todos instalam o mesmo programa de rede virtual (Radmin VPN, ZeroTier,
+   Tailscale...) e entram na mesma rede. Abra o RPG Tabuleiro depois de ligar a VPN: a janela preta mostra
+   também o endereço da VPN, e é esse que os amigos usam.
+
+b) Abrir a porta no roteador: no roteador, encaminhe a porta TCP 5080 para o IP deste PC. Os amigos usam
+   http://SEU-IP-PUBLICO:5080 (descubra o IP público em sites como "qual é meu ip").
+   Alguns provedores não deixam (CGNAT); aí use o caminho a).
+
+
+4. ONDE FICAM AS MESAS
+---------------------
+- Tudo fica na pasta "data", ao lado do programa: as mesas, as imagens enviadas e o log de erros.
+- Para fazer backup, copie a pasta "data". Dentro do app também dá para baixar o backup de cada mesa (aba Mesa).
+- VERSÃO NOVA: descompacte numa pasta nova e copie a pasta "data" da versão antiga para dentro dela.
+
+
+5. PROBLEMAS
+------------
+- "A porta 5080 já está em uso": o programa já está aberto em outra janela; use aquela.
+  Se for outro programa, abra o appsettings.json com o Bloco de Notas e troque "Porta" (ex.: 5081).
+- Os amigos não conseguem entrar: confira o Firewall (passo 1), se estão na mesma rede ou VPN, e se o
+  endereço do convite é o da janela preta, e não "localhost".
+- Achou um bug ou tem uma ideia? Abra uma "issue" no GitHub do projeto. Ajuda muito mandar o arquivo
+  data\erros.log junto (ele não tem senha nem link de mestre).
+
+
+Regras do D&D: mecânica inspirada no SRD 5.1 da Wizards of the Coast, sob a licença Creative Commons
+Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Os textos das magias são nossos.

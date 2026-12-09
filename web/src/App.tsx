@@ -57,6 +57,16 @@ function MesaTela({ mesaId }: { mesaId: string }) {
 
   const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, reentrar, pings, apontar } = useMesa(mesaId);
   const [somLigado, setSomLigado] = useState(som.ligado);
+  // versão do Windows: quem abriu em "localhost" ganha o endereço da rede no convite (os amigos não entram por localhost)
+  const [origemRede, setOrigemRede] = useState<string | null>(null);
+  useEffect(() => {
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return;
+    fetch("/api/rede").then((r) => r.json()).then((d: { porta: number; enderecos: string[] }) => {
+      if (!d.porta || d.enderecos.length === 0) return;
+      const ip = d.enderecos.find((e) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(e)) ?? d.enderecos[0];
+      setOrigemRede(`http://${ip}:${d.porta}`);
+    }).catch(() => {});
+  }, []);
   const [volume, setVolume] = useState(som.volume);
   const [volumeAmb, setVolumeAmb] = useState(som.volumeAmbiente);
   const [cena, setCena] = useState<"tabuleiro" | "jornada">("tabuleiro");
@@ -322,6 +332,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   };
   const mochila = mochilaDe !== null ? mesa.personagens.find((p) => p.id === mochilaDe) : undefined;
 
+  const origemConvite = origemRede ?? location.origin;
   const copiar = async (texto: string, msg: string) => {
     try { await navigator.clipboard.writeText(texto); avisar(msg, "ok"); }
     catch { prompt("Copie o link:", texto); }
@@ -370,7 +381,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (todo mundo vivo, inimigos também: vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
       }
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
-      c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
+      c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${origemConvite}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
       for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
         for (const [id, icone, nome, dica] of SECOES[m])
           c.push({ id: `sec-${m}-${id}`, grupo: rotulo, nome: `${icone} ${nome}`, busca: `${dica} novo nova criar editar`, rodar: () => usarModoMesa(m, id) });
@@ -385,7 +396,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     }
     // mesa e tela
     c.push({ id: "guia", grupo: "Mesa", nome: "Abrir o guia", busca: "ajuda como jogar tutorial manual", rodar: () => abrirGuia() });
-    c.push({ id: "convite", grupo: "Mesa", nome: "Copiar convite", busca: "link chamar amigos", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado") });
+    c.push({ id: "convite", grupo: "Mesa", nome: "Copiar convite", busca: "link chamar amigos", rodar: () => copiar(`${origemConvite}/mesa/${mesa.id}`, origemRede ? `Convite copiado com o endereço da rede (${origemRede}). Para VPN ou internet, veja a janela do programa.` : "Convite copiado") });
     c.push({ id: "cena-tab", grupo: "Mesa", nome: "Ver o tabuleiro", rodar: () => trocarCena("tabuleiro") });
     c.push({ id: "cena-jor", grupo: "Mesa", nome: "Ver a jornada", busca: "mapa mundo carroca", rodar: () => trocarCena("jornada") });
     for (const [id, nome] of [["cronica", "Crônica"], ["diario", "Diário"], ["wiki", "Wiki"], ["mesa", "Mesa (votação, agenda)"]] as const)
@@ -428,16 +439,16 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         <div className="topo-botoes">
           <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
-          <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}`, "Convite copiado")}>Copiar convite</button>
+          <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}`, origemRede ? `Convite copiado com o endereço da rede (${origemRede}). Para VPN ou internet, veja a janela do programa.` : "Convite copiado")}>Copiar convite</button>
           <button title="Convite com um texto para gerar o bonequinho numa IA de imagem"
             onClick={() => copiar(
-              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${location.origin}/mesa/${mesa.id}\n\n` +
+              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${origemConvite}/mesa/${mesa.id}\n\n` +
               `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
               `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
               `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
               promptBonequinho(), "Convite com prompt copiado")}>Convite + prompt</button>
           {papel === "mestre" && (
-            <button onClick={() => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
+            <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
               title="Para abrir como mestre em outro aparelho">Link do mestre</button>
           )}
           <span className="controle-som">

@@ -4,6 +4,16 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- a versão do zip do Windows vem da tag (v1.2.3) no GitHub Actions; esta é a de quem compila na mão -->
+    <Version>0.1.0</Version>
+    <AssemblyTitle>RPG Tabuleiro</AssemblyTitle>
+    <Product>RPG Tabuleiro</Product>
   </PropertyGroup>
+
+  <!-- as mesas de quem desenvolve (data/) nunca vão junto num publish -->
+  <ItemGroup>
+    <Content Remove="data/**" />
+    <None Remove="data/**" />
+  </ItemGroup>
 
 </Project>

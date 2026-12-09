@@ -1,0 +1,83 @@
+# Versão para Windows: um zip com o RpgTabuleiro.exe (já com o .NET dentro), a tela e o LEIA-ME.
+# Roda sozinho quando uma tag v* sobe (ex.: git tag v0.1.0 && git push origin v0.1.0) e publica o zip
+# na página de Releases do GitHub. Também dá para rodar na mão pela aba Actions (aí o zip fica só como artefato).
+name: Versão para Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Versão
+        id: versao
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-teste"; fi
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Testes do motor
+        run: dotnet run --project tests -c Release
+
+      - name: Tela (React)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Servidor (Windows, com o .NET dentro, num .exe só)
+        run: >
+          dotnet publish server/RpgTabuleiro.Server.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None -p:AssemblyName=RpgTabuleiro
+          -p:Version=${{ steps.versao.outputs.versao }}
+          -o saida/RpgTabuleiro
+
+      - name: Montar o zip
+        shell: bash
+        run: |
+          cd saida/RpgTabuleiro
+          rm -f appsettings.Development.json web.config
+          cp ../../release/LEIA-ME.txt .
+          test -f RpgTabuleiro.exe && test -f wwwroot/index.html
+          cd ..
+          zip -r -9 "RpgTabuleiro-${{ steps.versao.outputs.versao }}-windows.zip" RpgTabuleiro
+
+      - name: Guardar o zip (artefato)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RpgTabuleiro-windows
+          path: saida/*.zip
+
+      - name: Publicar na página de Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: saida/*.zip
+          generate_release_notes: true
+          body: |
+            ## Como jogar no Windows
+            1. Baixe o zip abaixo e descompacte numa pasta.
+            2. Dois cliques em **RpgTabuleiro.exe**. O navegador abre a mesa.
+            3. Mande o convite para os amigos com o endereço que a janela preta mostra.
+
+            O **LEIA-ME.txt** dentro do zip explica o aviso do Windows na primeira vez, o Firewall e como jogar pela internet.
+            Achou um bug ou tem uma ideia? Abra uma issue: o retorno de quem joga é o que guia o projeto.

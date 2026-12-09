@@ -70,6 +70,29 @@ jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): as regras
 
 ---
 
+## Jogar no Windows (sem instalar nada)
+
+Na página de **Releases** do GitHub tem o zip **RpgTabuleiro-x.y.z-windows.zip**. Ele já traz o .NET dentro,
+então não precisa instalar nada.
+
+1. Descompacte numa pasta e dê dois cliques em **RpgTabuleiro.exe**.
+2. O navegador abre a mesa. A janela preta mostra o endereço que os amigos usam na mesma rede ou na mesma VPN de jogo.
+3. Na primeira vez, o Windows avisa que o programa é novo (SmartScreen: "Mais informações" → "Executar assim mesmo")
+   e o Firewall pergunta se libera a rede (marque "Redes privadas").
+
+As mesas ficam na pasta `data`, ao lado do programa. O **LEIA-ME.txt** do zip explica como jogar pela internet
+(VPN de jogo ou abrir a porta 5080 no roteador), backup e troca de versão. A porta muda no `appsettings.json` ("Porta").
+
+**Para publicar uma versão nova** (quem mantém o projeto): crie e suba uma tag. O GitHub Actions roda os testes, monta
+o zip e publica na página de Releases (`.github/workflows/release-windows.yml`).
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+---
+
 ## Instalar num servidor Ubuntu (Docker)
 
 Testado com Ubuntu 22.04/24.04. Qualquer máquina com Docker serve; o projeto não precisa de banco
@@ -230,9 +253,12 @@ server/                       ASP.NET Core 8 (sem pacotes externos)
     Modelos.cs                as classes (Mesa, Personagem, Skill, FichaDnd...)
   Infra/
     MesaStore.cs              guarda as mesas em JSON, desfazer e tempo real
+    ModoLocal.cs              a versão do Windows: roda da pasta do .exe, mostra os endereços e abre o navegador
     Visao.cs                  o que cada um recebe (mestre, jogador, visitante)
   Api/                        as rotas /api/...
 tests/                        testes do motor
+release/LEIA-ME.txt           o manual que vai dentro do zip do Windows
+.github/workflows/            o GitHub Actions que monta o zip do Windows a cada tag v*
 web/                          React + TypeScript + Vite
   public/sons/                os sons gravados, a lista (sons.json) e os créditos
   src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...)

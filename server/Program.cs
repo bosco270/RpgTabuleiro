@@ -4,7 +4,22 @@ using RpgTabuleiro.Api;
 using RpgTabuleiro.Dominio;
 using RpgTabuleiro.Infra;
 
-var builder = WebApplication.CreateBuilder(args);
+// versão do zip do Windows: roda da pasta do .exe, escuta na rede e abre o navegador (veja Infra/ModoLocal.cs)
+bool modoLocal = ModoLocal.Ativo(args);
+int porta = ModoLocal.Porta();
+if (modoLocal)
+{
+    ModoLocal.IrParaPastaDoPrograma();
+    Console.OutputEncoding = System.Text.Encoding.UTF8; // acentos e molduras certos no console do Windows
+    Console.Title = "RPG Tabuleiro";
+}
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = modoLocal ? AppContext.BaseDirectory : null
+});
+if (modoLocal) builder.WebHost.UseUrls($"http://0.0.0.0:{porta}");
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -38,7 +53,20 @@ app.MapHub<MesaHub>("/hub");
 Endpoints.Mapear(app);
 EndpointsMesa.Mapear(app);
 
+// versão do Windows: os endereços desta máquina na rede, para o convite não sair com "localhost"
+app.MapGet("/api/rede", () => modoLocal
+    ? Results.Ok(new { Porta = porta, Enderecos = ModoLocal.EnderecosNaRede() })
+    : Results.Ok(new { Porta = 0, Enderecos = new List<string>() }));
+
 // qualquer outra rota (ex.: /mesa/abc123) abre a tela
 app.MapFallbackToFile("index.html");
 
-app.Run();
+if (!modoLocal) { app.Run(); return; }
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    ModoLocal.MostrarBoasVindas(porta, Path.GetDirectoryName(store.PastaUploads)!);
+    ModoLocal.AbrirNavegador($"http://localhost:{porta}");
+});
+try { app.Run(); }
+catch (IOException) { ModoLocal.PortaOcupada(porta); }

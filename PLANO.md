@@ -13,6 +13,8 @@ criadas pela mesa e agora também propostas pelos jogadores. As superfícies vir
 ## O que falta
 
 O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogadores de teste estranharem nas sessões.
+A **versão para Windows** (zip na página de Releases, a cada tag v*) é o caminho para levar a mesa a grupos de RPG e
+juntar o retorno da comunidade pelas issues do GitHub.
 
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
@@ -150,6 +152,8 @@ O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogador
 - Reviver na lista de personagens: no lugar do antigo "Vida", traz de volta com a vida cheia (sem condições e sem testes
   contra a morte); para quem está ferido, o botão vira "Vida cheia".
 - Legado descontinuado e depois apagado do código: mesas antigas passam sozinhas para o D&D ao carregar.
+- Versão para Windows: zip com um .exe só (o .NET vai dentro), que abre o navegador e mostra o endereço para os amigos;
+  o GitHub Actions monta e publica a cada tag v*.
 - Superfícies como no D&D: pegam quem atravessa, e a nova **Lama** é terreno difícil (cada casa custa o dobro).
 - XP por monstro derrubado passou a seguir o nível dele (10 + 15 × nível).
 
