@@ -15,15 +15,15 @@ jobs:
   windows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
 
@@ -62,7 +62,7 @@ jobs:
           zip -r -9 "RpgTabuleiro-${{ steps.versao.outputs.versao }}-windows.zip" RpgTabuleiro
 
       - name: Guardar o zip (artefato)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: RpgTabuleiro-windows
           path: saida/*.zip
