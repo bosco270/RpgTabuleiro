@@ -5,6 +5,8 @@ controla os inimigos; os jogadores entram por um link de convite e jogam ao mesm
 combate por turnos num tabuleiro e uma crônica que narra cada golpe com os dados rolados.
 Inspirado no combate de *Divinity: Original Sin*.
 
+![Mesa em jogo na visão isométrica: heróis e goblins num campo com rio, árvores e cercas](docs/tabuleiro.png)
+
 - O **mestre** cria a mesa, os personagens, os inimigos, os itens, as magias e o mapa, e joga pelos NPCs.
 - Cada **jogador** entra pelo link de convite, escolhe nome, cor e dados, e pega um personagem.
 - Tudo atualiza **na hora** para todo mundo (SignalR), sem recarregar a página.
