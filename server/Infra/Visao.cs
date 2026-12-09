@@ -35,7 +35,7 @@ public static class Visao
             Skills = m.Skills.Where(s => !s.Proposta || mestre || (jogadorId is int jp && s.PropostaPor == jp)).Select(s => new
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
-                s.Atributo, s.Afeta, s.DuracaoBuff, s.Recarga, s.Som, s.Condicao, s.Superficie, CustoPa = Regras.CustoSkill(s),
+                s.Atributo, s.Afeta, s.DuracaoBuff, s.Som, s.Condicao, s.Superficie,
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
                 s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador,
                 s.UsosPorDescanso, s.VoltaNoDescanso,
@@ -81,8 +81,8 @@ public static class Visao
             {
                 Regras.NivelMaximo, Regras.ItemBonusMax, Regras.ItemBonusTotalMax, Regras.ArmaduraMax,
                 Regras.ArmaDadosMax, Regras.ArmaFacesMax, Regras.ArmaAlcanceMax,
-                Regras.SkillDadosMax, Regras.SkillFacesMax, Regras.SkillAlcanceMax, Regras.SkillRaioMax, Regras.SkillConeMax,
-                Regras.SkillRecargaMax, Regras.BuffValorMax, Regras.BuffDuracaoMax
+                SkillDadosMax = RegrasDnd.SkillDadosMax, Regras.SkillFacesMax, SkillAlcanceMax = RegrasDnd.SkillAlcanceMax,
+                SkillRaioMax = RegrasDnd.SkillRaioMax, SkillConeMax = RegrasDnd.SkillConeMax, Regras.BuffValorMax, Regras.BuffDuracaoMax
             }
         };
     }
@@ -90,9 +90,8 @@ public static class Visao
     private static object Personagem(Personagem p, Mesa m) => new
     {
         p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Tamanho, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
-        p.For, p.Des, p.Con, p.Int,
         p.Dnd,
-        Dnd2 = m.EhDnd ? new
+        Dnd2 = new
         {
             Prof = RegrasDnd.Prof(p),
             Ca = RegrasDnd.Ca(p, m),
@@ -106,25 +105,12 @@ public static class Visao
             PontosLivres = RegrasDnd.PontosLivres(p),
             AtaquesPorAcao = RegrasDnd.AtaquesPorAcao(p),
             Sintonizados = RegrasDnd.Sintonizados(p, m),
-        } : null,
-        p.VidaAtual, p.PaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
+        },
+        p.VidaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new
         {
             VidaMax = Regras.VidaMax(p, m),
-            PaMax = Regras.PaMax(p, m),
-            PaRegen = Regras.PaRegen(p, m),
             Movimento = Regras.Movimento(p, m),
-            LimiteSkills = Regras.LimiteSkills(p, m),
-            Armadura = Regras.Armadura(p, m),
-            ChanceAparo = Regras.ChanceAparo(Regras.AtributoEfetivo(p, Atributo.Con, m)),
-            For = Regras.AtributoEfetivo(p, Atributo.For, m),
-            Des = Regras.AtributoEfetivo(p, Atributo.Des, m),
-            Con = Regras.AtributoEfetivo(p, Atributo.Con, m),
-            Int = Regras.AtributoEfetivo(p, Atributo.Int, m),
-            PontosTotais = p.Npc ? (int?)null : Regras.PontosDeAtributo(p.Level),
-            PontosUsados = Regras.PontosUsados(p),
-            TetoAtributo = p.Npc ? Regras.TetoAtributoNpc : Regras.TetoAtributo(p.Level),
-            NivelEquivalente = Regras.NivelEquivalente(p),
             XpProximo = Regras.XpParaSubir(p.Level),
             XpRecompensa = p.Npc ? Regras.XpDe(p) : 0
         }

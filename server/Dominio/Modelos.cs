@@ -6,7 +6,7 @@ namespace RpgTabuleiro.Dominio;
 //  como um único arquivo JSON (data/mesas/<id>.json).
 // ===========================================================
 
-/// <summary>Sab e Car só existem no sistema D&D (no Legado contam como Int).</summary>
+/// <summary>Os seis atributos do D&D.</summary>
 public enum Atributo { For, Des, Con, Int, Sab, Car }
 
 /// <summary>Sistema de regras da mesa.</summary>
@@ -65,9 +65,11 @@ public class Mesa
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
     public string NotasMestre { get; set; } = "";
-    /// <summary>"legado" (pontos de ação) ou "dnd". Só o mestre troca, fora do combate.</summary>
+    /// <summary>
+    /// Sempre "dnd". O padrão "legado" fica só para reconhecer arquivo antigo (sem o campo) e convertê-lo
+    /// ao carregar (RegrasDnd.ConverterLegado); o motor do Legado saiu do jogo.
+    /// </summary>
     public string Sistema { get; set; } = Sistemas.Legado;
-    [System.Text.Json.Serialization.JsonIgnore] public bool EhDnd => Sistema == Sistemas.Dnd;
     /// <summary>D&D, opção do mestre para quem está começando: dados de dano e de cura nunca rolam menos que a metade.
     /// "" = desligada, "herois" = só os heróis, "todos" = heróis e inimigos.</summary>
     public string SorteSuave { get; set; } = "";
@@ -204,13 +206,8 @@ public class Personagem
     public string? ImagemCaido { get; set; }
 
     public int Level { get; set; } = 1;
-    public int For { get; set; } = 3;
-    public int Des { get; set; } = 3;
-    public int Con { get; set; } = 3;
-    public int Int { get; set; } = 3;
 
     public int VidaAtual { get; set; }
-    public int PaAtual { get; set; }
 
     public int? X { get; set; }
     public int? Y { get; set; }
@@ -228,7 +225,7 @@ public class Personagem
     public List<int> MagicosIds { get; set; } = new();
     public List<int> SkillIds { get; set; } = new();
 
-    /// <summary>Ficha do sistema D&D (fica guardada mesmo quando a mesa está no Legado).</summary>
+    /// <summary>Ficha do D&D: atributos, vida, CA, espaços de magia, progressão.</summary>
     public FichaDnd Dnd { get; set; } = new();
 
     /// <summary>Criatura invocada por uma skill: quem chamou e quantos turnos ainda fica (0 = até o fim do combate).</summary>
@@ -317,7 +314,7 @@ public class Equipamento
     public List<string> Propriedades { get; set; } = new();
     /// <summary>+1 a +3: arma soma no acerto e no dano; armadura e escudo somam na CA.</summary>
     public int BonusMagico { get; set; }
-    /// <summary>Armadura: "leve" (CA base + DES), "media" (CA base + DES até +2), "pesada" (só a CA base). Vazio = armadura do Legado.</summary>
+    /// <summary>Armadura: "leve" (CA base + DES), "media" (CA base + DES até +2), "pesada" (só a CA base). Vazio = só soma o valor de Armadura na CA da ficha.</summary>
     public string TipoArmadura { get; set; } = "";
     /// <summary>CA da armadura (leve 11–12, média 12–15, pesada 14–18).</summary>
     public int CaBase { get; set; }
@@ -346,7 +343,6 @@ public class Skill
     public Atributo Atributo { get; set; } = Atributo.Int;
     public AlvoPermitido Afeta { get; set; } = AlvoPermitido.Inimigos;
     public int DuracaoBuff { get; set; } = 2;    // só buff
-    public int Recarga { get; set; } = 0;        // turnos até poder usar de novo
     /// <summary>Som ao usar: fogo, gelo, raio, flecha, corte, impacto, sombra, veneno, luz. Vazio = automático.</summary>
     public string Som { get; set; } = "";
     /// <summary>Condição aplicada em quem é atingido (envenenado, queimando...). Vazio = nenhuma.</summary>
@@ -363,8 +359,7 @@ public class Skill
     /// <summary>Invocação: qual criatura do bestiário aparece (Quantidade = quantas, DuracaoBuff = quantos turnos ficam).</summary>
     public int? ModeloId { get; set; }
 
-    // ----- só no sistema D&D -----
-    /// <summary>Em qual sistema a skill existe. Cada mesa só mostra e usa as do sistema dela.</summary>
+    /// <summary>"dnd". Skills antigas do Legado ("legado", o padrão de arquivo velho) ficam guardadas, mas escondidas e sem uso.</summary>
     public string Sistema { get; set; } = Sistemas.Legado;
     /// <summary>"acao" ou "bonus" (ação bônus).</summary>
     public string Uso { get; set; } = "acao";
@@ -406,8 +401,6 @@ public class Combate
 
     /// <summary>Durante um ataque de oportunidade, quem bate não é quem está jogando.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public int? AutorForcado { get; set; }
-    /// <summary>Quem aparou golpes na ação que está acontecendo (para a animação).</summary>
-    [System.Text.Json.Serialization.JsonIgnore] public List<int> Aparos { get; set; } = new();
     /// <summary>D&D: quem foi errado e quem passou na resistência na ação que está acontecendo.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<int> Erros { get; set; } = new();
     [System.Text.Json.Serialization.JsonIgnore] public List<int> Resistiram { get; set; } = new();
@@ -432,12 +425,8 @@ public class EstadoCombatente
 {
     public int Iniciativa { get; set; }
     public int MovimentoRestante { get; set; }
-    public int SkillsUsadas { get; set; }
-    public Dictionary<int, int> Recargas { get; set; } = new(); // skillId -> turnos
     public List<Buff> Buffs { get; set; } = new();
     public List<Condicao> Condicoes { get; set; } = new();
-    /// <summary>Gastou 1 PA no fim do turno para atacar o primeiro inimigo que passar (até o próximo turno dele).</summary>
-    public bool Alerta { get; set; }
 
     // ----- D&D -----
     public bool AcaoUsada { get; set; }
@@ -494,7 +483,6 @@ public class Animacao
     /// <summary>golpe (pose de ataque) ou cast (pose de conjurar).</summary>
     public string Pose { get; set; } = "golpe";
     public Dictionary<int, int> Vida { get; set; } = new();
-    public List<int> Aparou { get; set; } = new();
     public bool Critico { get; set; }
     public List<int> Errou { get; set; } = new();
     public List<int> Resistiu { get; set; } = new();
@@ -615,7 +603,6 @@ public class Consumivel
     public int Duracao { get; set; } = 2;     // buff
     public string Condicao { get; set; } = "";
     public string Superficie { get; set; } = "";
-    public int CustoPa { get; set; } = 2;
 
     // ----- D&D -----
     /// <summary>Soma fixa no dado (a poção comum cura 2d4 + 2).</summary>

@@ -33,7 +33,7 @@ export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Cham
   const [busca, setBusca] = useState("");
   if (editando) return <FormItemDnd mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
   // procura no nome, na descrição e no resumo (dado, propriedades, raridade, bônus...)
-  const casa = (e: Equipamento) => casaBusca(busca, e.nome, e.descricao, e.tipo === "Amuleto" ? "item magico amuleto" : e.tipo, resumoItem(e, true));
+  const casa = (e: Equipamento) => casaBusca(busca, e.nome, e.descricao, e.tipo === "Amuleto" ? "item magico amuleto" : e.tipo, resumoItem(e));
   const achados = mesa.equipamentos.filter(casa);
   const total = mesa.equipamentos.length + mesa.consumiveis.length;
   const achadosCons = mesa.consumiveis.filter((c) => casaBusca(busca, c.nome, c.descricao, c.efeito, c.efeito === "Livro" ? "livro" : c.efeito === "Pergaminho" ? "pergaminho" : "consumivel pocao"));
@@ -50,7 +50,7 @@ export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Cham
           <ul className="lista-itens">
             {achados.filter((e) => e.tipo === t).map((e) => (
               <li key={e.id}>
-                <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{resumoItem(e, true)}</span></div>
+                <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{resumoItem(e)}</span></div>
                 <div className="item-botoes"><button onClick={() => setEditando(e)}>Editar</button></div>
               </li>
             ))}
@@ -210,7 +210,7 @@ function FormItemDnd({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial:
         </fieldset>
       )}
 
-      <p className="previa">{resumoItem(e, true)}</p>
+      <p className="previa">{resumoItem(e)}</p>
       <ListaAvisos avisos={avisos} />
 
       <div className="form-botoes">

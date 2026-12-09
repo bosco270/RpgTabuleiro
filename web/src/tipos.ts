@@ -72,10 +72,7 @@ export interface ResumoCombate {
 export interface Jogador { id: number; nome: string; cor: string; skin: string }
 
 export interface Calc {
-  vidaMax: number; paMax: number; paRegen: number; movimento: number; limiteSkills: number;
-  armadura: number; chanceAparo: number; for: number; des: number; con: number; int: number;
-  pontosTotais: number | null; pontosUsados: number; tetoAtributo: number; nivelEquivalente: number;
-  xpProximo: number; xpRecompensa: number;
+  vidaMax: number; movimento: number; xpProximo: number; xpRecompensa: number;
 }
 
 export interface ItemInventario { id: number; tipo: "equipamento" | "consumivel"; refId: number; quantidade: number }
@@ -84,7 +81,7 @@ export interface Limites {
   nivelMaximo: number; itemBonusMax: number; itemBonusTotalMax: number; armaduraMax: number;
   armaDadosMax: number; armaFacesMax: number; armaAlcanceMax: number;
   skillDadosMax: number; skillFacesMax: number; skillAlcanceMax: number; skillRaioMax: number; skillConeMax: number;
-  skillRecargaMax: number; buffValorMax: number; buffDuracaoMax: number;
+  buffValorMax: number; buffDuracaoMax: number;
 }
 
 export interface Personagem {
@@ -97,14 +94,13 @@ export interface Personagem {
   /** Pose "caído", mostrada a 0 de vida. */
   imagemCaido?: string | null;
   level: number; xp: number; ouro: number; inventario: ItemInventario[];
-  for: number; des: number; con: number; int: number;
-  vidaAtual: number; paAtual: number; x: number | null; y: number | null;
+  vidaAtual: number; x: number | null; y: number | null;
   armaId: number | null; armaduraId: number | null; amuletoId: number | null; skillIds: number[];
   dnd: FichaDnd;
   /** D&D: mão secundária (escudo ou arma leve) e itens mágicos em uso. */
   secundariaId?: number | null; magicosIds?: number[];
-  /** Só no sistema D&D. */
-  dnd2?: CalcDnd | null;
+  /** Números calculados da ficha D&D (CA, CD, acertos, modificadores...). */
+  dnd2: CalcDnd;
   /** Criatura invocada: por quem e quantos turnos ainda fica (0 = até o fim do combate). */
   invocadoPor?: number | null; invocacaoTurnos?: number;
   calc: Calc;
@@ -113,14 +109,14 @@ export interface Personagem {
 export interface Skill {
   id: number; nome: string; historia: string; categoria: CategoriaSkill; formato: FormatoArea;
   alcance: number; tamanhoArea: number; quantidade: number; faces: number; atributo: Atributo;
-  afeta: AlvoPermitido; duracaoBuff: number; recarga: number; custoPa: number; som: string; condicao: string; superficie: string;
+  afeta: AlvoPermitido; duracaoBuff: number; som: string; condicao: string; superficie: string;
   /** Invocação: criatura do bestiário que aparece. */
   modeloId?: number | null; modeloNome?: string | null;
   /** Formato Livre: casas relativas a quem usa, desenhadas olhando para cima (girar conforme a mira). */
   hitbox?: Pos[];
   /** Rodadas que a superfície deixada fica no chão (0 = padrão). */
   duracaoSuperficie?: number;
-  /** Em qual sistema a skill existe (cada mesa só mostra as do seu). */
+  /** "dnd". Skills antigas do Legado ("legado") ficam guardadas, mas escondidas. */
   sistema?: Sistema;
   /** D&D: gasta a ação ou a ação bônus. */
   uso?: "acao" | "bonus";
@@ -155,10 +151,7 @@ export interface Buff { nome: string; atributo: Atributo; valor: number; turnosR
 export interface Condicao { tipo: string; turnos: number }
 
 export interface EstadoCombatente {
-  iniciativa: number; movimentoRestante: number; skillsUsadas: number;
-  recargas: Record<string, number>; buffs: Buff[]; condicoes: Condicao[];
-  /** Em alerta: ataca o primeiro inimigo que passar (ataque de oportunidade). */
-  alerta?: boolean;
+  iniciativa: number; movimentoRestante: number; buffs: Buff[]; condicoes: Condicao[];
   /** D&D: o que já gastou neste turno. */
   acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean; atacou?: boolean;
   /** D&D: ataques com arma já feitos nesta ação (ataque extra). */
@@ -192,7 +185,6 @@ export interface Animacao {
   autorId: number; de: Pos | null; casas: Pos[]; elemento: string; pose: "golpe" | "cast" | string;
   /** Mudança de vida por personagem: negativo = dano, positivo = cura. */
   vida: Record<string, number>;
-  aparou: number[];
   critico?: boolean;
   /** D&D: quem foi errado e quem passou na resistência. */
   errou?: number[]; resistiu?: number[];
@@ -200,8 +192,6 @@ export interface Animacao {
 
 export interface Mesa {
   id: string; nome: string; skinMestre: string; mapa: Mapa;
-  /** Sistema de regras: Legado (pontos de ação) ou D&D. */
-  sistema?: Sistema;
   /** D&D: dados de dano e cura nunca rolam menos que a metade ("" = desligada). */
   sorteSuave?: "" | "herois" | "todos";
   jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];
@@ -247,7 +237,7 @@ export interface Consumivel {
   /** Livro de habilidade: a skill que ele ensina. */
   skillId?: number | null;
   quantidade: number; faces: number; alcance: number; raio: number; atributo: Atributo; valor: number; duracao: number;
-  condicao: string; superficie: string; custoPa: number;
+  condicao: string; superficie: string;
   // D&D
   bonusFixo?: number; uso?: "acao" | "bonus"; cd?: number; resistencia?: AtributoDnd; metadeSePassar?: boolean;
 }

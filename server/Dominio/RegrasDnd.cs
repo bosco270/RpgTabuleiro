@@ -11,7 +11,7 @@ public static class RegrasDnd
 {
     public const int AtributoMin = 1, AtributoMax = 30;
     public const int CdItem = 13;            // resistência contra consumíveis de dano
-    // Limites das magias no D&D (maiores que no Legado: uma bola de fogo tem 8d6 e vai longe)
+    // Limites das magias (uma bola de fogo tem 8d6 e vai longe)
     public const int SkillDadosMax = 20, SkillAlcanceMax = 30, SkillRaioMax = 6, SkillConeMax = 8;
     /// <summary>Usos por descanso de uma skill (golpes de guerreiro e afins).</summary>
     public const int UsosPorDescansoMax = 10;
@@ -187,7 +187,7 @@ public static class RegrasDnd
         nivel < 1 || nivel > 9 ? 0 : Math.Max(0, p.Dnd.Espacos[nivel - 1] - p.Dnd.EspacosUsados[nivel - 1]);
 
     /// <summary>Herói no chão que ainda pode voltar (rola testes contra a morte).</summary>
-    public static bool Caido(Personagem p, Mesa m) => m.EhDnd && !p.Npc && p.VidaAtual <= 0 && !p.Dnd.Morto && p.NoTabuleiro;
+    public static bool Caido(Personagem p, Mesa m) => !p.Npc && p.VidaAtual <= 0 && !p.Dnd.Morto && p.NoTabuleiro;
 
     public static readonly Atributo[] Seis = { Atributo.For, Atributo.Des, Atributo.Con, Atributo.Int, Atributo.Sab, Atributo.Car };
 
@@ -207,5 +207,23 @@ public static class RegrasDnd
         if (f.Espacos.Count != 9 || f.Espacos.Any(e => e < 0 || e > 9)) return "Os espaços de magia vão de 0 a 9 por nível.";
         if (f.DadoVida is not (6 or 8 or 10 or 12)) return "O dado de vida é d6, d8, d10 ou d12.";
         return null;
+    }
+
+    /// <summary>
+    /// Mesa antiga ainda no Legado (descontinuado e removido): passa para o D&amp;D ao carregar.
+    /// Encerra um combate pela metade, enche a vida pela ficha D&amp;D e cresce o mapa até o mínimo.
+    /// Retorna true se converteu.
+    /// </summary>
+    public static bool ConverterLegado(Mesa m)
+    {
+        if (m.Sistema == Sistemas.Dnd) return false;
+        m.Sistema = Sistemas.Dnd;
+        if (m.Combate != null) m.Combate.Ativo = false;
+        foreach (var p in m.Personagens) p.VidaAtual = Regras.VidaMax(p, m);
+        m.Mapa.Largura = Math.Max(m.Mapa.Largura, MapaLarguraMin);
+        m.Mapa.Altura = Math.Max(m.Mapa.Altura, MapaAlturaMin);
+        MotorCombate.Registrar(m, "sistema", "📘 O sistema Legado saiu do jogo: esta mesa agora joga no D&D (d20 contra a CA, ação, ação bônus e reação). " +
+            "As skills antigas ficam guardadas; crie as do D&D em Preparar → Skills.");
+        return true;
     }
 }

@@ -8,26 +8,28 @@ As regras em si estão no [REGRAS.md](REGRAS.md).
 O D&D está jogável de ponta a ponta, e a grande decisão sobre classes foi tomada (veja Decisões): **nada de classes
 obrigatórias**. A progressão fica na ficha, os arquétipos são modelos opcionais, e as skills continuam livres,
 criadas pela mesa e agora também propostas pelos jogadores. As superfícies viraram controle de área de verdade
-(pegam quem atravessa, e a lama é terreno difícil). Os 104 testes passam.
+(pegam quem atravessa, e a lama é terreno difícil). O Legado saiu do código: o jogo é só D&D. Os 84 testes passam.
 
 ## O que falta
 
-Em ordem de prioridade (dá para mudar):
+O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogadores de teste estranharem nas sessões.
 
-1. **Ajuda nos encontros**: mostrar se uma luta está fácil, média ou difícil para o grupo.
-2. **Construtor de skill (extras, sem pressa)**: hitbox centrada no alvo, padrões prontos (cruz, anel, T),
-   casas com efeitos diferentes (centro cheio, bordas metade) e girar em 8 direções. Hoje ele já resolve.
-3. **Preparar (sem pressa)**: listas em mestre-detalhe e formulários padronizados. Hoje ele já está bom.
-4. **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
-   com tempo para escolher e tratar os áudios.
+- **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
+  feita com capricho, com tempo para escolher e tratar os áudios.
+
+**Ideias que ficaram de fora (decidido em 08/12)**
+- Medidor de dificuldade do encontro: a mesa é entre amigos e o mestre conversa direto com o grupo.
+- Extras do construtor de skill (padrões prontos, centro cheio e bordas metade...): o desenho da hitbox já resolve.
+- Preparar em lista e detalhe: o que existe já funciona.
+- Ajuste exato de vida na ficha: o botão Reviver basta; ninguém precisa mexer na vida dos monstros na mão.
 
 ## Decisões
 
 **Sistema de regras**
-- A escolha do sistema é **por mesa**, feita pelo mestre na aba Mesa, só fora do combate. Todos jogam no mesmo.
-- **O Legado foi descontinuado (08/12)**: não dá mais para escolher nem voltar para ele. Mesas antigas que ainda estejam
-  nele mostram um botão para passar para o D&D. O código do motor continua no projeto por enquanto, só para essas mesas;
-  uma cópia completa do Legado está no projeto original.
+- Todas as mesas jogam no D&D.
+- **O Legado saiu do jogo (08/12)**: primeiro foi descontinuado, depois o código foi apagado (pontos de ação, armadura
+  fixa, aparo, alerta, recarga, atributos antigos). Mesa ou backup antigo que ainda esteja nele passa sozinho para o D&D
+  quando o servidor carrega. Uma cópia completa do Legado está no projeto original.
 - A mecânica do D&D é inspirada no SRD 5.1 (CC-BY 4.0, com o crédito no README).
 - **Skills de exemplo (mudou em 08/12)**: antes a mesa D&D começava sem magias. Agora vem um pacote de exemplo com
   magias clássicas (nomes e números do SRD, adaptados ao tabuleiro, descrições nossas), golpes de guerreiro e golpes
@@ -50,7 +52,7 @@ Em ordem de prioridade (dá para mudar):
 
 **Escolhas pequenas que eu assumi (dá para mudar)**
 - Proficiência pelo nível (+2 a +6), sem classes por enquanto: todo mundo é proficiente com as próprias armas.
-- A diagonal continua alternada (1, 2, 1...), como no Legado.
+- A diagonal é alternada (1, 2, 1...).
 - Iniciativa: 1d20 + DES.
 - Vantagem quando o alvo está atordoado ou congelado; desvantagem ao atirar com inimigo colado.
   O mestre também pode dar uma ou outra para a próxima rolagem.
@@ -80,10 +82,10 @@ Em ordem de prioridade (dá para mudar):
   ventos mostrando onde era o topo.
 
 **Crônica, animação e som**
-- Crônica limpa: uma linha por ação, detalhe ao clicar, selos (crítico, aparo, por um fio, explosão, saque),
+- Crônica limpa: uma linha por ação, detalhe ao clicar, selos (crítico, por um fio, explosão, saque),
   separadores de rodada e de vez, filtros Tudo · Ações · Conversa · Destaques, e ela sempre desce quando chega
   coisa nova.
-- Poses e movimentos: bote no ataque, brilho ao conjurar, tremida e número de dano em quem apanha, faísca no aparo,
+- Poses e movimentos: bote no ataque, brilho ao conjurar, tremida e número de dano em quem apanha, desvio de quem é errado,
   e o modo "3 poses" na janela do bonequinho.
 - Efeitos por elemento (fogo, gelo, raio, veneno, luz, sombra, corte, impacto, flecha, buff, teleporte), com
   projétil e área se espalhando. Esperam os dados pararem e respeitam "reduzir animações".
@@ -147,5 +149,7 @@ Em ordem de prioridade (dá para mudar):
 - Seção Encontros no Preparar e no Jogar (os mesmos encontros do Bestiário), para carregar uma luta pronta de qualquer lugar.
 - Reviver na lista de personagens: no lugar do antigo "Vida", traz de volta com a vida cheia (sem condições e sem testes
   contra a morte); para quem está ferido, o botão vira "Vida cheia".
-- Legado descontinuado: a escolha de sistema saiu da tela; mesas antigas ganham o botão para passar para o D&D.
+- Legado descontinuado e depois apagado do código: mesas antigas passam sozinhas para o D&D ao carregar.
+- Superfícies como no D&D: pegam quem atravessa, e a nova **Lama** é terreno difícil (cada casa custa o dobro).
+- XP por monstro derrubado passou a seguir o nível dele (10 + 15 × nível).
 

@@ -211,7 +211,7 @@ function FormArquetipo({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicia
             <label key={k}>{rot}
               <select value={a[k] ?? ""} onChange={(e) => muda(k, e.target.value ? Number(e.target.value) : null)}>
                 <option value="">Não mexe</option>
-                {itens.map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>)}
+                {itens.map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e)})</option>)}
               </select>
             </label>
           ))}

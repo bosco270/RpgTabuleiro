@@ -25,7 +25,7 @@ export function itemComoSkill(c: Consumivel): Skill {
   return {
     id: -c.id, nome: c.nome, historia: c.descricao, categoria: c.efeito === "Dano" ? "Dano" : c.efeito === "Buff" ? "Buff" : "Cura",
     formato: c.raio > 0 ? "Raio" : "Alvo", alcance: c.alcance, tamanhoArea: c.raio, quantidade: c.quantidade, faces: c.faces,
-    atributo: c.atributo, afeta: "Todos", duracaoBuff: c.duracao, recarga: 0, custoPa: c.custoPa, som: "", condicao: c.condicao, superficie: c.superficie,
+    atributo: c.atributo, afeta: "Todos", duracaoBuff: c.duracao, som: "", condicao: c.condicao, superficie: c.superficie,
   };
 }
 
@@ -120,8 +120,8 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     );
   };
   const numeroDe = (n: Cena["numeros"][number]) => (
-    <span className={`numero-flutua ${n.valor > 0 ? "cura" : n.valor < 0 ? "dano" : ""} ${n.aparou ? "aparou" : ""}`}>
-      {n.valor > 0 ? `+${n.valor}` : n.valor < 0 ? n.valor : ""}{n.aparou && <small>{n.valor ? " ⛨" : "⛨ aparou"}</small>}
+    <span className={`numero-flutua ${n.valor > 0 ? "cura" : n.valor < 0 ? "dano" : ""}`}>
+      {n.valor > 0 ? `+${n.valor}` : n.valor < 0 ? n.valor : ""}
       {n.rotulo && <small className={`rotulo-${n.rotulo}`}>{n.valor ? ` ${n.rotulo}` : n.rotulo === "errou" ? "Errou!" : "Resistiu"}</small>}
     </span>
   );
@@ -186,24 +186,21 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         }
       }
       const gratis = estadoAtor.movimentoRestante;
-      // D&D: só o movimento do turno (a Disparada soma mais); Legado: PA compra casas
+      // só o movimento do turno (a Disparada soma mais); a lama conta em dobro
       // criatura grande: as casas marcadas são onde a ponta de cima à esquerda pode parar
-      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, mesa.sistema === "dnd" ? gratis : gratis + ator.paAtual * 2, tAtor);
-      for (const [k, c] of custos) if (c > 0) casas.set(k, c <= gratis ? "alc-gratis" : "alc-pa");
+      const custos = alcancaveis(mapa, posAtor, inimigos, ocupadas, gratis, tAtor);
+      for (const [k, c] of custos) if (c > 0) casas.set(k, "alc-gratis");
       if (hover) {
         const c = custos.get(chave(hover.x, hover.y));
         // mostra o corpo inteiro onde ele vai parar
         if (c !== undefined && c > 0 && tAtor > 1) for (const k of corpo(hover, tAtor)) casas.set(chave(k.x, k.y), "alvo-valido");
-        if (c !== undefined && c > 0) {
-          const pa = Math.ceil(Math.max(0, c - gratis) / 2);
-          dica = `${c} casa${c > 1 ? "s" : ""}${pa ? ` · ${pa} PA` : ""}`;
-        }
+        if (c !== undefined && c > 0) dica = `${c} de movimento${c < gratis ? ` · sobram ${gratis - c}` : ""}`;
       }
     }
 
     if (modo.tipo === "atacar") {
       // D&D: herói caído também pode ser atacado (cada golpe é uma falha no teste contra a morte)
-      const atacavel = (o: Personagem) => o.npc !== ator.npc && (o.vidaAtual > 0 || (mesa.sistema === "dnd" && !!o.dnd2?.caido));
+      const atacavel = (o: Personagem) => o.npc !== ator.npc && (o.vidaAtual > 0 || !!o.dnd2?.caido);
       const arma = mesa.equipamentos.find((e) => e.id === ator.armaId);
       const alc = arma?.alcance ?? 1;
       // corpo grande: o alcance conta de qualquer casa do corpo
@@ -288,7 +285,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     const conds = (estadoDe(id)?.condicoes ?? []).map((c) => mesa.efeitos.condicoes[c.tipo]?.emoji ?? "•").join("");
     const p = mesa.personagens.find((x) => x.id === id);
     const tempo = p?.invocadoPor && p.invocacaoTurnos ? `🐾${p.invocacaoTurnos}` : p?.invocadoPor ? "🐾" : "";
-    return (estadoDe(id)?.alerta ? "🛡️" : "") + conds + tempo;
+    return conds + tempo;
   };
 
   /** O que fica desenhado "no chão" (igual nas duas vistas). */

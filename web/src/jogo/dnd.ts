@@ -18,18 +18,16 @@ export const DICA_ATR: Record<AtributoDnd, string> = {
   Car: "Conversa e magia de talento (bardos, feiticeiros)",
 };
 
-export const ehDnd = (m: Mesa) => m.sistema === "dnd";
 /** Limites das magias no D&D (iguais aos do servidor, em RegrasDnd.cs). */
 export const LIM_DND = { skillDadosMax: 20, skillAlcanceMax: 30, skillRaioMax: 6, skillConeMax: 8, usos: 10 };
 export const mod = (v: number) => Math.floor((v - 10) / 2);
 export const sinal = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export const valorAtr = (p: Personagem, a: AtributoDnd) => p.dnd[a.toLowerCase() as "for"];
 
-/** Skills da mesa que valem no sistema atual. */
-/** Skills do sistema da mesa, sem as propostas que ainda esperam o mestre. */
-export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => !s.proposta && (s.sistema ?? "legado") === (m.sistema ?? "legado"));
+/** Skills do D&D da mesa, sem as propostas que ainda esperam o mestre (as antigas do Legado ficam escondidas). */
+export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => !s.proposta && s.sistema === "dnd");
 /** Propostas de skill esperando o mestre (o jogador recebe só as dele). */
-export const propostasDeSkill = (m: Mesa) => m.skills.filter((s) => s.proposta && (s.sistema ?? "legado") === (m.sistema ?? "legado"));
+export const propostasDeSkill = (m: Mesa) => m.skills.filter((s) => s.proposta && s.sistema === "dnd");
 
 export function espacosLivres(p: Personagem, nivel: number) {
   if (nivel < 1 || nivel > 9) return Infinity;

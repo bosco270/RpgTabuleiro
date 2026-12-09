@@ -36,84 +36,44 @@ public static class Exemplos
         var urso = Eq(m, "Amuleto do Urso", TipoEquipamento.Amuleto, "Um dente de urso amarrado em couro.", bCon: 2);
         var corvo = Eq(m, "Olho de Corvo", TipoEquipamento.Amuleto, "Ele ainda pisca, às vezes.", bDes: 1, bInt: 1);
 
-        // ------------------------------------------------ skills
-        var bolaFogo = Sk(m, "Bola de Fogo", "Uma esfera de chamas que explode no impacto. O fogo não escolhe lado.",
-            CategoriaSkill.Dano, FormatoArea.Raio, alc: 5, area: 1, q: 2, f: 6, at: Atributo.Int, afeta: AlvoPermitido.Todos, rec: 2, som: "fogo", cond: "queimando");
-        var raioGelo = Sk(m, "Raio Congelante", "Um feixe de gelo que atravessa tudo em linha reta.",
-            CategoriaSkill.Dano, FormatoArea.Linha, alc: 6, area: 1, q: 2, f: 4, at: Atributo.Int, som: "gelo", cond: "lento");
-        var brasas = Sk(m, "Sopro de Brasas", "Cinzas ardentes sopradas num leque à frente.",
-            CategoriaSkill.Dano, FormatoArea.Cone, alc: 3, area: 3, q: 2, f: 4, at: Atributo.Int, afeta: AlvoPermitido.Todos, rec: 1, som: "fogo", sup: "fogo");
-        var golpeBrutal = Sk(m, "Golpe Brutal", "Tudo que se tem, num golpe só.",
-            CategoriaSkill.Dano, FormatoArea.Alvo, alc: 1, area: 0, q: 3, f: 4, at: Atributo.For, rec: 2, som: "impacto", cond: "sangrando");
-        var flecha = Sk(m, "Flecha Perfurante", "Atravessa o primeiro e segue viagem.",
-            CategoriaSkill.Dano, FormatoArea.Linha, alc: 7, area: 1, q: 2, f: 5, at: Atributo.Des, rec: 1, som: "flecha");
-        var chuva = Sk(m, "Chuva de Flechas", "Dez flechas para o alto. Alguma acerta.",
-            CategoriaSkill.Dano, FormatoArea.Raio, alc: 6, area: 1, q: 2, f: 3, at: Atributo.Des, rec: 2, som: "flecha");
-        var toque = Sk(m, "Toque Restaurador", "Mãos quentes fecham a ferida.",
-            CategoriaSkill.Cura, FormatoArea.Alvo, alc: 1, area: 0, q: 2, f: 4, at: Atributo.Int, afeta: AlvoPermitido.Aliados);
-        var circulo = Sk(m, "Círculo de Luz", "Um anel dourado brota do chão e alivia quem estiver dentro.",
-            CategoriaSkill.Cura, FormatoArea.Raio, alc: 3, area: 1, q: 2, f: 3, at: Atributo.Int, afeta: AlvoPermitido.Aliados, rec: 2, cond: "regenerando");
-        var bencao = Sk(m, "Bênção do Carvalho", "A pele fica dura como casca de árvore antiga.",
-            CategoriaSkill.Buff, FormatoArea.Alvo, alc: 3, area: 0, q: 2, f: 1, at: Atributo.Con, afeta: AlvoPermitido.Aliados, dur: 2);
-        var furia = Sk(m, "Fúria", "Os olhos ficam vermelhos. Os braços, mais fortes.",
-            CategoriaSkill.Buff, FormatoArea.Alvo, alc: 0, area: 0, q: 3, f: 1, at: Atributo.For, afeta: AlvoPermitido.Aliados, dur: 2, rec: 3);
-        var grito = Sk(m, "Grito de Guerra", "Um berro que levanta o moral de quem está perto.",
-            CategoriaSkill.Buff, FormatoArea.Raio, alc: 0, area: 2, q: 1, f: 1, at: Atributo.For, afeta: AlvoPermitido.Aliados, dur: 2, rec: 3);
-        var nuvem = Sk(m, "Nuvem Venenosa", "Uma fumaça verde que gruda na garganta e no chão.",
-            CategoriaSkill.Dano, FormatoArea.Raio, alc: 4, area: 1, q: 1, f: 4, at: Atributo.Int, rec: 2, som: "veneno", cond: "envenenado", sup: "veneno");
-        var passo = Sk(m, "Passo Sombrio", "Entra numa sombra, sai de outra.",
-            CategoriaSkill.Teleporte, FormatoArea.Alvo, alc: 4, area: 0, q: 1, f: 1, at: Atributo.Int, rec: 2);
-
         // ------------------------------------------------ criatura invocável (fica no bestiário)
         var mordida = Eq(m, "Mordida", TipoEquipamento.Arma, "Dentes que não soltam.", q: 1, f: 6, alc: 1, at: Atributo.Des);
         var lobo = new Personagem
         {
             Id = m.NovoId(), Nome = "Lobo", Classe = "fera", Cor = "#7f1d1d", Npc = true,
-            For = 3, Des = 5, Con = 2, Int = 1, ArmaId = mordida.Id,
+            ArmaId = mordida.Id,
             Historia = "Cinzento, magro e leal a quem o chama."
         };
-        lobo.VidaAtual = Regras.VidaMax(lobo, m); lobo.PaAtual = Regras.PaMax(lobo, m);
         m.Modelos.Add(lobo);
-        var chamarLobo = Sk(m, "Chamar o Lobo", "Um assobio longo. Da mata vem um lobo cinzento lutar ao seu lado.",
-            CategoriaSkill.Invocacao, FormatoArea.Alvo, alc: 2, area: 0, q: 1, f: 1, at: Atributo.Des, dur: 3, rec: 4, som: "sombra");
-        chamarLobo.ModeloId = lobo.Id;
 
         // ------------------------------------------------ heróis (sem dono: os jogadores escolhem)
-        Pj(m, "Bram", "guerreiro", "#c0392b", 6, 3, 6, 1, espada, malha, urso, x: 1, y: 4,
-            "Ferreiro de aldeia que trocou o martelo pela espada.", golpeBrutal, furia, grito);
-        Pj(m, "Lyra", "mago", "#2e86de", 1, 3, 3, 7, cajado, couro, corvo, x: 1, y: 6,
-            "Expulsa da academia por perguntar demais.", bolaFogo, raioGelo, passo);
-        Pj(m, "Kael", "arqueiro", "#27ae60", 2, 7, 3, 3, arco, couro, null, x: 0, y: 3,
-            "Caçador das colinas. Fala pouco, erra menos.", flecha, chuva, chamarLobo);
-        Pj(m, "Irmã Sol", "curandeiro", "#f1c40f", 3, 2, 5, 6, maca, malha, null, x: 0, y: 7,
-            "Peregrina do templo do sol.", toque, circulo, bencao);
+        Pj(m, "Bram", "guerreiro", "#c0392b", espada, malha, urso, x: 1, y: 4,
+            "Ferreiro de aldeia que trocou o martelo pela espada.");
+        Pj(m, "Lyra", "mago", "#2e86de", cajado, couro, corvo, x: 1, y: 6,
+            "Expulsa da academia por perguntar demais.");
+        Pj(m, "Kael", "arqueiro", "#27ae60", arco, couro, null, x: 0, y: 3,
+            "Caçador das colinas. Fala pouco, erra menos.");
+        Pj(m, "Irmã Sol", "curandeiro", "#f1c40f", maca, malha, null, x: 0, y: 7,
+            "Peregrina do templo do sol.");
 
         // ------------------------------------------------ inimigos (o mestre controla)
-        Npc(m, "Goblin Batedor", "goblin", 3, 5, 2, 1, adaga, couro, 12, 3);
-        Npc(m, "Goblin Fundeiro", "goblin", 2, 5, 2, 1, funda, null, 14, 6);
-        Npc(m, "Xamã Goblin", "xama", 1, 3, 3, 5, cajado, null, 14, 4, brasas, nuvem, toque);
-        Npc(m, "Orc Brutamontes", "orc", 7, 2, 7, 1, machado, placas, 12, 6, golpeBrutal);
+        Npc(m, "Goblin Batedor", "goblin", adaga, couro, 12, 3);
+        Npc(m, "Goblin Fundeiro", "goblin", funda, null, 14, 6);
+        Npc(m, "Xamã Goblin", "xama", cajado, null, 14, 4);
+        Npc(m, "Orc Brutamontes", "orc", machado, placas, 12, 6);
 
-        foreach (var p in m.Personagens)
-        {
-            p.VidaAtual = Regras.VidaMax(p, m);
-            p.PaAtual = Regras.PaMax(p, m);
-        }
 
         // ------------------------------------------------ consumíveis e mochilas
         var pocao = Cons(m, "Poção de Cura", "Gosto de morango e ferrugem.", "Cura", 2, 6);
         var bomba = Cons(m, "Bomba de Fogo", "Não chacoalhe.", "Dano", 2, 4, alcance: 4, raio: 1, sup: "fogo", cond: "queimando");
         var oleo = Cons(m, "Frasco de Óleo", "Escorregadio. E muito inflamável.", "Dano", 1, 2, alcance: 4, raio: 1, sup: "oleo");
-        var antidoto = Cons(m, "Antídoto", "Tira veneno, fogo e o resto.", "Remedio", 1, 2, custo: 1);
+        var antidoto = Cons(m, "Antídoto", "Tira veneno, fogo e o resto.", "Remedio", 1, 2);
         var elixir = Cons(m, "Elixir do Touro", "+2 de FOR por 3 turnos.", "Buff", 1, 2, atr: Atributo.For, valor: 2, dur: 3);
         foreach (var h in m.Personagens.Where(p => !p.Npc))
         {
             h.Ouro = 15;
             h.Inventario.Add(new ItemInventario { Id = m.NovoId(), Tipo = "consumivel", RefId = pocao.Id, Quantidade = 2 });
         }
-        var grimorio = Cons(m, "Grimório Verde", "Tomado de um xamã goblin. Cheira a pântano.", "Livro", 1, 2);
-        grimorio.SkillId = nuvem.Id;
-        Dar(m, "Lyra", grimorio, 1);
         Dar(m, "Kael", oleo, 2); Dar(m, "Lyra", bomba, 1); Dar(m, "Irmã Sol", antidoto, 2); Dar(m, "Bram", elixir, 1);
         m.Personagens.First(p => p.Nome == "Bram").Inventario.Add(new ItemInventario { Id = m.NovoId(), Tipo = "equipamento", RefId = machado.Id });
 
@@ -274,12 +234,6 @@ public static class Exemplos
                 case "Frasco de Óleo": c.Quantidade = 1; c.Faces = 4; c.Cd = 10; c.Resistencia = Atributo.Des; c.Alcance = 6; break;
             }
 
-        // nenhuma skill do Legado vem junto: tira das fichas e o livro que ensinava uma delas
-        foreach (var p in todos) p.SkillIds.Clear();
-        m.Skills.Clear();
-        var livros = m.Consumiveis.Where(c => c.Efeito == "Livro").Select(c => c.Id).ToHashSet();
-        m.Consumiveis.RemoveAll(c => livros.Contains(c.Id));
-        foreach (var p in todos) p.Inventario.RemoveAll(i => i.Tipo == "consumivel" && livros.Contains(i.RefId));
         if (m.Arquetipos.Count == 0) m.Arquetipos.AddRange(ArquetiposPadrao(m));
         ConteudoDnd(m);
     }
@@ -417,12 +371,12 @@ public static class Exemplos
     }
 
     private static Consumivel Cons(Mesa m, string nome, string desc, string efeito, int q, int f,
-        int alcance = 0, int raio = 0, string sup = "", string cond = "", Atributo atr = Atributo.For, int valor = 2, int dur = 2, int custo = 2)
+        int alcance = 0, int raio = 0, string sup = "", string cond = "", Atributo atr = Atributo.For, int valor = 2, int dur = 2)
     {
         var c = new Consumivel
         {
             Id = m.NovoId(), Nome = nome, Descricao = desc, Efeito = efeito, Quantidade = q, Faces = f, Alcance = alcance, Raio = raio,
-            Superficie = sup, Condicao = cond, Atributo = atr, Valor = valor, Duracao = dur, CustoPa = custo
+            Superficie = sup, Condicao = cond, Atributo = atr, Valor = valor, Duracao = dur
         };
         m.Consumiveis.Add(c);
         return c;
@@ -444,38 +398,23 @@ public static class Exemplos
         return e;
     }
 
-    private static Skill Sk(Mesa m, string nome, string historia, CategoriaSkill cat, FormatoArea formato,
-        int alc, int area, int q, int f, Atributo at, AlvoPermitido afeta = AlvoPermitido.Inimigos, int dur = 2, int rec = 0, string som = "",
-        string cond = "", string sup = "")
-    {
-        var s = new Skill
-        {
-            Id = m.NovoId(), Nome = nome, Historia = historia, Categoria = cat, Formato = formato, Alcance = alc,
-            TamanhoArea = area, Quantidade = q, Faces = f, Atributo = at, Afeta = afeta, DuracaoBuff = dur, Recarga = rec, Som = som, Condicao = cond, Superficie = sup
-        };
-        m.Skills.Add(s);
-        return s;
-    }
-
-    private static void Pj(Mesa m, string nome, string classe, string cor, int f, int d, int c, int i,
-        Equipamento? arma, Equipamento? armadura, Equipamento? amuleto, int x, int y, string historia, params Skill[] skills)
+    private static void Pj(Mesa m, string nome, string classe, string cor,
+        Equipamento? arma, Equipamento? armadura, Equipamento? amuleto, int x, int y, string historia)
     {
         m.Personagens.Add(new Personagem
         {
             Id = m.NovoId(), Nome = nome, Classe = classe, Cor = cor, Npc = false, Historia = historia,
-            For = f, Des = d, Con = c, Int = i, ArmaId = arma?.Id, ArmaduraId = armadura?.Id, AmuletoId = amuleto?.Id,
-            X = x, Y = y, SkillIds = skills.Select(s => s.Id).ToList()
+            ArmaId = arma?.Id, ArmaduraId = armadura?.Id, AmuletoId = amuleto?.Id, X = x, Y = y
         });
     }
 
-    private static void Npc(Mesa m, string nome, string classe, int f, int d, int c, int i,
-        Equipamento? arma, Equipamento? armadura, int x, int y, params Skill[] skills)
+    private static void Npc(Mesa m, string nome, string classe,
+        Equipamento? arma, Equipamento? armadura, int x, int y)
     {
         m.Personagens.Add(new Personagem
         {
             Id = m.NovoId(), Nome = nome, Classe = classe, Cor = "#7f1d1d", Npc = true,
-            For = f, Des = d, Con = c, Int = i, ArmaId = arma?.Id, ArmaduraId = armadura?.Id,
-            X = x, Y = y, SkillIds = skills.Select(s => s.Id).ToList()
+            ArmaId = arma?.Id, ArmaduraId = armadura?.Id, X = x, Y = y
         });
     }
 }

@@ -22,7 +22,7 @@ import { PaletaComandos, type Comando } from "./componentes/PaletaComandos";
 import { SECOES, type Aba, type ModoMesa } from "./componentes/PainelMestre";
 import { promptBonequinho } from "./jogo/imagem";
 import { useAnimando } from "./jogo/efeitos";
-import { ehDnd, motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
+import { motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
 import { desgirarAncora, desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 import { Guia, type SecaoGuia } from "./componentes/Guia";
 
@@ -347,19 +347,15 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       const est = mesa.combate?.estados[String(ator.id)];
       c.push({ id: "mover", grupo: `Vez de ${ator.nome}`, nome: "Mover", atalho: "M", rodar: () => setModo({ tipo: "mover" }) });
       c.push({ id: "atacar", grupo: `Vez de ${ator.nome}`, nome: "Atacar", atalho: "A", rodar: () => setModo({ tipo: "atacar" }) });
-      const dnd = ehDnd(mesa);
       const validas = skillsDoSistema(mesa);
       ator.skillIds.map((id) => validas.find((s) => s.id === id)).forEach((s, i) => {
         if (!s) return;
-        const rec = est?.recargas[String(s.id)];
         c.push({ id: `skill-${s.id}`, grupo: `Vez de ${ator.nome}`, nome: `Usar ${s.nome}`, atalho: i < 9 ? String(i + 1) : undefined, busca: "skill magia",
-          indisponivel: dnd ? motivoMagiaDnd(mesa, ator, s) ?? undefined : rec ? `recarregando (${rec})` : ator.paAtual < s.custoPa ? "PA insuficiente" : undefined,
+          indisponivel: motivoMagiaDnd(mesa, ator, s) ?? undefined,
           rodar: () => setModo({ tipo: "skill", skill: s }) });
       });
-      if (dnd) c.push({ id: "disparada", grupo: `Vez de ${ator.nome}`, nome: "Disparada (gasta a ação, anda de novo)", atalho: "D", busca: "correr mover",
+      c.push({ id: "disparada", grupo: `Vez de ${ator.nome}`, nome: "Disparada (gasta a ação, anda de novo)", atalho: "D", busca: "correr mover",
         indisponivel: est?.acaoUsada ? "ação já usada" : undefined, rodar: () => acao("POST", "/combate/disparada", { personagemId: ator.id }) });
-      else c.push({ id: "alerta", grupo: `Vez de ${ator.nome}`, nome: "Ficar em alerta (1 PA)", atalho: "L", busca: "oportunidade guarda",
-        indisponivel: ator.paAtual < 1 ? "sem PA" : undefined, rodar: () => acao("POST", "/combate/alerta", { personagemId: ator.id }) });
       c.push({ id: "passar", grupo: `Vez de ${ator.nome}`, nome: "Passar o turno", atalho: "P", busca: "encerrar fim", rodar: () => acao("POST", "/combate/passar", { personagemId: ator.id }) });
     }
     // mestre
@@ -369,14 +365,14 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       if (!combate) c.push({ id: "iniciar", grupo: "Mestre", nome: "Iniciar combate", busca: "luta iniciativa", rodar: () => { usarModoMesa("jogar"); acao("POST", "/combate/iniciar"); } });
       else c.push({ id: "encerrar", grupo: "Mestre", nome: "Encerrar combate", busca: "fim luta", rodar: () => acao("POST", "/combate/encerrar", undefined, "Combate encerrado") });
       if (mesa.desfazer?.quantos) c.push({ id: "desfazer", grupo: "Mestre", nome: `Desfazer: ${mesa.desfazer.ultima}`, atalho: "Ctrl+Z", rodar: () => acao("POST", "/desfazer") });
-      if (!combate && ehDnd(mesa)) {
+      if (!combate) {
         c.push({ id: "descanso-curto", grupo: "Mestre", nome: "Descanso curto (dados de vida e usos de descanso curto)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descanso-curto", undefined, "Descanso curto") });
         c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (todo mundo vivo, inimigos também: vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
-      } else if (!combate) c.push({ id: "descansar", grupo: "Mestre", nome: "Descansar o grupo (vida e PA cheios)", busca: "curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Grupo descansado") });
+      }
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
       c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${location.origin}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
       for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
-        for (const [id, icone, nome, dica] of SECOES[m].filter(([x]) => x !== "arquetipos" || ehDnd(mesa)))
+        for (const [id, icone, nome, dica] of SECOES[m])
           c.push({ id: `sec-${m}-${id}`, grupo: rotulo, nome: `${icone} ${nome}`, busca: `${dica} novo nova criar editar`, rodar: () => usarModoMesa(m, id) });
     }
     // personagens
@@ -537,7 +533,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {cena === "tabuleiro" && !preparando && <AnuncioTurno mesa={mesa} controla={controla} papel={papel} corAnel={corAnel} esperar={!!rolagemAtual || animando} />}
         {modo.tipo !== "nada" && (
           <div className="modo-aviso">
-            {modo.tipo === "mover" && "Escolha para onde andar. Verde é de graça, amarelo gasta PA."}
+            {modo.tipo === "mover" && "Escolha para onde andar. Verde é onde o movimento deste turno alcança (lama conta em dobro)."}
             {modo.tipo === "atacar" && "Escolha um inimigo ao alcance."}
             {modo.tipo === "skill" && `${modo.skill.nome}: escolha ${modo.skill.formato === "Linha" || modo.skill.formato === "Cone" ? "a direção" : "o alvo"}.`}
             {modo.tipo === "posicionar" && "Clique na casa onde o personagem deve ficar."}
@@ -581,7 +577,6 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         podeAgir={podeAgir} modo={modo} setModo={setModo}
         aoFicha={ator && (controla(ator) || !ator.npc) ? () => setMochilaDe(ator.id) : undefined}
         aoPassar={() => ator && acao("POST", "/combate/passar", { personagemId: ator.id })}
-        aoAlerta={() => ator && acao("POST", "/combate/alerta", { personagemId: ator.id })}
         podePosicionar={!!ator && controla(ator) && !mesa.combate?.ativo}
         aoPosicionar={() => ator && setModo(modo.tipo === "posicionar" ? { tipo: "nada" } : { tipo: "posicionar", personagemId: ator.id })} />}
 

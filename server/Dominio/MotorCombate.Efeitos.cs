@@ -262,7 +262,7 @@ public partial class MotorCombate
     /// </summary>
     public static void DicaDeNivel(Mesa m, Personagem p)
     {
-        if (!m.EhDnd || p.Npc || p.InvocadoPor != null) return;
+        if (p.Npc || p.InvocadoPor != null) return;
         int n = p.Level;
         var dicas = new List<string>();
         int qtd = p.SkillIds.Count(id => m.Skill(id)?.Sistema == Sistemas.Dnd);
@@ -286,18 +286,9 @@ public partial class MotorCombate
         while (p.Level < Regras.NivelMaximo && p.Xp >= Regras.XpParaSubir(p.Level))
         {
             p.Xp -= Regras.XpParaSubir(p.Level);
-            int vidaAntes = Regras.VidaMax(p, m);
             p.Level++;
-            if (m.EhDnd)
-            {
-                Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p).Som = "buff";
-                DicaDeNivel(m, p);
-                continue;
-            }
-            p.VidaAtual += Regras.VidaMax(p, m) - vidaAntes;
-            int livres = p.Npc ? 0 : Regras.PontosDeAtributo(p.Level) - Regras.PontosUsados(p);
-            Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" +
-                (livres > 0 ? $" ({livres} ponto{(livres > 1 ? "s" : "")} para distribuir)" : ""), autor: p).Som = "buff";
+            Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p).Som = "buff";
+            DicaDeNivel(m, p);
         }
     }
 
@@ -346,15 +337,13 @@ public partial class MotorCombate
         if (emCombate)
         {
             (p, est) = VezDe(m, personagemId);
-            if (m.EhDnd) { if (c.Uso == "bonus" ? est.BonusUsada : est.AcaoUsada) throw new RegraException($"A {(c.Uso == "bonus" ? "ação bônus" : "ação")} deste turno já foi usada ({c.Nome} precisa dela)."); }
-            else if (p.PaAtual < c.CustoPa) throw new RegraException($"PA insuficiente para usar {c.Nome} ({p.PaAtual}/{c.CustoPa}).");
+            if (c.Uso == "bonus" ? est.BonusUsada : est.AcaoUsada) throw new RegraException($"A {(c.Uso == "bonus" ? "ação bônus" : "ação")} deste turno já foi usada ({c.Nome} precisa dela).");
         }
 
         var origem = p.NoTabuleiro ? new Pos(p.X!.Value, p.Y!.Value) : new Pos(0, 0);
         // D&D: pergaminho lança a magia escrita nele uma vez (sem gastar espaço)
         if (c.Efeito == "Pergaminho")
         {
-            if (!m.EhDnd) throw new RegraException("Pergaminhos são do sistema D&D.");
             if (!emCombate) throw new RegraException("Leia o pergaminho durante o combate, na sua vez.");
             var magia = m.Skill(c.SkillId ?? 0) ?? throw new RegraException($"O pergaminho [{c.Nome}] está em branco: a magia dele não existe mais.");
             DndUsarSkill(m, p.Id, magia.Id, alvoPos ?? origem, c);
@@ -365,7 +354,7 @@ public partial class MotorCombate
         var forma = new Skill { Formato = c.Raio > 0 ? FormatoArea.Raio : FormatoArea.Alvo, Alcance = c.Alcance, TamanhoArea = c.Raio, Nome = c.Nome };
         if (emCombate && Grade.ValidarMira(m.Mapa, forma, origem, alvo) is { } erro) throw new RegraException(erro);
 
-        if (emCombate) { if (m.EhDnd) GastarAcao(est!, c.Uso, c.Nome); else p.PaAtual -= c.CustoPa; }
+        if (emCombate) GastarAcao(est!, c.Uso, c.Nome);
         if (--item.Quantidade <= 0) p.Inventario.Remove(item);
 
         // fora do tabuleiro (ou fora de combate sem alvo) o efeito é só em quem usa
@@ -376,37 +365,9 @@ public partial class MotorCombate
         if (atingidos.Count == 0 && c.Alcance == 0) atingidos.Add(p);
 
         var skin = SkinDe(m, p);
-        if (m.EhDnd && c.Efeito is "Dano" or "Cura") { DndUsarConsumivel(m, p, c, area, atingidos, emCombate); return; }
+        if (c.Efeito is "Dano" or "Cura") { DndUsarConsumivel(m, p, c, area, atingidos, emCombate); return; }
         switch (c.Efeito)
         {
-            case "Dano":
-            {
-                var r = dados.Rolar(c.Quantidade, c.Faces, rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
-                var rolagens = new List<Rolagem> { r };
-                var alvos = atingidos.Where(a => a.Id != p.Id).ToList();
-                var impactos = emCombate ? alvos.Select(a => (a, imp: Golpear(m, a, r, rolagens))).ToList() : new();
-                Registrar(m, "acao", $"🧪 {p.Nome} usou [{c.Nome}]!\n╭─ Dano: {r.Formatado()}\n" +
-                    (impactos.Count == 0 ? "╰─ ...não atingiu ninguém." :
-                     string.Join("\n", impactos.Select((i, n) => $"{(n == impactos.Count - 1 ? "╰─" : "├─")} {i.a.Nome}: armadura {i.imp.Armadura}{(i.imp.TipoAparo != null ? $" {i.imp.TipoAparo} +{i.imp.AparoExtra}" : "")} → 💥 {i.imp.Dano} ({i.imp.VidaAtual}/{i.imp.VidaMax} HP)"))),
-                    rolagens, p).Som = c.Superficie == "fogo" ? "fogo" : "impacto";
-                DepoisDoDano(m, impactos);
-                break;
-            }
-            case "Cura":
-            {
-                var r = dados.Rolar(c.Quantidade, c.Faces, rotulo: $"{c.Nome} · {p.Nome}", skin: skin);
-                var linhas = new List<string>();
-                foreach (var a in atingidos.Where(a => Regras.Aliados(a, p)))
-                {
-                    int max = Regras.VidaMax(a, m);
-                    int curado = Math.Min(r.Total, max - a.VidaAtual);
-                    a.VidaAtual += curado;
-                    Contar(m, a, 0, curado);
-                    linhas.Add($"💚 {a.Nome}: +{curado} → {a.VidaAtual}/{max} HP");
-                }
-                Registrar(m, "cura", $"🧪 {p.Nome} usou [{c.Nome}]!\n╰─ Cura: {r.Formatado()} = {r.Total}\n" + string.Join("\n", linhas), new() { r }, p).Som = "cura";
-                break;
-            }
             case "Buff":
             {
                 var linhas = new List<string>();
@@ -434,8 +395,7 @@ public partial class MotorCombate
 
         if (emCombate && p.NoTabuleiro)
         {
-            var alvosCond = c.Efeito == "Dano" ? atingidos.Where(a => a.Id != p.Id).ToList() : atingidos;
-            EfeitosDeArea(m, c.Superficie == "fogo" ? "fogo" : "", c.Condicao, c.Superficie, area, alvosCond);
+            EfeitosDeArea(m, c.Superficie == "fogo" ? "fogo" : "", c.Condicao, c.Superficie, area, atingidos);
         }
     }
 }

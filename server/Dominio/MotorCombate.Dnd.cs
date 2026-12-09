@@ -1,10 +1,10 @@
 namespace RpgTabuleiro.Dominio;
 
 // =====================================================================
-//  O combate no sistema D&D. O resto do motor (tabuleiro, linha de visão,
-//  condições, superfícies, saque, crônica, animação) é o mesmo do Legado;
-//  aqui mudam o turno (ação, ação bônus, movimento, reação), o acerto
+//  As regras do D&D: o turno (ação, ação bônus, movimento, reação), o acerto
 //  (d20 contra a CA), as resistências, os espaços de magia e a morte.
+//  O resto do motor (tabuleiro, linha de visão, condições, superfícies,
+//  saque, crônica, animação) fica nos outros arquivos do MotorCombate.
 // =====================================================================
 public partial class MotorCombate
 {
@@ -90,7 +90,6 @@ public partial class MotorCombate
     {
         e.AcaoUsada = e.BonusUsada = e.ReacaoUsada = e.Atacou = false;
         e.AtaquesFeitos = 0;
-        e.Alerta = false;
         e.MovimentoRestante = Regras.Movimento(p, m);
         if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
         else if (e.Condicoes.Any(x => x.Tipo == "lento")) e.MovimentoRestante /= 2;
@@ -116,7 +115,6 @@ public partial class MotorCombate
     /// <summary>Disparada: gasta a ação para andar o deslocamento de novo.</summary>
     public void Disparada(Mesa m, int personagemId)
     {
-        if (!m.EhDnd) throw new RegraException("Disparada só existe no sistema D&D.");
         var (p, est) = VezDe(m, personagemId);
         GastarAcao(est, "acao", "a Disparada");
         int mais = Regras.Movimento(p, m);
@@ -128,7 +126,6 @@ public partial class MotorCombate
     /// <summary>O mestre dá vantagem ou desvantagem na próxima rolagem de alguém ("" tira).</summary>
     public static void DarVantagem(Mesa m, Personagem p, string tipo)
     {
-        if (!m.EhDnd) throw new RegraException("Vantagem e desvantagem são do sistema D&D.");
         if (m.Combate?.Ativo != true) throw new RegraException("Só durante o combate.");
         if (tipo is not ("" or "vantagem" or "desvantagem")) throw new RegraException("Use vantagem ou desvantagem.");
         m.Combate.Estado(p.Id).ProximaRolagem = tipo;
@@ -520,7 +517,6 @@ public partial class MotorCombate
     /// <summary>Descanso curto: cada herói gasta dados de vida até ficar quase cheio.</summary>
     public void DescansoCurto(Mesa m)
     {
-        if (!m.EhDnd) throw new RegraException("O descanso curto é do sistema D&D.");
         if (m.Combate?.Ativo == true) throw new RegraException("Não dá pra descansar no meio do combate.");
         var linhas = new List<string>();
         var rolagens = new List<Rolagem>();

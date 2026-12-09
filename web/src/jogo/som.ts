@@ -245,10 +245,6 @@ const sint = {
       tom(95, 0.06, { fim: 60, vol: 0.22, quando: i * 0.16 });
     }
   },
-  aparo() {
-    [1180, 1663, 2231, 2953, 3721].forEach((f) => tom(f, 0.7, { vol: 0.07 }));
-    ruido(0.05, { tipo: "highpass", freq: 3000, vol: 0.3 });
-  },
   critico() {
     tom(1568, 0.5, { tipo: "triangle", vol: 0.12, quando: 0.05 });
     tom(2093, 0.6, { tipo: "triangle", vol: 0.1, quando: 0.12 });
@@ -301,7 +297,6 @@ export const som = {
   buff: ou("buff", sint.buff, { vol: 0.6 }),
   maldicao: ou("maldicao", sint.maldicao),
   teleporte: ou("teleporte", sint.teleporte),
-  aparo: ou("aparo", sint.aparo, { vol: 0.55 }),
   critico: ou("critico", sint.critico, { vol: 0.7 }),
   morte: ou("morte", sint.morte),
   vitoria: ou("vitoria", sint.vitoria),
@@ -462,8 +457,7 @@ export function somDaAcao(a: Animacao, fase: "soltar" | "impacto") {
     : el === "teleporte" ? som.teleporte : null);
   toque?.();
   const levou = Object.values(a.vida).some((v) => v < 0);
-  if (levou && !a.aparou.length) amostra("dor", { vol: 0.35, quando: 0.06 });
-  if (a.aparou.length) setTimeout(som.aparo, 60);
+  if (levou) amostra("dor", { vol: 0.35, quando: 0.06 });
   if (a.critico) som.critico();
 }
 
@@ -479,7 +473,6 @@ export function tocarEntrada(e: EntradaLog, minhaVez: boolean, chao?: (p: Pos) =
   const el = ELEMENTOS[e.som];
   if (el) {
     el();
-    if (e.rolagens.some((r) => r.rotulo.startsWith("Aparo"))) setTimeout(som.aparo, 180);
     if (e.rolagens[0]?.critico) som.critico();
     return;
   }

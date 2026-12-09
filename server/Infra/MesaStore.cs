@@ -45,7 +45,13 @@ public class MesaStore
             try
             {
                 var m = JsonSerializer.Deserialize<Mesa>(File.ReadAllText(arq), Json);
-                if (m != null) _mesas[m.Id] = m;
+                if (m == null) continue;
+                _mesas[m.Id] = m;
+                if (RegrasDnd.ConverterLegado(m))
+                {
+                    File.WriteAllText(arq, JsonSerializer.Serialize(m, Json));
+                    _log.LogInformation("Mesa {Id} convertida do Legado para o D&D", m.Id);
+                }
             }
             catch (Exception ex) { _log.LogError(ex, "Não consegui ler {Arquivo}", arq); }
         }
@@ -63,7 +69,7 @@ public class MesaStore
             CodigoMestre = Guid.NewGuid().ToString("N")
         };
         Exemplos.Preencher(m);
-        Exemplos.ParaDnd(m); // mesa nova joga no D&D (o Legado está arquivado, mas dá para voltar na aba Mesa)
+        Exemplos.ParaDnd(m); // toda mesa joga no D&D
         MotorCombate.Registrar(m, "narracao", $"📜 A mesa \"{m.Nome}\" foi criada. Que comecem as histórias.");
         _mesas[m.Id] = m;
         await Salvar(m);
@@ -89,6 +95,7 @@ public class MesaStore
             .Concat(m.Jornada.Marcadores.Select(x => x.Id)).Max();
         m.ProximoId = Math.Max(m.ProximoId, maior + 1);
         MotorCombate.Registrar(m, "narracao", $"📦 Mesa \"{m.Nome}\" restaurada de um backup.");
+        RegrasDnd.ConverterLegado(m); // backup antigo do Legado vira D&D
         _mesas[m.Id] = m;
         await Salvar(m);
         return m;

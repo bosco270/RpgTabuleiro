@@ -10,7 +10,7 @@ public partial class MotorCombate
     public void Atacar(Mesa m, int personagemId, Pos alvoPos, bool secundaria = false)
     {
         var antes = Antes(m);
-        if (secundaria) { if (!m.EhDnd) throw new RegraException("O ataque com a outra mão é do sistema D&D."); DndAtacar(m, personagemId, alvoPos, true); }
+        if (secundaria) DndAtacar(m, personagemId, alvoPos, true);
         else AtacarSemAnimar(m, personagemId, alvoPos);
         if (m.Personagem(personagemId) is { } p) Animar(m, antes, "ataque", p, new() { alvoPos }, "golpe");
     }
@@ -51,7 +51,6 @@ public partial class MotorCombate
 
     private static (int ultimoId, Dictionary<int, int> vida) Antes(Mesa m)
     {
-        m.Combate?.Aparos.Clear();
         m.Combate?.Erros.Clear();
         m.Combate?.Resistiram.Clear();
         return (m.Log.Count > 0 ? m.Log[^1].Id : 0, m.Personagens.ToDictionary(x => x.Id, x => x.VidaAtual));
@@ -74,9 +73,7 @@ public partial class MotorCombate
             Elemento = entrada.Som,
             Pose = pose,
             Vida = vida,
-            Aparou = m.Combate?.Aparos.Distinct().ToList() ?? new(),
-            Critico = m.EhDnd ? entrada.Rolagens.Any(r => r.Faces == 20 && r.Naturais.FirstOrDefault() == 20 && !r.Rotulo.Contains("descartado") && r.Rotulo.StartsWith("Acerto"))
-                : entrada.Rolagens.FirstOrDefault()?.Critico ?? false,
+            Critico = entrada.Rolagens.Any(r => r.Faces == 20 && r.Naturais.FirstOrDefault() == 20 && !r.Rotulo.Contains("descartado") && r.Rotulo.StartsWith("Acerto")),
             Errou = m.Combate?.Erros.Distinct().ToList() ?? new(),
             Resistiu = m.Combate?.Resistiram.Distinct().ToList() ?? new(),
         };

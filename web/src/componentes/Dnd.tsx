@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { AtributoDnd, EstadoCombatente, FichaDnd, Mesa, Personagem, Skill } from "../tipos";
 import { ALCANCE_TABULEIRO, DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, avaliarMagia, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
 
@@ -13,49 +12,27 @@ export const fichaDndPadrao = (): FichaDnd => ({
 const chave = (a: AtributoDnd) => a.toLowerCase() as "for";
 const prof = (nivel: number) => 2 + Math.floor((Math.min(20, Math.max(1, nivel)) - 1) / 4);
 
-// =================================================================== escolher o sistema (aba Mesa)
+// =================================================================== regras da mesa (aba Mesa)
 
 export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
-  const atual = mesa.sistema ?? "legado";
-  const [confirmar, setConfirmar] = useState<string | null>(null);
-  const emCombate = !!mesa.combate?.ativo;
-  // o Legado foi descontinuado: mesa antiga só pode passar para o D&D (sem volta)
-  const converter = () => {
-    if (confirmar !== "dnd") { setConfirmar("dnd"); return; }
-    setConfirmar(null);
-    chamar("PUT", "/sistema", { sistema: "dnd" }, "A mesa agora joga no D&D");
-  };
   return (
     <section className="secao-sistema">
-      <h3>Sistema de regras: {atual === "dnd" ? "D&D" : "Legado"}</h3>
-      {atual === "dnd" ? (
-        <p className="sutil">
-          d20 contra a CA, ação, ação bônus e reação, espaços de magia e testes contra a morte.
-          Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos.
-        </p>
-      ) : (
-        <div className="aviso-legado">
-          <p>Esta mesa ainda usa o sistema <strong>Legado</strong> (pontos de ação), que foi descontinuado e não recebe mais novidades.
-            Passe para o D&D para usar tudo o que é novo. As skills do Legado ficam guardadas, mas não aparecem no D&D.</p>
-          <button type="button" className="botao principal" disabled={emCombate} onClick={converter} onMouseLeave={() => setConfirmar(null)}>
-            {confirmar === "dnd" ? "Clique de novo para confirmar (não tem volta)" : "Passar esta mesa para o D&D"}
-          </button>
-          {emCombate && <p className="sutil">Encerre o combate antes.</p>}
-        </div>
-      )}
-      {atual === "dnd" && (
-        <div className="sorte-suave">
-          <label>Sorte suave
-            <select value={mesa.sorteSuave ?? ""} onChange={(e) => chamar("PUT", "/sorte-suave", { modo: e.target.value })}>
-              <option value="">Desligada (D&D normal)</option>
-              <option value="herois">Só para os heróis</option>
-              <option value="todos">Para todos</option>
-            </select>
-          </label>
-          <p className="sutil">Para quem está começando: nenhum dado de dano ou de cura rola menos que a metade (um d8 dá no mínimo 4).
-            O d20 continua livre: errar e acertar não mudam. Na crônica, o dado que subiu aparece como 2↑4.</p>
-        </div>
-      )}
+      <h3>Regras: D&amp;D</h3>
+      <p className="sutil">
+        d20 contra a CA, ação, ação bônus e reação, espaços de magia e testes contra a morte.
+        Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos.
+      </p>
+      <div className="sorte-suave">
+        <label>Sorte suave
+          <select value={mesa.sorteSuave ?? ""} onChange={(e) => chamar("PUT", "/sorte-suave", { modo: e.target.value })}>
+            <option value="">Desligada (D&amp;D normal)</option>
+            <option value="herois">Só para os heróis</option>
+            <option value="todos">Para todos</option>
+          </select>
+        </label>
+        <p className="sutil">Para quem está começando: nenhum dado de dano ou de cura rola menos que a metade (um d8 dá no mínimo 4).
+          O d20 continua livre: errar e acertar não mudam. Na crônica, o dado que subiu aparece como 2↑4.</p>
+      </div>
     </section>
   );
 }

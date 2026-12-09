@@ -11,7 +11,6 @@ import { SecaoSistema } from "./Dnd";
 import { SEIS, avaliarConsumivel, custoDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
-const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
 
 // ===================================================================== COMBATE
 
@@ -39,12 +38,8 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <>
           <p>Entram no combate todos os personagens vivos que estão no tabuleiro ({noTabuleiro.length} agora). A iniciativa é rolada na hora.</p>
           <button className="botao principal" disabled={noTabuleiro.length < 2} onClick={() => chamar("POST", "/combate/iniciar", undefined, "Combate iniciado")}>Iniciar combate</button>
-          {mesa.sistema === "dnd" ? (<>
-            <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Os usos de descanso curto voltam para todos; cada herói gasta dados de vida para se curar">Descanso curto</button>
+          <button className="botao" onClick={() => chamar("POST", "/descanso-curto", undefined, "Descanso curto")} title="Os usos de descanso curto voltam para todos; cada herói gasta dados de vida para se curar">Descanso curto</button>
             <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Descanso longo")} title="Vale para todo mundo vivo, inimigos e NPCs também: vida cheia, espaços de magia e todos os usos de volta">Descanso longo</button>
-          </>) : (
-            <button className="botao" onClick={() => chamar("POST", "/descansar", undefined, "Grupo descansado")}>Descansar (vida e PA cheios)</button>
-          )}
           {mesa.resumo && <button className="botao" onClick={abrirResumo}>📊 Ver resumo do último combate</button>}
           {(mesa.mapa.saques?.length ?? 0) > 0 && (
             <button className="botao" onClick={() => confirm("Tirar do mapa todos os saquinhos que ninguém pegou?") && chamar("DELETE", "/mapa/saques", undefined, "Saques removidos")}>
@@ -64,17 +59,14 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       </div>
 
       <h3>Pedir teste de atributo</h3>
-      <p className="sutil">{mesa.sistema === "dnd" ? "Rola d20 + modificador contra a CD. 20 natural sempre passa, 1 natural sempre falha."
-        : "Rola 2d6 + atributo contra a dificuldade. Duplo 6 sempre passa, duplo 1 sempre falha."}</p>
+      <p className="sutil">Rola d20 + modificador contra a CD. 20 natural sempre passa, 1 natural sempre falha.</p>
       <div className="linha">
         <label>Atributo
-          <select value={atr} onChange={(e) => setAtr(e.target.value as Atributo)}>{(mesa.sistema === "dnd" ? SEIS : ATRIBUTOS).map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select>
+          <select value={atr} onChange={(e) => setAtr(e.target.value as Atributo)}>{SEIS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select>
         </label>
         <label>Dificuldade
           <select value={dif} onChange={(e) => setDif(Number(e.target.value))}>
-            {mesa.sistema === "dnd"
-              ? <><option value={10}>CD 10 · fácil</option><option value={15}>CD 15 · média</option><option value={20}>CD 20 · difícil</option><option value={25}>CD 25 · quase impossível</option></>
-              : <><option value={10}>10 · fácil</option><option value={13}>13 · média</option><option value={16}>16 · difícil</option><option value={19}>19 · heroica</option></>}
+            <option value={10}>CD 10 · fácil</option><option value={15}>CD 15 · média</option><option value={20}>CD 20 · difícil</option><option value={25}>CD 25 · quase impossível</option>
           </select>
         </label>
       </div>
@@ -131,9 +123,7 @@ export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
             <Retrato p={m} cor={m.cor} tamanho={30} sufixo="b" />
             <div className="item-texto">
               <strong>{m.nome}</strong>
-              <span className="sutil">{mesa.sistema === "dnd" && m.dnd
-                ? `nível ${m.level}${(m.tamanho ?? 1) > 1 ? ` · ${["", "", "Grande", "Enorme", "Imenso"][m.tamanho!]} ${m.tamanho}×${m.tamanho}` : ""} · ${m.dnd.vidaMax} HP · CA ${m.dnd2?.ca ?? m.dnd.ca} · FOR ${m.dnd.for} DES ${m.dnd.des} CON ${m.dnd.con}`
-                : `nível ${m.level} · ${m.calc.vidaMax} HP · FOR ${m.for} DES ${m.des} CON ${m.con} INT ${m.int} · ${m.calc.xpRecompensa} XP`}</span>
+              <span className="sutil">{`nível ${m.level}${(m.tamanho ?? 1) > 1 ? ` · ${["", "", "Grande", "Enorme", "Imenso"][m.tamanho!]} ${m.tamanho}×${m.tamanho}` : ""} · ${m.dnd.vidaMax} HP · CA ${m.dnd2?.ca ?? m.dnd.ca} · FOR ${m.dnd.for} DES ${m.dnd.des} CON ${m.dnd.con} · ${m.calc.xpRecompensa} XP`}</span>
             </div>
             <div className="item-botoes">
               <input type="number" min={1} max={12} value={qtd[m.id] ?? 1} onChange={(e) => setQtd({ ...qtd, [m.id]: Number(e.target.value) })} aria-label="Quantos" />
@@ -367,7 +357,7 @@ export function ExtrasMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar
 
 const novoConsumivel = (): Consumivel => ({
   id: 0, nome: "", descricao: "", efeito: "Cura", quantidade: 2, faces: 4, alcance: 0, raio: 0, atributo: "For", valor: 2, duracao: 2,
-  condicao: "", superficie: "", custoPa: 2,
+  condicao: "", superficie: "", uso: "acao",
 });
 
 export function ListaConsumiveis({ mesa, chamar, busca = "" }: { mesa: Mesa; chamar: Chamar; busca?: string }) {
@@ -379,7 +369,7 @@ export function ListaConsumiveis({ mesa, chamar, busca = "" }: { mesa: Mesa; cha
       <ul className="lista-itens">
         {mesa.consumiveis.filter((c) => casaBusca(busca, c.nome, c.descricao, c.efeito, c.efeito === "Livro" ? "livro" : c.efeito === "Pergaminho" ? "pergaminho" : "consumivel pocao")).map((c) => (
           <li key={c.id}>
-            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : c.efeito === "Pergaminho" ? "📜" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills, mesa.sistema === "dnd")}</span></div>
+            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : c.efeito === "Pergaminho" ? "📜" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills)}</span></div>
             <div className="item-botoes"><button onClick={() => setEditando(c)}>Editar</button></div>
           </li>
         ))}
@@ -392,8 +382,7 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
   const [c, setC] = useState(inicial);
   const muda = <K extends keyof Consumivel>(k: K, v: Consumivel[K]) => setC((a) => ({ ...a, [k]: v }));
   const novo = inicial.id === 0;
-  const dnd = mesa.sistema === "dnd";
-  const avisos = dnd ? avaliarConsumivel(c) : [];
+  const avisos = avaliarConsumivel(c);
   const magias = skillsDoSistema(mesa);
   return (
     <form className="aba form" onSubmit={async (e) => {
@@ -406,9 +395,7 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <label>Descrição<textarea rows={2} value={c.descricao} onChange={(e) => muda("descricao", e.target.value)} maxLength={500} /></label>
       <fieldset className="segmentos">
         <legend>O que faz</legend>
-        {(dnd
-          ? [["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Pergaminho", "Pergaminho"], ["Livro", "Livro (ensina)"]] as const
-          : [["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Livro", "Livro de habilidade"]] as const).map(([id, nome]) => (
+        {([["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Pergaminho", "Pergaminho"], ["Livro", "Livro (ensina)"]] as const).map(([id, nome]) => (
           <button type="button" key={id} className={c.efeito === id ? "ativo" : ""} onClick={() => muda("efeito", id)}>{nome}</button>
         ))}
       </fieldset>
@@ -442,30 +429,26 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         {(c.efeito === "Cura" || c.efeito === "Dano") && (
           <label>Dados
             <span className="dados-escolha">
-              <input type="number" min={1} max={dnd ? 20 : 6} value={c.quantidade} onChange={(e) => muda("quantidade", Number(e.target.value))} aria-label="Quantidade" />
+              <input type="number" min={1} max={20} value={c.quantidade} onChange={(e) => muda("quantidade", Number(e.target.value))} aria-label="Quantidade" />
               <span>d</span>
               <select value={c.faces} onChange={(e) => muda("faces", Number(e.target.value))} aria-label="Faces">{[2, 3, 4, 6, 8, 10, 12].map((f) => <option key={f} value={f}>{f}</option>)}</select>
-              {dnd && <>
-                <span>+</span>
-                <input type="number" min={0} max={30} value={c.bonusFixo ?? 0} onChange={(e) => muda("bonusFixo", Number(e.target.value))} aria-label="Bônus fixo" />
-              </>}
+              <span>+</span>
+              <input type="number" min={0} max={30} value={c.bonusFixo ?? 0} onChange={(e) => muda("bonusFixo", Number(e.target.value))} aria-label="Bônus fixo" />
             </span>
           </label>
         )}
         {c.efeito === "Buff" && (
           <>
-            <label>Atributo<select value={c.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>{ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select></label>
+            <label>Atributo<select value={c.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>{SEIS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}</select></label>
             <label>Valor<input type="number" min={-4} max={4} value={c.valor} onChange={(e) => muda("valor", Number(e.target.value))} /></label>
             <label>Turnos<input type="number" min={1} max={5} value={c.duracao} onChange={(e) => muda("duracao", Number(e.target.value))} /></label>
           </>
         )}
-        <label>Alcance (0 = em si)<input type="number" min={0} max={dnd ? 30 : 8} value={c.alcance} onChange={(e) => muda("alcance", Number(e.target.value))} /></label>
-        <label>Raio<input type="number" min={0} max={dnd ? 4 : 2} value={c.raio} onChange={(e) => muda("raio", Number(e.target.value))} /></label>
-        {dnd
-          ? <label>Gasta<select value={c.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}><option value="acao">Ação</option><option value="bonus">Ação bônus</option></select></label>
-          : <label>PA<input type="number" min={1} max={6} value={c.custoPa} onChange={(e) => muda("custoPa", Number(e.target.value))} /></label>}
+        <label>Alcance (0 = em si)<input type="number" min={0} max={30} value={c.alcance} onChange={(e) => muda("alcance", Number(e.target.value))} /></label>
+        <label>Raio<input type="number" min={0} max={4} value={c.raio} onChange={(e) => muda("raio", Number(e.target.value))} /></label>
+        <label>Gasta<select value={c.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}><option value="acao">Ação</option><option value="bonus">Ação bônus</option></select></label>
       </div>
-      {dnd && c.efeito === "Dano" && (
+      {c.efeito === "Dano" && (
         <div className="linha">
           <label title="0 = acerta direto, sem teste">CD da resistência<input type="number" min={0} max={25} value={c.cd ?? 0} onChange={(e) => muda("cd", Number(e.target.value))} /></label>
           {(c.cd ?? 0) > 0 && <>
@@ -493,7 +476,7 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         </label>
       </div>
       </>}
-      <p className="previa">{resumoConsumivel(c, mesa.skills, dnd)}</p>
+      <p className="previa">{resumoConsumivel(c, mesa.skills)}</p>
       {avisos.map((a, i) => <p key={i} className={`aviso-equilibrio ${a.nivel}`}>{a.nivel === "ok" ? "✓ " : "⚠ "}{a.texto}</p>)}
       <div className="form-botoes">
         <button className="botao principal">{novo ? "Criar" : "Salvar"}</button>

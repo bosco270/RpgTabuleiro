@@ -22,10 +22,10 @@ const DEPOIS = new Set(["morte", "moeda", "vitoria", "derrota"]);
 export interface Cena {
   /** Quem está agindo: pose e direção do bote (em casas, já normalizada). */
   atores: Record<number, { pose: string; dx: number; dy: number; tipo: string }>;
-  /** Quem levou: dano (treme e fica vermelho), cura (brilho verde) ou aparo. */
-  atingidos: Record<number, "dano" | "cura" | "aparo" | "errou">;
+  /** Quem levou: dano (treme e fica vermelho), cura (brilho verde) ou errou (desvia). */
+  atingidos: Record<number, "dano" | "cura" | "errou">;
   /** Números subindo em cima de cada um. */
-  numeros: { chave: string; alvoId: number; valor: number; aparou: boolean; rotulo?: string }[];
+  numeros: { chave: string; alvoId: number; valor: number; rotulo?: string }[];
   /** Casas onde o efeito do elemento aparece. */
   casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number }[];
   /** Flecha ou bola de magia voando de quem age até a mira. */
@@ -141,17 +141,14 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
       for (const [k, v] of Object.entries(a.vida)) {
         const pid = Number(k);
         atingidos[pid] = v < 0 ? "dano" : "cura";
-        numeros.push({ chave: `${id}-n${pid}`, alvoId: pid, valor: v, aparou: a.aparou.includes(pid),
+        numeros.push({ chave: `${id}-n${pid}`, alvoId: pid, valor: v,
           rotulo: a.resistiu?.includes(pid) ? "resistiu" : undefined });
       }
       // D&D: quem foi errado desvia; quem resistiu sem levar nada também aparece
       for (const pid of [...(a.errou ?? []), ...(a.resistiu ?? [])]) {
         if (atingidos[pid] !== undefined) continue;
         atingidos[pid] = "errou";
-        numeros.push({ chave: `${id}-e${pid}`, alvoId: pid, valor: 0, aparou: false, rotulo: a.errou?.includes(pid) ? "errou" : "resistiu" });
-      }
-      for (const pid of a.aparou) {
-        if (atingidos[pid] === undefined) { atingidos[pid] = "aparo"; numeros.push({ chave: `${id}-a${pid}`, alvoId: pid, valor: 0, aparou: true }); }
+        numeros.push({ chave: `${id}-e${pid}`, alvoId: pid, valor: 0, rotulo: a.errou?.includes(pid) ? "errou" : "resistiu" });
       }
       setCena((c) => ({ ...c, atingidos, numeros }));
     });

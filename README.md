@@ -22,8 +22,8 @@ Inspirado no combate de *Divinity: Original Sin*.
 
 ## O que tem
 
-**Sistema de regras**
-- **D&D**: mecânica inspirada no SRD 5e.
+**Regras: D&D**
+- Mecânica inspirada no SRD 5e.
   - d20 contra a CA, crítico no 20, vantagem e desvantagem.
   - Turno com ação, ação bônus, movimento e reação (ataque de oportunidade).
   - Magias com ataque ou teste de resistência, espaços de magia por nível, truques à vontade e golpes com
@@ -38,8 +38,8 @@ Inspirado no combate de *Divinity: Original Sin*.
   - A mesa nova vem com **skills de exemplo**: magias clássicas (Raio de Fogo, Mísseis Mágicos, Bola de Fogo,
     Relâmpago, Curar Ferimentos...), golpes de guerreiro com usos por descanso e golpes próprios para cada monstro.
     O resto (e o que mais quiserem) a mesa cria, com uma ajuda que avisa quando algo foge do comum no D&D.
-- **Legado** (descontinuado): pontos de ação, armadura fixa, aparo e piso do dado. Não dá mais para escolher;
-  mesas antigas que ainda estão nele ganham um botão para passar para o D&D.
+- O antigo sistema **Legado** (pontos de ação) saiu do jogo. Mesa ou backup que ainda esteja nele passa sozinho
+  para o D&D quando o servidor carrega.
 
 **Combate**
 - **Criaturas grandes** (2×2, 3×3, 4×4): ocupam as casas todas, só passam onde cabem e são atingidas por qualquer lado.
@@ -66,7 +66,7 @@ Inspirado no combate de *Divinity: Original Sin*.
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
 Quem chega agora tem o **📖 Guia** dentro do app (no topo da mesa e na tela inicial), com o passo a passo para
-jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): o D&D primeiro, o que vale nos dois sistemas e o Legado no fim. O que vem pela frente está no [PLANO.md](PLANO.md).
+jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): as regras do D&D e depois o tabuleiro e os efeitos. O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 
@@ -203,8 +203,8 @@ cd tests
 dotnet run
 ```
 
-São 95 testes do motor do jogo: distância, caminho, visão, áreas, dados, limites, turnos,
-condições, superfícies, invocação, alerta, saque, resumo e as regras do D&D (acerto contra a CA,
+São 84 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
+condições, superfícies (lama e quem atravessa), invocação, saque, resumo, a conversão das mesas antigas e as regras do D&D (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
 descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de
 conjurador e arquétipos). Não precisam de pacote extra.
@@ -216,16 +216,16 @@ conjurador e arquétipos). Não precisam de pacote extra.
 ```
 server/                       ASP.NET Core 8 (sem pacotes externos)
   Dominio/
-    Regras.cs                 os números do Legado e o que vale nos dois (limites, custos, fórmulas)
+    Regras.cs                 números gerais (limites de itens e skills, XP, nível máximo)
     RegrasDnd.cs              as contas do D&D (modificador, proficiência, CA, CD, níveis)
     Narrador.cs               o texto da crônica: só frases, sem regra nenhuma
-    MotorCombate.cs           iniciativa, mover, atacar, skills, alerta, turnos, vitória
+    MotorCombate.cs           iniciativa, mover, turnos, invocação, vitória
     MotorCombate.Dnd.cs       o combate do D&D (acerto, resistência, magias, morte, descanso)
     MotorCombate.Efeitos.cs   condições, superfícies, XP, itens e livros
     MotorCombate.Animacao.cs  o roteiro da animação que vai junto com cada ação
     MotorCombate.Resumo.cs    saque e resumo do fim do combate
     Grade.cs                  distância, caminho, linha de visão, áreas
-    Dados.cs                  rolagem (com piso no Legado)
+    Dados.cs                  rolagem (com piso para a sorte suave)
     Exemplos.cs               o que vem em toda mesa nova
     Modelos.cs                as classes (Mesa, Personagem, Skill, FichaDnd...)
   Infra/
@@ -262,7 +262,6 @@ e molduras sem mexer nas regras. O resumo de uma linha e os filtros ficam na tel
 | `A`          | atacar                                |
 | `1`–`9`      | magias e skills                       |
 | `D`          | Disparada (D&D: gasta a ação para andar de novo) |
-| `L`          | alerta (só no Legado; no D&D o ataque de oportunidade é automático) |
 | `I` / `F`    | ficha e mochila                       |
 | `P`          | passar o turno                        |
 | `V`          | trocar a vista (Normal / Precisão)    |

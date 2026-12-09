@@ -106,7 +106,7 @@ export function Log({ mesa, entradas, papel, meus = [], aoFalar, aoNarrar, aoRol
         }}>
         {linhas.length === 0 && (
           <p className="log-vazio">{filtro === "tudo" ? "Nada aconteceu ainda. Quando alguém agir, a história aparece aqui."
-            : filtro === "destaques" ? "Nenhum lance marcante ainda: críticos, aparos perfeitos, quedas e saques aparecem aqui."
+            : filtro === "destaques" ? "Nenhum lance marcante ainda: críticos, quedas e saques aparecem aqui."
             : filtro === "meus" ? "Nada com os seus personagens ainda."
             : "Nada por aqui com esse filtro."}</p>
         )}
@@ -166,7 +166,7 @@ function LinhaCronica({ l, aberta, alternar, mestre, aoDestacar }: {
   }
   const { e } = l;
   const queda = l.destaques.some((d) => d.tipo === "queda");
-  const forte = l.destaques.some((d) => d.tipo === "critico" || d.tipo === "aparo");
+  const forte = l.destaques.some((d) => d.tipo === "critico");
   const conversa = e.tipo === "fala" || e.tipo === "narracao";
   const classes = ["log-entrada", `tipo-${e.tipo}`, e.privado ? "privado" : "", queda ? "cron-queda" : "", forte ? "cron-forte" : "",
     l.destaques.some((d) => d.tipo === "saque") ? "cron-saque" : "", aberta ? "aberta" : ""].join(" ");

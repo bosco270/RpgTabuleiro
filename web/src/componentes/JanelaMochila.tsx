@@ -4,7 +4,7 @@ import { ICONE_ITEM, resumoItem } from "../jogo/itens";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
-export function resumoConsumivel(c: Consumivel, skills?: Skill[], dnd = false) {
+export function resumoConsumivel(c: Consumivel, skills?: Skill[]) {
   if (c.efeito === "Pergaminho") {
     const s = skills?.find((x) => x.id === c.skillId);
     return s ? `lança [${s.nome}] uma vez · sem gastar espaço · ${c.uso === "bonus" ? "ação bônus" : "ação"}` : "pergaminho em branco: escolha a magia";
@@ -16,12 +16,9 @@ export function resumoConsumivel(c: Consumivel, skills?: Skill[], dnd = false) {
   const alvo = c.alcance === 0 ? "em si" : c.raio > 0 ? `explosão de raio ${c.raio}, a ${c.alcance}` : `alvo a ${c.alcance}`;
   const efeito = c.efeito === "Buff" ? `${c.valor > 0 ? "+" : ""}${c.valor} ${c.atributo.toUpperCase()} por ${c.duracao}t`
     : c.efeito === "Remedio" ? "tira condições ruins"
-    : `${c.efeito === "Cura" ? "cura" : "dano"} ${c.quantidade}d${c.faces}${dnd && c.bonusFixo ? `+${c.bonusFixo}` : ""}`;
-  if (dnd) {
-    const resist = c.efeito === "Dano" && c.cd ? ` · resistência ${(c.resistencia ?? "Des").toUpperCase()} CD ${c.cd}${c.metadeSePassar ? " (metade)" : ""}` : "";
-    return `${efeito}${resist} · ${alvo} · ${c.uso === "bonus" ? "ação bônus" : "ação"}`;
-  }
-  return `${efeito} · ${alvo} · ${c.custoPa} PA`;
+    : `${c.efeito === "Cura" ? "cura" : "dano"} ${c.quantidade}d${c.faces}${c.bonusFixo ? `+${c.bonusFixo}` : ""}`;
+  const resist = c.efeito === "Dano" && c.cd ? ` · resistência ${(c.resistencia ?? "Des").toUpperCase()} CD ${c.cd}${c.metadeSePassar ? " (metade)" : ""}` : "";
+  return `${efeito}${resist} · ${alvo} · ${c.uso === "bonus" ? "ação bônus" : "ação"}`;
 }
 
 /** Mochila do personagem: equipados, itens guardados, ouro e XP (fica dentro da ficha). */
@@ -42,18 +39,15 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
   const herois = mesa.personagens.filter((o) => !o.npc && o.id !== p.id);
   const eq = (id: number | null) => mesa.equipamentos.find((e) => e.id === id);
   const cons = (id: number) => mesa.consumiveis.find((c) => c.id === id);
-  const dnd = mesa.sistema === "dnd";
-  // D&D: duas mãos, armadura e os itens mágicos em uso; Legado: arma, armadura e amuleto
-  const equipados: [string, string, Equipamento | undefined][] = dnd ? [
+  // duas mãos, armadura e os itens mágicos em uso
+  const equipados: [string, string, Equipamento | undefined][] = [
     ["arma", "Mão principal", eq(p.armaId)],
     ["secundaria", "Outra mão", eq(p.secundariaId ?? null)],
     ["armadura", "Armadura", eq(p.armaduraId)],
     ...(p.amuletoId ? [["amuleto", "Item mágico", eq(p.amuletoId)] as [string, string, Equipamento | undefined]] : []),
     ...(p.magicosIds ?? []).map((id) => [`magico:${id}`, "Item mágico", eq(id)] as [string, string, Equipamento | undefined]),
-  ] : [
-    ["arma", "Arma", eq(p.armaId)], ["armadura", "Armadura", eq(p.armaduraId)], ["amuleto", "Amuleto", eq(p.amuletoId)],
   ];
-  const sintonizados = dnd ? equipados.filter(([, n, e]) => n === "Item mágico" && e?.sintonizacao).length : 0;
+  const sintonizados = equipados.filter(([, n, e]) => n === "Item mágico" && e?.sintonizacao).length;
   const principal = eq(p.armaId);
   const ocupada2maos = !!principal?.propriedades?.includes("duasMaos");
 
@@ -69,7 +63,7 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
           )}
         </div>
 
-        <h3>Equipado {dnd && <span className="sutil" title="Itens mágicos que pedem sintonização: no máximo 3">· sintonizados {sintonizados}/3</span>}</h3>
+        <h3>Equipado {<span className="sutil" title="Itens mágicos que pedem sintonização: no máximo 3">· sintonizados {sintonizados}/3</span>}</h3>
         <ul className="mochila-lista">
           {equipados.map(([slot, nome, e]) => (
             <li key={slot}>
@@ -77,7 +71,7 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
               <span className="mochila-texto">
                 <small className="mochila-slot">{nome}</small>
                 <strong>{e?.nome ?? (slot === "secundaria" && ocupada2maos ? "Ocupada (arma de duas mãos)" : "Vazio")}</strong>
-                {e && <em>{resumoItem(e, dnd)}</em>}
+                {e && <em>{resumoItem(e)}</em>}
               </span>
               {e && podeMexer && !emCombate && <button className="botao" onClick={() => chamar("POST", `/personagens/${p.id}/desequipar`, { slot })}>Guardar</button>}
             </li>
@@ -96,7 +90,7 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
                 <span className="mochila-icone">{e ? ICONE_ITEM[e.tipo] : c!.efeito === "Livro" ? "📖" : c!.efeito === "Pergaminho" ? "📜" : "🧪"}</span>
                 <span className="mochila-texto">
                   <strong>{i.quantidade > 1 ? `${i.quantidade}× ` : ""}{e?.nome ?? c!.nome}</strong>
-                  <em>{e ? resumoItem(e, dnd) : resumoConsumivel(c!, mesa.skills, dnd)}</em>
+                  <em>{e ? resumoItem(e) : resumoConsumivel(c!, mesa.skills)}</em>
                   {(e?.descricao || c?.descricao) && <small>{e?.descricao || c?.descricao}</small>}
                 </span>
                 {podeMexer && (
@@ -112,8 +106,8 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
                       else chamar("POST", "/usar-item", { personagemId: p.id, itemId: i.id }, `${c.nome} usado`);
                     }}>Usar</button>}
                     {e && !emCombate && <button className="botao principal" onClick={() => chamar("POST", `/personagens/${p.id}/inventario/${i.id}/equipar`, undefined, `${e.nome} equipado`)}
-                      title={dnd && e.tipo === "Arma" ? "Na mão principal" : undefined}>{dnd && e.tipo === "Amuleto" ? (e.sintonizacao ? "Sintonizar" : "Usar") : "Equipar"}</button>}
-                    {e && dnd && !emCombate && e.tipo === "Arma" && e.propriedades?.includes("leve") && !ocupada2maos && (
+                      title={e.tipo === "Arma" ? "Na mão principal" : undefined}>{e.tipo === "Amuleto" ? (e.sintonizacao ? "Sintonizar" : "Usar") : "Equipar"}</button>}
+                    {e && !emCombate && e.tipo === "Arma" && e.propriedades?.includes("leve") && !ocupada2maos && (
                       <button className="botao" title="Segunda arma leve: ataca com a ação bônus depois do ataque"
                         onClick={() => chamar("POST", `/personagens/${p.id}/inventario/${i.id}/equipar?mao=secundaria`, undefined, `${e.nome} na outra mão`)}>Outra mão</button>
                     )}

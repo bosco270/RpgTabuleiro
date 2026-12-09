@@ -239,7 +239,6 @@ public static class EndpointsMesa
             var p = m.Personagem(dto.PersonagemId) ?? throw new RegraException("Personagem não encontrado.");
             if (!q.PodeControlar(p)) throw new UnauthorizedAccessException("Esse personagem não é seu.");
             if (!t.Pendentes.Contains(p.Id)) throw new RegraException($"{p.Nome} não precisa fazer esse teste.");
-            if (m.EhDnd)
             {
                 // D&D: d20 + modificador contra a CD; 20 natural passa, 1 natural falha
                 int md = RegrasDnd.ModDe(p, t.Atributo, m);
@@ -253,20 +252,7 @@ public static class EndpointsMesa
                 ed.Som = ok ? "buff" : "maldicao";
                 t.Pendentes.Remove(p.Id);
                 if (t.Pendentes.Count == 0) m.Testes.Remove(t);
-                return;
             }
-            int atr = Regras.AtributoEfetivo(p, t.Atributo, m);
-            var r = dados.Rolar(2, 6, atr, rotulo: $"Teste de {Regras.Sigla(t.Atributo)} · {p.Nome}", skin: MotorCombate.SkinDe(m, p));
-            bool duplo6 = r.Naturais.All(n => n == 6), duplo1 = r.Naturais.All(n => n == 1);
-            bool passou = duplo6 || (!duplo1 && r.Total >= t.Dificuldade);
-            var e = MotorCombate.Registrar(m, "rolagem",
-                $"🎯 {p.Nome} — teste de {Regras.Sigla(t.Atributo)}{(t.Motivo != "" ? $" ({t.Motivo})" : "")}\n" +
-                $"╰─ {r.Formatado()} + {Regras.Sigla(t.Atributo)} {atr} = {r.Total} contra {t.Dificuldade} → " +
-                (passou ? (duplo6 ? "✅ SUCESSO CRÍTICO!" : "✅ Passou!") : (duplo1 ? "❌ FALHA CRÍTICA!" : "❌ Falhou.")),
-                new() { r }, p);
-            e.Som = passou ? "buff" : "maldicao";
-            t.Pendentes.Remove(p.Id);
-            if (t.Pendentes.Count == 0) m.Testes.Remove(t);
         }));
         mesa.MapDelete("/testes/{tid:int}", (string id, int tid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -319,12 +305,7 @@ public static class EndpointsMesa
             ForaDeCombate(m, p);
             var item = p.Inventario.FirstOrDefault(i => i.Id == iid && i.Tipo == "equipamento") ?? throw new RegraException("Item não encontrado na mochila.");
             var eq = m.Equipamento(item.RefId) ?? throw new RegraException("Esse item não existe mais.");
-            if (m.EhDnd) { EquiparDnd(m, p, item, eq, ctx.Request.Query["mao"] == "secundaria"); return; }
-            int? antigo = eq.Tipo switch { TipoEquipamento.Arma => p.ArmaId, TipoEquipamento.Armadura => p.ArmaduraId, _ => p.AmuletoId };
-            switch (eq.Tipo) { case TipoEquipamento.Arma: p.ArmaId = eq.Id; break; case TipoEquipamento.Armadura: p.ArmaduraId = eq.Id; break; default: p.AmuletoId = eq.Id; break; }
-            if (--item.Quantidade <= 0) p.Inventario.Remove(item);
-            if (antigo is int a) AdicionarItem(m, p, "equipamento", a, 1);
-            p.VidaAtual = Math.Min(p.VidaAtual, Regras.VidaMax(p, m));
+            EquiparDnd(m, p, item, eq, ctx.Request.Query["mao"] == "secundaria");
         }));
         mesa.MapPost("/personagens/{pid:int}/desequipar", (string id, int pid, DesequiparDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -400,7 +381,7 @@ public static class EndpointsMesa
             modelo.Id = m.NovoId();
             modelo.Nome = SemNumero(p.Nome);
             modelo.X = modelo.Y = null; modelo.JogadorId = null; modelo.Npc = true;
-            modelo.VidaAtual = Regras.VidaMax(modelo, m); modelo.PaAtual = Regras.PaMax(modelo, m);
+            modelo.VidaAtual = Regras.VidaMax(modelo, m);
             m.Modelos.Add(modelo);
         }));
         mesa.MapDelete("/modelos/{mid:int}", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
@@ -420,7 +401,7 @@ public static class EndpointsMesa
                 var n = Copia(modelo);
                 n.Id = m.NovoId();
                 n.Nome = qtd == 1 && ja == 0 ? modelo.Nome : $"{modelo.Nome} {ja + i + 1}";
-                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m); n.Dnd.Morto = false;
+                n.VidaAtual = Regras.VidaMax(n, m); n.Dnd.Morto = false;
                 // um por vez, para a criatura grande não cair em cima da anterior
                 if (CasasLivresPerto(m, perto, n.Tam).FirstOrDefault() is { } livre) { n.X = livre.X; n.Y = livre.Y; }
                 m.Personagens.Add(n);
@@ -452,7 +433,7 @@ public static class EndpointsMesa
             {
                 var n = Copia(ini);
                 n.Id = m.NovoId();
-                n.VidaAtual = Regras.VidaMax(n, m); n.PaAtual = Regras.PaMax(n, m); n.Dnd.Morto = false;
+                n.VidaAtual = Regras.VidaMax(n, m); n.Dnd.Morto = false;
                 m.Personagens.Add(n);
             }
             // heróis que ficaram em cima de pedra ou fora do mapa vão para a esquerda
@@ -712,7 +693,6 @@ public static class EndpointsMesa
         c.Duracao = Math.Clamp(d.Duracao, 1, Regras.BuffDuracaoMax);
         c.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
         c.Superficie = Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
-        c.CustoPa = Math.Clamp(d.CustoPa, 1, 6);
         // D&D: pergaminho lança uma magia uma vez; bônus fixo no dado; ação ou bônus; resistência para dano
         if (d.Efeito == "Pergaminho") { c.Efeito = "Pergaminho"; c.SkillId = d.SkillId; }
         c.Quantidade = Math.Clamp(d.Quantidade, 1, 20);

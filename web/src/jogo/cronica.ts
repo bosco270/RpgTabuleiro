@@ -8,7 +8,7 @@ import type { EntradaLog, Mesa } from "../tipos";
 
 export type Filtro = "tudo" | "acoes" | "conversa" | "destaques" | "meus";
 
-export interface Destaque { texto: string; tipo: "critico" | "aparo" | "perigo" | "explosao" | "saque" | "queda" }
+export interface Destaque { texto: string; tipo: "critico" | "perigo" | "explosao" | "saque" | "queda" }
 
 export interface Numero { nome: string; valor: number }
 
@@ -43,11 +43,8 @@ function primeiraLinha(t: string) {
 function destaquesDe(e: EntradaLog): Destaque[] {
   const d: Destaque[] = [];
   const t = e.texto;
-  // iniciativa também rola dado, mas crítico só conta em ação
-  // no D&D o crítico é o 20 natural no acerto (o texto diz); no Legado, todos os dados no máximo
-  const dnd = / contra (CA|CD) /.test(t);
-  if (dnd ? t.includes("CRÍTICO") : ["acao", "cura", "buff", "rolagem"].includes(e.tipo) && e.rolagens.some((r) => r.critico)) d.push({ texto: "Crítico", tipo: "critico" });
-  if (t.includes("Aparo Perfeito")) d.push({ texto: "Aparo perfeito", tipo: "aparo" });
+  // o crítico é o 20 natural no acerto (o texto da ação diz)
+  if (t.includes("CRÍTICO")) d.push({ texto: "Crítico", tipo: "critico" });
   if (e.tipo === "morte" || / caiu!/.test(t)) d.push({ texto: "Caiu", tipo: "queda" });
   // vida como ficou NAQUELA hora (o texto guarda "Nome: 5/28 HP")
   for (const m of t.matchAll(/🛡️\s+(.+?): (\d+)\/(\d+) HP/g)) {
@@ -67,7 +64,7 @@ function envolve(e: EntradaLog, ids: Set<number>, nomes: string[]) {
   if (e.personagemId != null && ids.has(e.personagemId)) return true;
   const a = e.animacao;
   if (a && (ids.has(a.autorId) || Object.keys(a.vida ?? {}).some((k) => ids.has(Number(k)))
-    || [...(a.errou ?? []), ...(a.resistiu ?? []), ...(a.aparou ?? [])].some((id) => ids.has(id)))) return true;
+    || [...(a.errou ?? []), ...(a.resistiu ?? [])].some((id) => ids.has(id)))) return true;
   return nomes.some((n) => e.texto.includes(n));
 }
 
@@ -141,16 +138,15 @@ function juntarVezesVazias(linhas: Linha[]): Linha[] {
   return out.map((l) => (l.k === "passaram" && l.nomes.length === 1 ? { k: "vez", id: l.id, nome: l.nomes[0], cor: null } : l));
 }
 
-/** Pedaços do texto completo com os números importantes marcados (dano, vida, aparo). */
+/** Pedaços do texto completo com os números importantes marcados (dano, vida). */
 export function pintarNumeros(texto: string): { t: string; cls?: string }[] {
-  const re = /(💥\s?\d+|Dano final: \d+|Cura: [^\n]*?= \d+|\+\d+ HP|\d+\/\d+ HP|Aparo Perfeito!|Aparo Parcial!)/g;
+  const re = /(💥\s?\d+|Dano final: \d+|Cura: [^\n]*?= \d+|\+\d+ HP|\d+\/\d+ HP)/g;
   const out: { t: string; cls?: string }[] = [];
   let i = 0;
   for (const m of texto.matchAll(re)) {
     if (m.index! > i) out.push({ t: texto.slice(i, m.index) });
     const s = m[0];
-    const cls = s.startsWith("💥") || s.startsWith("Dano") ? "n-dano" : s.startsWith("Cura") || s.startsWith("+") ? "n-cura"
-      : s.startsWith("Aparo") ? "n-aparo" : "n-vida";
+    const cls = s.startsWith("💥") || s.startsWith("Dano") ? "n-dano" : s.startsWith("Cura") || s.startsWith("+") ? "n-cura" : "n-vida";
     out.push({ t: s, cls });
     i = m.index! + s.length;
   }

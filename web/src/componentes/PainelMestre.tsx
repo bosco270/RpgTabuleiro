@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import type { Atributo, Equipamento, Mesa, Personagem, Skill } from "../tipos";
+import type { Atributo, Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { CLASSES, Retrato } from "./Token";
 import { MiniaturaSvg } from "./Miniatura";
 import { FUNDOS, fundoCss } from "../jogo/fundos";
-import { custoSkill, limitesFicha, nivelEquivalente, previaPersonagem } from "../jogo/regras";
 import { area, chave, distancia } from "../jogo/grade";
-import { descreverSkill } from "./BarraAcoes";
 import { NOMES_SONS, tocarEntrada } from "../jogo/som";
 import { resumoItem } from "../jogo/itens";
 import { CamposFichaDnd, CamposSkillDnd, fichaDndPadrao } from "./Dnd";
 import { AbaItensDnd } from "./ItensDnd";
 import { AbaArquetipos, EscolherArquetipo } from "./Arquetipos";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
-import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, ehDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
+import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos, SecaoEncontros } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -40,7 +38,6 @@ export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
   ],
 };
 
-const ATRIBUTOS: Atributo[] = ["For", "Des", "Con", "Int"];
 const FACES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
 /**
@@ -56,7 +53,7 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
   setAba: (a: Aba) => void;
 }) {
   // arquétipos são do D&D
-  const secoes = SECOES[modoMesa].filter(([id]) => id !== "arquetipos" || ehDnd(mesa));
+  const secoes = SECOES[modoMesa];
   const atual = secoes.find(([id]) => id === aba) ?? secoes[0];
   if (!aberto && modoMesa === "jogar") return null;
   return (
@@ -96,9 +93,9 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
 
 const novoPersonagem = (): Personagem => ({
   id: 0, nome: "", classe: "guerreiro", cor: "#c0392b", npc: true, jogadorId: null, historia: "", imagem: null, level: 1, xp: 0, ouro: 0, inventario: [],
-  for: 3, des: 3, con: 3, int: 3, vidaAtual: 0, paAtual: 0, x: null, y: null,
+  vidaAtual: 0, x: null, y: null,
   armaId: null, armaduraId: null, amuletoId: null, skillIds: [], dnd: fichaDndPadrao(),
-  calc: {} as Personagem["calc"],
+  dnd2: {} as Personagem["dnd2"], calc: {} as Personagem["calc"],
 });
 
 function AbaPersonagens({ mesa, chamar, setModo, abrirImagem, abrirMochila }: {
@@ -135,7 +132,7 @@ function AbaPersonagens({ mesa, chamar, setModo, abrirImagem, abrirMochila }: {
                 </div>
                 <div className="item-botoes">
                   {p.level < mesa.limites.nivelMaximo && (
-                    <button onClick={() => chamar("POST", `/personagens/${p.id}/nivel`, undefined, `${p.nome} subiu de nível`)} title="Sobe um nível e recupera vida e PA">+ Nível</button>
+                    <button onClick={() => chamar("POST", `/personagens/${p.id}/nivel`, undefined, `${p.nome} subiu de nível`)} title="Sobe um nível: mais vida, e espaços de magia ou ataque extra pela progressão">+ Nível</button>
                   )}
                   <button onClick={() => setModo({ tipo: "posicionar", personagemId: p.id })} title="Clique depois numa casa do tabuleiro">Posicionar</button>
                   {p.x !== null && <button onClick={() => chamar("POST", `/personagens/${p.id}/posicao`, { x: null, y: null })}>Tirar</button>}
@@ -177,21 +174,21 @@ function EquipDnd({ mesa, p, muda }: { mesa: Mesa; p: Personagem; muda: <K exten
             if (eqs.find((x) => x.id === id)?.propriedades?.includes("duasMaos")) muda("secundariaId", null);
           }}>
             <option value="">Punhos</option>
-            {eqs.filter((e) => e.tipo === "Arma").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>)}
+            {eqs.filter((e) => e.tipo === "Arma").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e)})</option>)}
           </select>
         </label>
         <label>Outra mão
           <select value={p.secundariaId ?? ""} disabled={duasMaos} onChange={(e) => muda("secundariaId", e.target.value ? Number(e.target.value) : null)}>
             <option value="">{duasMaos ? "Ocupada (duas mãos)" : "Livre"}</option>
             {eqs.filter((e) => e.tipo === "Escudo" || (e.tipo === "Arma" && e.propriedades?.includes("leve"))).map((e) => (
-              <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>
+              <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e)})</option>
             ))}
           </select>
         </label>
         <label>Armadura
           <select value={p.armaduraId ?? ""} onChange={(e) => muda("armaduraId", e.target.value ? Number(e.target.value) : null)}>
             <option value="">Sem armadura (CA da ficha)</option>
-            {eqs.filter((e) => e.tipo === "Armadura").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e, true)})</option>)}
+            {eqs.filter((e) => e.tipo === "Armadura").map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e)})</option>)}
           </select>
         </label>
       </div>
@@ -202,10 +199,10 @@ function EquipDnd({ mesa, p, muda }: { mesa: Mesa; p: Personagem; muda: <K exten
             const marcado = magicos.includes(e.id);
             const bloqueado = !marcado && !!e.sintonizacao && sint >= 3;
             return (
-              <label key={e.id} className="check" title={bloqueado ? "Já tem 3 itens sintonizados" : resumoItem(e, true)}>
+              <label key={e.id} className="check" title={bloqueado ? "Já tem 3 itens sintonizados" : resumoItem(e)}>
                 <input type="checkbox" checked={marcado} disabled={bloqueado}
                   onChange={(ev) => muda("magicosIds", ev.target.checked ? [...magicos, e.id] : magicos.filter((x) => x !== e.id))} />
-                {e.nome} <span className="sutil">({resumoItem(e, true)})</span>
+                {e.nome} <span className="sutil">({resumoItem(e)})</span>
               </label>
             );
           })}
@@ -227,26 +224,12 @@ const TAMANHOS: [number, string, string][] = [
 function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial: Personagem; chamar: Chamar; aoFechar: () => void }) {
   const [p, setP] = useState<Personagem>({ ...inicial, skillIds: [...inicial.skillIds] });
   const muda = <K extends keyof Personagem>(k: K, v: Personagem[K]) => setP((a) => ({ ...a, [k]: v }));
-  const eq = (id: number | null) => mesa.equipamentos.find((e) => e.id === id);
-  const equipados = [eq(p.armaId), eq(p.armaduraId), eq(p.amuletoId)];
-  const prev = previaPersonagem(p, equipados);
-  const pontos = p.for + p.des + p.con + p.int;
   const novo = inicial.id === 0;
-  const lim = limitesFicha(p.level);
-  const teto = p.npc ? 20 : lim.teto;
-  const semPontos = !p.npc && pontos >= lim.total;
-  const bonusDe = (a: "for" | "des" | "con" | "int") => {
-    const k = ({ for: "bonusFor", des: "bonusDes", con: "bonusCon", int: "bonusInt" } as const)[a];
-    return equipados.reduce((t, e) => t + (e?.[k] ?? 0), 0);
-  };
-  const dnd = ehDnd(mesa);
-  const erroFicha = dnd ? null : !p.npc && pontos > lim.total ? `Passou ${pontos - lim.total} ponto(s) do limite do nível ${p.level}.`
-    : (["for", "des", "con", "int"] as const).some((a) => p[a] > teto) ? `Algum atributo passou do máximo (${teto}).` : null;
 
   const salvar = async () => {
-    let ok = novo ? await chamar("POST", "/personagens", p, "Personagem criado") : await chamar("PUT", `/personagens/${p.id}`, p, dnd ? undefined : "Personagem salvo");
+    let ok = novo ? await chamar("POST", "/personagens", p, "Personagem criado") : await chamar("PUT", `/personagens/${p.id}`, p);
     // a ficha D&D tem o próprio caminho (para editar sem mexer no que é do jogo, como espaços gastos)
-    if (ok && dnd && !novo) ok = await chamar("PUT", `/personagens/${p.id}/dnd`, p.dnd ?? fichaDndPadrao(), "Personagem salvo");
+    if (ok && !novo) ok = await chamar("PUT", `/personagens/${p.id}/dnd`, p.dnd ?? fichaDndPadrao(), "Personagem salvo");
     if (ok) aoFechar();
   };
 
@@ -299,64 +282,18 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
         </label>
       )}
 
-      {dnd && <EscolherArquetipo mesa={mesa} p={{ ...p, dnd: p.dnd ?? fichaDndPadrao() }} setP={setP} />}
-      {dnd ? (
-        <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} comArmadura={!!p.armaduraId} />
-      ) : (<>
-      <fieldset className="atributos">
-        <legend>Atributos{" "}
-          <span className={`sutil ${erroFicha ? "estourou" : ""}`}>
-            {p.npc ? `${pontos} pontos · equivale a um herói de nível ${nivelEquivalente(p)}` : `${pontos}/${lim.total} pontos · máx. ${teto} em cada`}
-          </span>
-        </legend>
-        {(["for", "des", "con", "int"] as const).map((a) => {
-          const b = bonusDe(a);
-          return (
-            <label key={a}>{a.toUpperCase()}
-              <span className="stepper">
-                <button type="button" onClick={() => muda(a, Math.max(0, p[a] - 1))} aria-label={`Diminuir ${a}`}>−</button>
-                <output>{p[a]}</output>
-                <button type="button" disabled={p[a] >= teto || semPontos} onClick={() => muda(a, p[a] + 1)} aria-label={`Aumentar ${a}`}>+</button>
-              </span>
-              {b !== 0 && <span className={`bonus-item ${b > 0 ? "mais" : "menos"}`}>{b > 0 ? "+" : "−"}{Math.abs(b)} itens → {Math.max(0, p[a] + b)}</span>}
-            </label>
-          );
-        })}
-      </fieldset>
-      {erroFicha && <p className="erro-form">{erroFicha}</p>}
-      <p className="previa">Vida {prev.vida} · PA {prev.pa} (+{prev.regen}/turno) · anda {prev.movimento} · {prev.skills} skill{prev.skills > 1 ? "s" : ""}/turno · armadura {prev.armadura}{prev.aparo ? ` · ${prev.aparo}% aparo` : ""}</p>
-      </>)}
-
-      {dnd ? <EquipDnd mesa={mesa} p={p} muda={muda} /> : (<>
-      <div className="linha">
-        {(["Arma", "Armadura", "Amuleto"] as const).map((t) => {
-          const k = t === "Arma" ? "armaId" : t === "Armadura" ? "armaduraId" : "amuletoId";
-          return (
-            <label key={t}>{t}
-              <select value={p[k] ?? ""} onChange={(e) => muda(k, e.target.value ? Number(e.target.value) : null)}>
-                <option value="">—</option>
-                {mesa.equipamentos.filter((e) => e.tipo === t).map((e) => <option key={e.id} value={e.id}>{e.nome} ({resumoItem(e)})</option>)}
-              </select>
-            </label>
-          );
-        })}
-      </div>
-      {equipados.some(Boolean) && (
-        <ul className="resumo-equip">
-          {equipados.filter(Boolean).map((e) => <li key={e!.id}><strong>{e!.nome}</strong> — {resumoItem(e!)}</li>)}
-        </ul>
-      )}
-
-      </>)}
+      <EscolherArquetipo mesa={mesa} p={{ ...p, dnd: p.dnd ?? fichaDndPadrao() }} setP={setP} />
+      <CamposFichaDnd f={p.dnd ?? fichaDndPadrao()} setF={(f) => muda("dnd", f)} nivel={p.level} npc={p.npc} mesa={mesa} comArmadura={!!p.armaduraId} />
+      <EquipDnd mesa={mesa} p={p} muda={muda} />
 
       <fieldset className="skills-check">
-        <legend>{dnd ? "Ataques e magias" : "Skills"}</legend>
-        {skillsDoSistema(mesa).length === 0 && <p className="sutil">{dnd ? "Crie ataques e magias na aba Skills." : "Crie skills na aba Skills."}</p>}
+        <legend>Ataques e magias</legend>
+        {skillsDoSistema(mesa).length === 0 && <p className="sutil">Crie ataques e magias na aba Skills.</p>}
         {skillsDoSistema(mesa).map((s) => (
-          <label key={s.id} className="check" title={dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}>
+          <label key={s.id} className="check" title={descreverDnd(s)}>
             <input type="checkbox" checked={p.skillIds.includes(s.id)}
               onChange={(e) => muda("skillIds", e.target.checked ? [...p.skillIds, s.id] : p.skillIds.filter((x) => x !== s.id))} />
-            {s.nome} <span className="sutil">({dnd ? custoDnd(s) : `${s.custoPa} PA`})</span>
+            {s.nome} <span className="sutil">({custoDnd(s)})</span>
           </label>
         ))}
       </fieldset>
@@ -364,7 +301,7 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <label>História<textarea rows={3} value={p.historia} onChange={(e) => muda("historia", e.target.value)} maxLength={1000} /></label>
 
       <div className="form-botoes">
-        <button type="submit" className="botao principal" disabled={!!erroFicha}>{novo ? "Criar" : "Salvar"}</button>
+        <button type="submit" className="botao principal">{novo ? "Criar" : "Salvar"}</button>
         <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>
         {!novo && <button type="button" className="botao perigo" onClick={async () => {
           if (confirm(`Apagar ${inicial.nome} para sempre?`) && await chamar("DELETE", `/personagens/${inicial.id}`, undefined, "Personagem apagado")) aoFechar();
@@ -378,7 +315,8 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
 
 export const novaSkill = (): Skill => ({
   id: 0, nome: "", historia: "", categoria: "Dano", formato: "Alvo", alcance: 1, tamanhoArea: 1,
-  quantidade: 2, faces: 6, atributo: "Int", afeta: "Inimigos", duracaoBuff: 2, recarga: 0, custoPa: 0, som: "", condicao: "", superficie: "",
+  quantidade: 1, faces: 10, atributo: "Int", afeta: "Inimigos", duracaoBuff: 2, som: "", condicao: "", superficie: "",
+  sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true,
 });
 
 /** Algumas das skills de exemplo do D&D: se faltar alguma, a seção oferece trazer. */
@@ -387,17 +325,15 @@ const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos"
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
   const [busca, setBusca] = useState("");
-  const dnd = ehDnd(mesa);
-  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} dnd={dnd} />;
+  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} />;
   const lista = skillsDoSistema(mesa);
   // procura no nome, na história, no que ela faz (dano, cura, área, condição...) e em quem tem
   const quemTem = (s: Skill) => mesa.personagens.filter((p) => p.skillIds.includes(s.id)).map((p) => p.nome).join(" ");
-  const achadas = lista.filter((s) => casaBusca(busca, s.nome, s.historia, s.categoria, s.condicao, s.superficie, dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos),
-    dnd ? custoDnd(s, true) : "", quemTem(s)));
+  const achadas = lista.filter((s) => casaBusca(busca, s.nome, s.historia, s.categoria, s.condicao, s.superficie, descreverDnd(s), custoDnd(s, true), quemTem(s)));
   const propostas = propostasDeSkill(mesa);
   return (
     <div className="aba">
-      {ehDnd(mesa) && !FALTAM_EXEMPLOS.every((n) => lista.some((x) => x.nome === n)) && (
+      {!FALTAM_EXEMPLOS.every((n) => lista.some((x) => x.nome === n)) && (
         <p className="sutil">
           Quer um ponto de partida? <button className="botao mini" onClick={() => chamar("POST", "/skills/exemplos", undefined, "Skills de exemplo na mesa")}>Trazer as skills de exemplo</button>
           {" "}Bola de Fogo, Mísseis Mágicos, Curar Ferimentos, golpes de guerreiro e golpes de monstro. Elas chegam sem dono; edite à vontade.
@@ -411,18 +347,16 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           </ul>
         </section>
       )}
-      <button className="botao principal" onClick={() => setEditando(dnd ? { ...novaSkill(), sistema: "dnd", uso: "acao", nivelMagia: 0, teste: "ataque", resistencia: "Des", metadeSePassar: true, quantidade: 1, faces: 10 } : novaSkill())}>
-        {dnd ? "Novo ataque ou magia" : "Nova skill"}
-      </button>
-      {dnd && lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
+      <button className="botao principal" onClick={() => setEditando(novaSkill())}>Novo ataque ou magia</button>
+      {lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
       {lista.length > 0 && <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar: nome, fogo, cura, truque, quem tem…" total={lista.length} achados={achadas.length} />}
       {busca && achadas.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens">
         {achadas.map((s) => (
           <li key={s.id}>
             <div className="item-texto">
-              <strong>{s.nome} <span className="sutil">· {dnd ? custoDnd(s, true) : `${s.custoPa} PA`}</span></strong>
-              <span className="sutil">{dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</span>
+              <strong>{s.nome} <span className="sutil">· {custoDnd(s, true)}</span></strong>
+              <span className="sutil">{descreverDnd(s)}</span>
             </div>
             <div className="item-botoes"><button onClick={() => setEditando(s)}>Editar</button></div>
           </li>
@@ -436,15 +370,14 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
 function PropostaSkill({ s, mesa, chamar, aoAjustar }: { s: Skill; mesa: Mesa; chamar: Chamar; aoAjustar: () => void }) {
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState("");
-  const dnd = ehDnd(mesa);
   const para = mesa.personagens.find((p) => p.id === s.propostaPara);
   const quem = mesa.jogadores.find((j) => j.id === s.propostaPor);
-  const aviso = dnd ? avaliarMagia(s) : null;
+  const aviso = avaliarMagia(s);
   return (
     <li className="proposta">
       <div className="item-texto">
-        <strong>{s.nome} <span className="sutil">· {dnd ? custoDnd(s, true) : `${s.custoPa} PA`}</span></strong>
-        <span className="sutil">{quem?.nome ?? "Um jogador"} propôs para {para?.nome ?? "?"} · {dnd ? descreverDnd(s) : descreverSkill(s, mesa.modelos)}</span>
+        <strong>{s.nome} <span className="sutil">· {custoDnd(s, true)}</span></strong>
+        <span className="sutil">{quem?.nome ?? "Um jogador"} propôs para {para?.nome ?? "?"} · {descreverDnd(s)}</span>
         {s.historia && <em>{s.historia}</em>}
         {aviso && <span className={`aviso-equilibrio ${aviso.nivel}`}>{aviso.nivel === "ok" ? "✓ " : "⚠ "}{aviso.texto}</span>}
       </div>
@@ -551,17 +484,16 @@ function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
   );
 }
 
-export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, dnd, aoSalvar, titulo, textoBotao }: {
-  inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[]; dnd: boolean;
+export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, aoSalvar, titulo, textoBotao }: {
+  inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[];
   /** Troca o salvar normal (ex.: jogador propondo uma skill). */
   aoSalvar?: (s: Skill) => Promise<boolean>;
   titulo?: string; textoBotao?: string;
 }) {
-  const lim = dnd ? { ...limBase, ...LIM_DND } : limBase;
+  const lim = { ...limBase, ...LIM_DND };
   const [s, setS] = useState<Skill>(inicial);
   const muda = <K extends keyof Skill>(k: K, v: Skill[K]) => setS((a) => ({ ...a, [k]: v }));
   const novo = inicial.id === 0;
-  const custo = custoSkill(s);
   const ehBuff = s.categoria === "Buff", ehInvoca = s.categoria === "Invocacao";
   const ehTele = s.categoria === "Teleporte" || ehInvoca; // os dois miram numa casa livre
 
@@ -573,7 +505,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
   return (
     <form className="aba form" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
-      <h3>{titulo ?? (novo ? (dnd ? "Novo ataque ou magia" : "Nova skill") : `Editar ${inicial.nome}`)}</h3>
+      <h3>{titulo ?? (novo ? "Novo ataque ou magia" : `Editar ${inicial.nome}`)}</h3>
       <label>Nome<input value={s.nome} onChange={(e) => muda("nome", e.target.value)} required maxLength={40} /></label>
       <label>A historinha<textarea rows={2} value={s.historia} onChange={(e) => muda("historia", e.target.value)} maxLength={1000}
         placeholder="De onde vem esse poder? Como ele parece quando é usado?" /></label>
@@ -614,12 +546,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
       <div className="skill-desenho">
         <PreviaForma s={s} />
-        {dnd ? (
-          <div className="skill-custo"><strong>{(s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}×` : (s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.usosPorDescanso ?? 0) > 0 ? `por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : (s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
+        <div className="skill-custo"><strong>{(s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}×` : (s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.usosPorDescanso ?? 0) > 0 ? `por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : (s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
             <p className="sutil">{s.uso === "bonus" ? "Gasta a ação bônus." : "Gasta a ação."}</p></div>
-        ) : (
-          <div className="skill-custo"><strong>{custo}</strong><span>PA</span><p className="sutil">O custo é calculado pelo dado, área e alcance.</p></div>
-        )}
       </div>
 
       <div className="linha">
@@ -632,7 +560,6 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
             <input type="number" min={s.formato === "Cone" ? 1 : 0} max={s.formato === "Cone" ? lim.skillConeMax : lim.skillRaioMax} value={s.tamanhoArea}
               onChange={(e) => muda("tamanhoArea", Math.min(s.formato === "Cone" ? lim.skillConeMax : lim.skillRaioMax, Number(e.target.value)))} /></label>
         )}
-        {!dnd && <label>Recarga (turnos)<input type="number" min={0} max={lim.skillRecargaMax} value={s.recarga} onChange={(e) => muda("recarga", Math.min(lim.skillRecargaMax, Number(e.target.value)))} /></label>}
       </div>
 
       {ehInvoca && (
@@ -644,7 +571,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
               <label>Criatura (do bestiário)
                 <select value={s.modeloId ?? ""} onChange={(e) => muda("modeloId", Number(e.target.value))} required>
                   {!s.modeloId && <option value="">Escolha…</option>}
-                  {modelos.map((mo) => <option key={mo.id} value={mo.id}>{mo.nome} · nível {mo.calc?.nivelEquivalente ?? mo.level} · {mo.calc?.vidaMax ?? "?"} HP</option>)}
+                  {modelos.map((mo) => <option key={mo.id} value={mo.id}>{mo.nome} · nível {mo.level} · {mo.calc?.vidaMax ?? "?"} HP</option>)}
                 </select>
               </label>
               <label>Quantas (até 3)
@@ -675,10 +602,9 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
               </span>
             </label>
           )}
-          <label>{ehBuff ? "Atributo buffado" : dnd ? "Atributo (dano)" : "Atributo que soma"}
+          <label>{ehBuff ? "Atributo buffado" : "Atributo (dano)"}
             <select value={s.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>
-              {dnd ? SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)
-                : ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}
+              {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
             </select>
           </label>
           {ehBuff && <label>Duração<input type="number" min={1} max={lim.buffDuracaoMax} value={s.duracaoBuff} onChange={(e) => muda("duracaoBuff", Math.min(lim.buffDuracaoMax, Number(e.target.value)))} /></label>}
@@ -696,7 +622,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
         </div>
       )}
 
-      {dnd && <CamposSkillDnd s={s} muda={muda} />}
+      <CamposSkillDnd s={s} muda={muda} />
 
       {(s.categoria === "Dano" || s.categoria === "Cura" || s.categoria === "Buff") && (
         <div className="linha">
@@ -762,101 +688,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
 // ========================================================================= itens
 
-const novoItem = (): Equipamento => ({
-  id: 0, nome: "", descricao: "", tipo: "Arma", quantidade: 1, faces: 6, alcance: 1, atributo: "For",
-  armadura: 0, bonusFor: 0, bonusDes: 0, bonusCon: 0, bonusInt: 0,
-});
-
-
 function AbaItens({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
-  const [editando, setEditando] = useState<Equipamento | null>(null);
-  if (ehDnd(mesa)) return <AbaItensDnd mesa={mesa} chamar={chamar} rodape={(busca) => <ListaConsumiveis mesa={mesa} chamar={chamar} busca={busca} />} />;
-  if (editando) return <FormItem inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} />;
-  return (
-    <div className="aba">
-      <button className="botao principal" onClick={() => setEditando(novoItem())}>Novo equipamento</button>
-      {(["Arma", "Armadura", "Amuleto"] as const).map((t) => (
-        <section key={t}>
-          <h3>{t === "Arma" ? "Armas" : t === "Armadura" ? "Armaduras" : "Amuletos"}</h3>
-          <ul className="lista-itens">
-            {mesa.equipamentos.filter((e) => e.tipo === t).map((e) => (
-              <li key={e.id}>
-                <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{resumoItem(e)}</span></div>
-                <div className="item-botoes"><button onClick={() => setEditando(e)}>Editar</button></div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      <ListaConsumiveis mesa={mesa} chamar={chamar} />
-    </div>
-  );
-}
-
-function FormItem({ inicial, chamar, aoFechar, lim }: { inicial: Equipamento; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"] }) {
-  const [e, setE] = useState<Equipamento>(inicial);
-  const positivos = [e.bonusFor, e.bonusDes, e.bonusCon, e.bonusInt].filter((v) => v > 0).reduce((a, b) => a + b, 0);
-  const estourou = positivos > lim.itemBonusTotalMax;
-  const muda = <K extends keyof Equipamento>(k: K, v: Equipamento[K]) => setE((a) => ({ ...a, [k]: v }));
-  const novo = inicial.id === 0;
-  const salvar = async () => {
-    const ok = novo ? await chamar("POST", "/equipamentos", e, "Item criado") : await chamar("PUT", `/equipamentos/${e.id}`, e, "Item salvo");
-    if (ok) aoFechar();
-  };
-  return (
-    <form className="aba form" onSubmit={(ev) => { ev.preventDefault(); salvar(); }}>
-      <h3>{novo ? "Novo item" : `Editar ${inicial.nome}`}</h3>
-      <label>Nome<input value={e.nome} onChange={(ev) => muda("nome", ev.target.value)} required maxLength={40} /></label>
-      <fieldset className="segmentos">
-        <legend>Tipo</legend>
-        {(["Arma", "Armadura", "Amuleto"] as const).map((t) => (
-          <button type="button" key={t} className={e.tipo === t ? "ativo" : ""} onClick={() => muda("tipo", t)}>{t}</button>
-        ))}
-      </fieldset>
-      <label>Descrição<textarea rows={2} value={e.descricao} onChange={(ev) => muda("descricao", ev.target.value)} maxLength={500} /></label>
-
-      {e.tipo === "Arma" && (
-        <div className="linha">
-          <label>Dados
-            <span className="dados-escolha">
-              <input type="number" min={1} max={lim.armaDadosMax} value={e.quantidade} onChange={(ev) => muda("quantidade", Math.min(lim.armaDadosMax, Number(ev.target.value)))} aria-label="Quantidade de dados" />
-              <span>d</span>
-              <select value={e.faces} onChange={(ev) => muda("faces", Number(ev.target.value))} aria-label="Faces">
-                {FACES.filter((f) => f > 1 && f <= lim.armaFacesMax).map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </span>
-          </label>
-          <label>Alcance<input type="number" min={1} max={lim.armaAlcanceMax} value={e.alcance} onChange={(ev) => muda("alcance", Math.min(lim.armaAlcanceMax, Number(ev.target.value)))} /></label>
-          <label>Atributo
-            <select value={e.atributo} onChange={(ev) => muda("atributo", ev.target.value as Atributo)}>
-              {ATRIBUTOS.map((a) => <option key={a} value={a}>{a.toUpperCase()}</option>)}
-            </select>
-          </label>
-        </div>
-      )}
-      {e.tipo === "Armadura" && (
-        <label>Armadura (fixa, máx. {lim.armaduraMax})<input type="number" min={0} max={lim.armaduraMax} value={e.armadura} onChange={(ev) => muda("armadura", Math.min(lim.armaduraMax, Number(ev.target.value)))} /></label>
-      )}
-      <fieldset className="atributos">
-        <legend>Bônus de atributo <span className={`sutil ${estourou ? "estourou" : ""}`}>(até ±{lim.itemBonusMax} cada, +{lim.itemBonusTotalMax} no total)</span></legend>
-        {(["bonusFor", "bonusDes", "bonusCon", "bonusInt"] as const).map((k) => (
-          <label key={k}>{k.slice(5).toUpperCase()}
-            <input type="number" min={-lim.itemBonusMax} max={lim.itemBonusMax} value={e[k]}
-              onChange={(ev) => muda(k, Math.max(-lim.itemBonusMax, Math.min(lim.itemBonusMax, Number(ev.target.value))))} />
-          </label>
-        ))}
-      </fieldset>
-      <p className="previa">Quem equipar ganha: {resumoItem(e)}</p>
-      {estourou && <p className="erro-form">Os bônus somam +{positivos}; o máximo é +{lim.itemBonusTotalMax}.</p>}
-      <div className="form-botoes">
-        <button type="submit" className="botao principal" disabled={estourou}>{novo ? "Criar" : "Salvar"}</button>
-        <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>
-        {!novo && <button type="button" className="botao perigo" onClick={async () => {
-          if (confirm(`Apagar ${inicial.nome}? Quem estiver usando fica sem.`) && await chamar("DELETE", `/equipamentos/${inicial.id}`, undefined, "Item apagado")) aoFechar();
-        }}>Apagar</button>}
-      </div>
-    </form>
-  );
+  return <AbaItensDnd mesa={mesa} chamar={chamar} rodape={(busca) => <ListaConsumiveis mesa={mesa} chamar={chamar} busca={busca} />} />;
 }
 
 // ========================================================================== mapa
@@ -865,7 +698,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
   const [larg, setLarg] = useState(mesa.mapa.largura);
   const [alt, setAlt] = useState(mesa.mapa.altura);
   const [enviando, setEnviando] = useState(false);
-  const minL = ehDnd(mesa) ? 18 : 4, minA = ehDnd(mesa) ? 12 : 4;
+  const minL = 18, minA = 12;
   const mudarFundo = (imagemFundo: string | null) => chamar("PUT", "/mapa", { largura: mesa.mapa.largura, altura: mesa.mapa.altura, imagemFundo });
 
   return (
@@ -877,7 +710,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
         <label>Linhas<input type="number" min={minA} max={40} value={alt} onChange={(e) => setAlt(Number(e.target.value))} /></label>
         <button type="button" className="botao" onClick={() => chamar("PUT", "/mapa", { largura: Math.max(minL, larg), altura: Math.max(minA, alt), imagemFundo: mesa.mapa.imagemFundo }, "Tabuleiro redimensionado")}>Aplicar</button>
       </div>
-      {ehDnd(mesa) && (
+      {(
         <p className="sutil">
           No D&D cada um anda 6 casas (12 com a Disparada). Mínimo {minL}×{minA}: os grupos começam a uns 2 turnos de distância
           e sobra espaço para flanquear. Bom para jogar: 24×16. Para salas pequenas, monte paredes dentro do mapa.
