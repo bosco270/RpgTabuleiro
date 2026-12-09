@@ -64,8 +64,9 @@ jobs:
       - name: Guardar o zip (artefato)
         uses: actions/upload-artifact@v6
         with:
-          name: RpgTabuleiro-windows
-          path: saida/*.zip
+          # o GitHub já entrega o artefato zipado: manda a pasta, para não virar zip dentro de zip
+          name: RpgTabuleiro-${{ steps.versao.outputs.versao }}-windows
+          path: saida/RpgTabuleiro
           if-no-files-found: error
           retention-days: 30
 
