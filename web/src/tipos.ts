@@ -231,7 +231,7 @@ export interface Mesa {
   agenda: Agenda;
   efeitos: {
     condicoes: Record<string, { nome: string; emoji: string; turnos: number; ruim: boolean; descricao: string }>;
-    superficies: Record<string, { nome: string; emoji: string; condicao: string | null; rodadas: number }>;
+    superficies: Record<string, { nome: string; emoji: string; condicao: string | null; rodadas: number; dificil?: boolean }>;
     objetos: Record<string, { nome: string; emoji: string; bloqueiaPasso: boolean; bloqueiaVisao: boolean; descricao: string }>;
   };
 }

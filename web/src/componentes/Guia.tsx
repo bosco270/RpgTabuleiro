@@ -266,6 +266,7 @@ function Duvidas() {
         <dt>Não aparece nenhum personagem para mim</dt><dd>O mestre precisa criar um herói livre. Depois use <B>Meu lugar</B> para escolher.</dd>
         <dt>Não consigo atacar</dt><dd>Você já usou a ação neste turno, o alvo está fora de alcance ou algo bloqueia a visão. A dica sobre o alvo diz qual.</dd>
         <dt>Minha magia está apagada</dt><dd>Acabaram os espaços de magia ou os usos. Eles voltam no descanso que o mestre der.</dd>
+        <dt>Meu alcance de movimento ficou menor</dt><dd>Tem <B>lama</B> 🟫 no caminho: é terreno difícil, cada casa custa o dobro. Óleo, gelo, veneno e fogo pegam até quem só passa por cima.</dd>
         <dt>A imagem do bonequinho ficou estranha</dt><dd>Peça à IA um fundo verde liso e mais espaço entre as poses. Na janela, a tolerância ajusta o recorte do fundo.</dd>
         <dt>Não ouço nada</dt><dd>Clique no 🔊 do topo. Os volumes de efeitos e ambiente ficam em <B>⚙ Ajustes</B>.</dd>
         <dt>O mapa ficou de lado</dt><dd>Você girou a sua tela com <K>Q</K>/<K>E</K>. Só você vê girado; os outros não mudam.</dd>

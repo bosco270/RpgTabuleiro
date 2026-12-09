@@ -26,7 +26,8 @@ public static class Efeitos
         ["regenerando"] = new("Regenerando", "🌿", 3, false, 1, 4, "cura", "Recupera 1d4 de vida no começo de cada turno."),
     };
 
-    public record DefSuperficie(string Nome, string Emoji, string? Condicao, int Rodadas);
+    /// <param name="Dificil">Terreno difícil: cada casa custa o dobro de movimento.</param>
+    public record DefSuperficie(string Nome, string Emoji, string? Condicao, int Rodadas, bool Dificil = false);
 
     public static readonly Dictionary<string, DefSuperficie> Superficies = new()
     {
@@ -35,7 +36,11 @@ public static class Efeitos
         ["agua"] = new("Água", "💧", null, -1),
         ["gelo"] = new("Gelo", "❄️", "lento", -1),
         ["veneno"] = new("Veneno", "☠️", "envenenado", -1),
+        ["lama"] = new("Lama", "🟫", null, -1, Dificil: true),
     };
+
+    /// <summary>Tipos de superfície que são terreno difícil.</summary>
+    public static bool Dificil(string tipo) => Superficies.TryGetValue(tipo, out var d) && d.Dificil;
 
     public static string Nome(string tipo) => Condicoes.TryGetValue(tipo, out var d) ? d.Nome : tipo;
     public static string Emoji(string tipo) => Condicoes.TryGetValue(tipo, out var d) ? d.Emoji : "•";
@@ -75,8 +80,9 @@ public partial class MotorCombate
     private bool InicioDeTurnoEfeitos(Mesa m, Personagem p, EstadoCombatente e)
     {
         var linhas = new List<string>();
-        if (m.Mapa.SuperficieEm(p.X!.Value, p.Y!.Value) is { } sup && Efeitos.Superficies[sup.Tipo].Condicao is { } cond)
-            if (AplicarCondicao(m, p, cond) is { } l) linhas.Add($"{Efeitos.Superficies[sup.Tipo].Emoji} No {Efeitos.Superficies[sup.Tipo].Nome.ToLowerInvariant()}: {l}");
+        foreach (var tipo in SuperficiesEm(m, Grade.Corpo(new Pos(p.X!.Value, p.Y!.Value), p.Tam)))
+            if (Efeitos.Superficies[tipo].Condicao is { } cond && AplicarCondicao(m, p, cond) is { } l)
+                linhas.Add($"{Efeitos.Superficies[tipo].Emoji} No {Efeitos.Superficies[tipo].Nome.ToLowerInvariant()}: {l}");
 
         var rolagens = new List<Rolagem>();
         foreach (var c in e.Condicoes.ToList())
@@ -113,15 +119,26 @@ public partial class MotorCombate
 
     // =============================================================== SUPERFÍCIES
 
-    /// <summary>Personagem chegou numa casa: a superfície age nele.</summary>
-    private string? EntrarNaCasa(Mesa m, Personagem p)
+    /// <summary>Tipos de superfície (sem repetir) nas casas dadas.</summary>
+    private static List<string> SuperficiesEm(Mesa m, IEnumerable<Pos> casas) =>
+        casas.Select(c => m.Mapa.SuperficieEm(c.X, c.Y)?.Tipo).Where(t => t != null && Efeitos.Superficies.ContainsKey(t))
+             .Select(t => t!).Distinct().ToList();
+
+    /// <summary>
+    /// Personagem chegou numa casa: pega o saque e a superfície age nele.
+    /// Como no D&amp;D, vale também para as casas por onde ele passou no caminho
+    /// (cada tipo de superfície pega uma vez só por movimento).
+    /// </summary>
+    private string? EntrarNaCasa(Mesa m, Personagem p, IEnumerable<Pos>? passou = null)
     {
-        var pegou = PegarSaque(m, p);
-        var sup = m.Mapa.SuperficieEm(p.X!.Value, p.Y!.Value);
-        if (pegou != null) return sup == null || Efeitos.Superficies[sup.Tipo].Condicao is not { } c2 ? pegou
-            : pegou + "\n" + (AplicarCondicao(m, p, c2) is { } l2 ? $"{Efeitos.Superficies[sup.Tipo].Emoji} Pisou em {Efeitos.Superficies[sup.Tipo].Nome.ToLowerInvariant()}: {l2}" : "");
-        if (sup == null || Efeitos.Superficies[sup.Tipo].Condicao is not { } cond) return null;
-        return AplicarCondicao(m, p, cond) is { } l ? $"{Efeitos.Superficies[sup.Tipo].Emoji} Pisou em {Efeitos.Superficies[sup.Tipo].Nome.ToLowerInvariant()}: {l}" : null;
+        var linhas = new List<string>();
+        if (PegarSaque(m, p) is { } pegou) linhas.Add(pegou);
+        var casas = (passou ?? Enumerable.Empty<Pos>()).Concat(new[] { new Pos(p.X!.Value, p.Y!.Value) })
+            .SelectMany(c => Grade.Corpo(c, p.Tam));
+        foreach (var tipo in SuperficiesEm(m, casas))
+            if (Efeitos.Superficies[tipo].Condicao is { } cond && AplicarCondicao(m, p, cond) is { } l)
+                linhas.Add($"{Efeitos.Superficies[tipo].Emoji} Pisou em {Efeitos.Superficies[tipo].Nome.ToLowerInvariant()}: {l}");
+        return linhas.Count > 0 ? string.Join("\n", linhas) : null;
     }
 
     /// <summary>Elemento da skill mexendo nas superfícies, condição nos atingidos e superfície nova.</summary>
@@ -199,6 +216,7 @@ public partial class MotorCombate
         if (Efeitos.SuperficieValida(superficie))
         {
             int criadas = 0;
+            var jaPegou = new HashSet<int>();
             foreach (var casa in area)
             {
                 if (!m.Mapa.Dentro(casa.X, casa.Y) || m.Mapa.Bloqueado(casa.X, casa.Y)) continue;
@@ -206,7 +224,7 @@ public partial class MotorCombate
                 m.Mapa.Superficies.Add(new Superficie { X = casa.X, Y = casa.Y, Tipo = superficie,
                     Rodadas = rodadasSuperficie > 0 ? rodadasSuperficie : Efeitos.Superficies[superficie].Rodadas });
                 criadas++;
-                if (PersonagemEm(m, casa) is { } q && Efeitos.Superficies[superficie].Condicao is { } c && AplicarCondicao(m, q, c) is { } lq) linhas.Add(lq);
+                if (PersonagemEm(m, casa) is { } q && jaPegou.Add(q.Id) && Efeitos.Superficies[superficie].Condicao is { } c && AplicarCondicao(m, q, c) is { } lq) linhas.Add(lq);
             }
             if (criadas > 0) linhas.Insert(0, $"{Efeitos.Superficies[superficie].Emoji} O chão ficou coberto de {Efeitos.Superficies[superficie].Nome.ToLowerInvariant()} ({criadas} casa{(criadas > 1 ? "s" : "")}).");
         }

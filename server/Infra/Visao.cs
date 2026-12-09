@@ -74,7 +74,7 @@ public static class Visao
             Efeitos = new
             {
                 Condicoes = Efeitos.Condicoes.ToDictionary(kv => kv.Key, kv => new { kv.Value.Nome, kv.Value.Emoji, kv.Value.Turnos, kv.Value.Ruim, kv.Value.Descricao }),
-                Superficies = Efeitos.Superficies.ToDictionary(kv => kv.Key, kv => new { kv.Value.Nome, kv.Value.Emoji, kv.Value.Condicao, kv.Value.Rodadas }),
+                Superficies = Efeitos.Superficies.ToDictionary(kv => kv.Key, kv => new { kv.Value.Nome, kv.Value.Emoji, kv.Value.Condicao, kv.Value.Rodadas, kv.Value.Dificil }),
                 Objetos = ObjetosMapa.Todos.ToDictionary(kv => kv.Key, kv => new { kv.Value.Nome, kv.Value.Emoji, kv.Value.BloqueiaPasso, kv.Value.BloqueiaVisao, kv.Value.Descricao })
             },
             Limites = new

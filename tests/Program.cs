@@ -684,6 +684,40 @@ Teste("D&D: movimento não passa do deslocamento; disparada dá mais", () =>
     motor.Mover(m, 10, new Pos(8, 2));
     Igual(8, m.Personagem(10)!.X);
 });
+Teste("lama é terreno difícil: cada casa custa o dobro (também no corpo grande)", () =>
+{
+    var mapa = MapaVazio(10, 5);
+    var vazio = new HashSet<Pos>();
+    Igual(4, Grade.MenorCaminho(mapa, new Pos(0, 0), new Pos(4, 0), vazio, vazio)!.Custo);
+    for (int x = 1; x <= 4; x++) for (int y = 0; y < 5; y++) mapa.Superficies.Add(new Superficie { X = x, Y = y, Tipo = "lama" });
+    Igual(8, Grade.MenorCaminho(mapa, new Pos(0, 0), new Pos(4, 0), vazio, vazio)!.Custo);
+    Verdade(!Grade.Alcancaveis(mapa, new Pos(0, 0), vazio, vazio, 6).ContainsKey(new Pos(4, 0)), "alcance não caiu com a lama");
+    Igual(8, Grade.MenorCaminho(mapa, new Pos(0, 0), new Pos(4, 0), vazio, vazio, 2)!.Custo);
+});
+Teste("superfície pega quem só atravessa (uma vez por movimento) e a lama não dá condição", () =>
+{
+    var (m, motor) = DuploDnd(); motor.Iniciar(m);
+    m.Personagem(11)!.X = 9; m.Personagem(11)!.Y = 0;
+    m.Combate!.Indice = m.Combate.Ordem.IndexOf(10);
+    m.Combate.Estado(10).MovimentoRestante = 6;
+    m.Mapa.Superficies.Add(new Superficie { X = 2, Y = 2, Tipo = "oleo" });
+    m.Mapa.Superficies.Add(new Superficie { X = 3, Y = 2, Tipo = "oleo" });
+    motor.Mover(m, 10, new Pos(5, 2));
+    Verdade(m.Combate.Estado(10).Condicoes.Any(c => c.Tipo == "lento"), "atravessou o óleo e não ficou lento");
+    Igual(1, m.Log.Last().Texto.Split("Pisou em").Length - 1, "avisou mais de uma vez:");
+    var (m2, motor2) = DuploDnd(); motor2.Iniciar(m2);
+    m2.Personagem(11)!.X = 9; m2.Personagem(11)!.Y = 0;
+    m2.Combate!.Indice = m2.Combate.Ordem.IndexOf(10);
+    m2.Combate.Estado(10).MovimentoRestante = 6;
+    m2.Mapa.Superficies.Add(new Superficie { X = 1, Y = 2, Tipo = "lama" });
+    m2.Mapa.Superficies.Add(new Superficie { X = 2, Y = 2, Tipo = "lama" });
+    m2.Mapa.Superficies.Add(new Superficie { X = 1, Y = 1, Tipo = "lama" });
+    m2.Mapa.Superficies.Add(new Superficie { X = 1, Y = 3, Tipo = "lama" });
+    motor2.Mover(m2, 10, new Pos(3, 2));
+    Verdade(!m2.Combate.Estado(10).Condicoes.Any(), "lama deu condição");
+    Igual(1, m2.Combate.Estado(10).MovimentoRestante, "lama não cobrou o dobro:");
+    Verdade(m2.Log.Last().Texto.Contains("Terreno difícil"), "crônica não avisou");
+});
 Teste("mesa nova nasce no D&D, com mapa 24×16, fichas D&D e as skills de exemplo do D&D", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
@@ -1037,6 +1071,7 @@ Teste("D&D: descanso longo vale para todos os vivos, inimigos também; os mortos
     Igual(0, fund.VidaAtual, "inimigo a 0 não volta");
     Verdade(m.Log.Last().Texto.Contains("NPCs e inimigos"), "crônica diz que valeu para os inimigos");
 });
+
 
 Console.WriteLine($"\n{ok} passaram, {falhas} falharam.\n");
 return falhas == 0 ? 0 : 1;

@@ -712,6 +712,14 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
                 <option value="">Nada</option>
                 {Object.entries(efeitos.superficies).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
               </select>
+              {s.superficie && efeitos.superficies[s.superficie] && (() => {
+                const sup = efeitos.superficies[s.superficie];
+                const partes = [
+                  sup.dificil ? "terreno difícil (cada casa custa o dobro de movimento)" : "",
+                  sup.condicao ? `deixa ${efeitos.condicoes[sup.condicao]?.nome.toLowerCase() ?? sup.condicao} quem passa por cima ou começa o turno nela` : "",
+                ].filter(Boolean);
+                return <span className="sutil">{partes.length ? `No chão: ${partes.join("; ")}.` : "Sozinha não faz nada: reage com gelo, raio e fogo."}</span>;
+              })()}
             </label>
           )}
           {s.categoria !== "Buff" && s.superficie && (() => {

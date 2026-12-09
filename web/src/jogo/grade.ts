@@ -68,6 +68,9 @@ export function direcao8(origem: Pos, alvo: Pos) {
   return { dx: Math.round(Math.cos(passo)), dy: Math.round(Math.sin(passo)) };
 }
 
+/** Superfícies que são terreno difícil (cada casa custa o dobro). */
+export const TERRENO_DIFICIL = new Set(["lama"]);
+
 /** Custo mínimo para chegar em cada casa (diagonal alternada, sem cortar quina). */
 export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number, tam = 1) {
   const bloq = obstaculos(m);
@@ -75,6 +78,9 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
   const obst = (x: number, y: number) => tam === 1 ? !dentro(m, x, y) || bloq.has(chave(x, y))
     : corpo({ x, y }, tam).some((c) => !dentro(m, c.x, c.y) || bloq.has(chave(c.x, c.y)));
   const inim = (x: number, y: number) => tam === 1 ? inimigos.has(chave(x, y)) : corpo({ x, y }, tam).some((c) => inimigos.has(chave(c.x, c.y)));
+  // terreno difícil (lama): entrar custa o dobro — espelha o servidor
+  const dificeis = new Set((m.superficies ?? []).filter((s) => TERRENO_DIFICIL.has(s.tipo)).map((s) => chave(s.x, s.y)));
+  const dificil = (x: number, y: number) => dificeis.size > 0 && corpo({ x, y }, tam).some((c) => dificeis.has(chave(c.x, c.y)));
   const dist = new Map<string, number>();
   const fila: [number, number, number, number][] = [[0, origem.x, origem.y, 0]];
   dist.set(`${origem.x},${origem.y},0`, 0);
@@ -89,7 +95,7 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
         if (obst(nx, ny) || inim(nx, ny)) continue;
         const diag = dx !== 0 && dy !== 0;
         if (diag && (tam === 1 ? bloq.has(chave(x + dx, y)) || bloq.has(chave(x, y + dy)) : obst(x + dx, y) || obst(x, y + dy))) continue;
-        const nd = d + (diag ? (p === 0 ? 1 : 2) : 1);
+        const nd = d + (diag ? (p === 0 ? 1 : 2) : 1) * (dificil(nx, ny) ? 2 : 1);
         if (nd > custoMax) continue;
         const np = diag ? 1 - p : p;
         const k = `${nx},${ny},${np}`;

@@ -7,7 +7,8 @@ As regras em si estão no [REGRAS.md](REGRAS.md).
 
 O D&D está jogável de ponta a ponta, e a grande decisão sobre classes foi tomada (veja Decisões): **nada de classes
 obrigatórias**. A progressão fica na ficha, os arquétipos são modelos opcionais, e as skills continuam livres,
-criadas pela mesa e agora também propostas pelos jogadores. Os 95 testes passam.
+criadas pela mesa e agora também propostas pelos jogadores. As superfícies viraram controle de área de verdade
+(pegam quem atravessa, e a lama é terreno difícil). Os 104 testes passam.
 
 ## O que falta
 
@@ -61,6 +62,8 @@ Em ordem de prioridade (dá para mudar):
   (parado, golpe, conjurando), que o navegador separa e alinha.
 - Girar o mapa muda só a tela de cada um e continua assim: cada jogador pode ver o mapa de um lado, sem problema
   para a história. O servidor não sabe da rotação.
+- Superfícies seguem o D&D: valem enquanto durarem e pegam quem está, quem passa e quem começa o turno nelas.
+  A lama é terreno difícil sem condição própria (dobro de custo + lento ficaria forte demais); a condição vem da skill.
 - Pose "caído" vem da mesma imagem das outras poses (4 figuras numa imagem só); sem ela, o boneco tomba de lado.
 
 **Repositório**

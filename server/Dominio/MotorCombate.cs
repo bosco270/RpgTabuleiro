@@ -102,7 +102,10 @@ public partial class MotorCombate(Dados dados)
         p.X = parou.X; p.Y = parou.Y;
         if (!p.Vivo) return; // caiu no meio do caminho
         var texto = Narrador.Movimento(p.Nome, caminho.Custo, paNecessario);
-        if (EntrarNaCasa(m, p) is { } efeito) texto += "\n" + efeito;
+        if (passos.Skip(1).Take(andou - 1).SelectMany(c => Grade.Corpo(c, p.Tam))
+                .Any(c => m.Mapa.SuperficieEm(c.X, c.Y) is { } s && Efeitos.Dificil(s.Tipo)))
+            texto += " 🟫 Terreno difícil: cada casa de lama custou o dobro.";
+        if (EntrarNaCasa(m, p, passos.Skip(1).Take(andou - 1)) is { } efeito) texto += "\n" + efeito;
         var entrada = Registrar(m, "movimento", texto, autor: p);
         entrada.Som = "passos";
         entrada.Caminho = passos.Take(andou).ToList();

@@ -118,6 +118,9 @@ public static class Grade
         // corpo grande: a ponta só passa onde o corpo inteiro cabe
         bool Obstaculo(int x, int y) => tam == 1 ? !mapa.Dentro(x, y) || mapa.Bloqueado(x, y) : !Cabe(mapa, new Pos(x, y), tam);
         bool Inimigo(int x, int y) => tam == 1 ? bloqueios.Contains(new Pos(x, y)) : Corpo(new Pos(x, y), tam).Any(bloqueios.Contains);
+        // terreno difícil (lama): entrar custa o dobro
+        var dificeis = mapa.Superficies.Where(s => Efeitos.Dificil(s.Tipo)).Select(s => new Pos(s.X, s.Y)).ToHashSet();
+        bool Dificil(int x, int y) => dificeis.Count > 0 && (tam == 1 ? dificeis.Contains(new Pos(x, y)) : Corpo(new Pos(x, y), tam).Any(dificeis.Contains));
         var dist = new Dictionary<(int, int, int), int>();
         anterior = new();
         var fila = new PriorityQueue<(int x, int y, int p), int>();
@@ -140,6 +143,7 @@ public static class Grade
                                           : Obstaculo(u.x + dx, u.y) || Obstaculo(u.x, u.y + dy))) continue;
 
                 int passo = diagonal ? (u.p == 0 ? 1 : 2) : 1;
+                if (Dificil(nx, ny)) passo *= 2;
                 int np = diagonal ? 1 - u.p : u.p;
                 var v = (nx, ny, np);
                 int dv = du + passo;

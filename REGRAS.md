@@ -219,7 +219,9 @@ Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto t
 No D&D, atacar quem está atordoado ou congelado dá **vantagem**.
 
 ## Superfícies
-Ficam nas casas do tabuleiro. Quem pisa ou começa o turno nelas sofre o efeito.
+Ficam nas casas do tabuleiro e funcionam **enquanto durarem**, como as magias de área do D&D (Graxa, Teia):
+pegam quem está nelas quando aparecem, quem **passa** por elas no movimento (mesmo sem parar; cada tipo pega
+uma vez por movimento) e quem **começa o turno** nelas. Um corpo grande sofre o efeito se qualquer casa dele pisar.
 
 | Superfície | Efeito |
 |---|---|
@@ -228,6 +230,11 @@ Ficam nas casas do tabuleiro. Quem pisa ou começa o turno nelas sofre o efeito.
 | 💧 Água | nada sozinha... |
 | ❄️ Gelo | lento |
 | ☠️ Veneno | envenenado |
+| 🟫 Lama | **terreno difícil**: cada casa custa o dobro de movimento (o alcance mostrado já desconta) |
+
+**Controle de área**: para segurar o inimigo longe, a skill deixa **lama** por algumas rodadas e usa
+**teste de resistência** (FOR ou DES): quem falha leva a condição da skill (ex.: lento) na hora, e a lama
+continua cobrando o dobro de quem tentar atravessar.
 
 Uma skill que deixa superfície pode dizer quantas **rodadas** ela fica (até 10). Sem isso, vale o padrão:
 fogo some em 3 rodadas, o resto fica até alguém apagar.
