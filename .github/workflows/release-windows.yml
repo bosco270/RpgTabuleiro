@@ -66,6 +66,8 @@ jobs:
         with:
           name: RpgTabuleiro-windows
           path: saida/*.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Publicar na página de Releases
         if: startsWith(github.ref, 'refs/tags/v')
