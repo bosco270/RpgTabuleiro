@@ -1,18 +1,16 @@
 # Regras do RPG Tabuleiro
 
-Este é o manual das regras. Cada mesa joga num de dois sistemas, escolhido pelo mestre na aba **Mesa**
-do Preparar (só fora do combate):
+Este é o manual das regras. As mesas jogam no sistema **D&D**: d20 contra a CA, ação e ação bônus, espaços de magia.
+As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
 
-- **D&D** (padrão das mesas novas): d20 contra a CA, ação e ação bônus, espaços de magia. As contas ficam em
-  `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
-- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
-  antigas, mas não recebe novidades. Os números ficam em `server/Dominio/Regras.cs`.
+O sistema **Legado** (pontos de ação, armadura fixa, aparo e piso do dado) foi **descontinuado**: não dá mais para
+escolher. Uma mesa antiga que ainda esteja nele mostra, na aba **Mesa**, um botão para passar para o D&D (sem volta).
+As regras dele ficam no fim deste manual só como registro.
 
-Cada personagem guarda as duas fichas e cada skill pertence a um sistema, então dá para trocar e voltar sem perder
-nada. Para balancear, mude os números no arquivo do sistema e rode os testes (`tests/`).
+Para balancear, mude os números em `RegrasDnd.cs` e rode os testes (`tests/`).
 
 O manual tem três partes: [o sistema D&D](#parte-1-sistema-dd), [o que vale nos dois](#parte-2-o-que-vale-nos-dois-sistemas)
-e [o Legado](#parte-3-sistema-legado-arquivado).
+e [o Legado](#parte-3-sistema-legado-descontinuado), só como registro.
 
 ---
 
@@ -277,7 +275,7 @@ O que o nível traz depende do sistema (veja a parte de cada um). O mestre tamb�
 
 ---
 
-# Parte 3: Sistema Legado (arquivado)
+# Parte 3: Sistema Legado (descontinuado)
 
 A ideia do Legado é a do RpgCombatLog: **o dado decide, o atributo garante**.
 A sorte importa, mas um personagem bem montado sente que a montagem valeu.

@@ -162,12 +162,14 @@ function Mestre() {
       <h3>Seções do Preparar</h3>
       <dl className="guia-glossario">
         <dt>👥 Personagens</dt>
-        <dd>Crie um herói para cada jogador, com uma cor própria. No <B>Editar</B>, "Começar por um arquétipo" preenche a ficha, e a ajuda avisa se a vida ou os atributos fugirem do comum.</dd>
+        <dd>Crie um herói para cada jogador, com uma cor própria. Quem caiu ganha o botão <B>Reviver</B> (volta com a vida cheia). No <B>Editar</B>, "Começar por um arquétipo" preenche a ficha, e a ajuda avisa se a vida ou os atributos fugirem do comum.</dd>
         <dt>🧭 Arquétipos</dt>
         <dd>Modelos opcionais (Combatente, Conjurador, Especialista, Híbrido) para montar fichas rápido. Edite, duplique ou ignore.</dd>
         <dt>🐺 Bestiário</dt>
         <dd>Modelos de monstros para colocar no mapa quantas vezes quiser, e <B>Encontros salvos</B> com o grupo de inimigos pronto.
           Monstro grande (ogro, dragão) tem o <strong>Tamanho</strong> no Editar: 2×2, 3×3 ou 4×4 casas.</dd>
+        <dt>🗡️ Encontros</dt>
+        <dd>Lutas prontas: monte o mapa e os inimigos, clique em <B>Salvar o atual</B> e depois carregue com um clique, no Preparar ou no Jogar.</dd>
         <dt>✨ Skills</dt>
         <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). As propostas dos jogadores também chegam aqui.</dd>
         <dt>🎒 Itens</dt>
@@ -175,7 +177,7 @@ function Mestre() {
         <dt>🗺️ Mapa</dt>
         <dd>Tamanho do tabuleiro, cenário (árvores, muros, pedras, lagos…), clima, névoa e mapas salvos para trocar de lugar entre uma luta e outra.</dd>
         <dt>📒 Mesa</dt>
-        <dd>Sistema de regras, sorte suave para quem está começando, propostas de skill dos jogadores, anotações, backup e biblioteca.</dd>
+        <dd>Sorte suave para quem está começando, propostas de skill dos jogadores, anotações, backup e biblioteca.</dd>
       </dl>
       <p className="sutil">
         A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do D&D e avisa quando algo está forte ou

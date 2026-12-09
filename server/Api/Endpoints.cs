@@ -182,6 +182,21 @@ public static class Endpoints
             if (dto.Pa != null) p.PaAtual = Math.Clamp(dto.Pa.Value, 0, Regras.PaMax(p, m));
         }));
 
+        // reviver (ou só encher a vida): volta com a vida cheia, sem condições e sem testes contra a morte
+        mesa.MapPost("/personagens/{pid:int}/reviver", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            bool voltou = p.VidaAtual <= 0 || p.Dnd.Morto;
+            if (voltou && p.NoTabuleiro && !MotorCombate.CabeAli(m, p.Ancora, p.Tam, p.Id))
+                throw new RegraException($"Tem alguém em cima de onde {p.Nome} caiu. Tire do tabuleiro e posicione de novo, ou abra espaço.");
+            p.VidaAtual = Regras.VidaMax(p, m);
+            p.PaAtual = Regras.PaMax(p, m);
+            p.Dnd.Morto = false; p.Dnd.Estabilizado = false; p.Dnd.Sucessos = 0; p.Dnd.Falhas = 0;
+            if (m.Combate?.Ativo == true && m.Combate.Estados.ContainsKey(p.Id)) m.Combate.Estado(p.Id).Condicoes.Clear();
+            MotorCombate.Registrar(m, "narracao", voltou ? $"✨ {p.Nome} voltou à vida, com a vida cheia." : $"✨ O mestre encheu a vida de {p.Nome}.", autor: p).Som = "buff";
+        }));
+
         mesa.MapPost("/personagens/{pid:int}/nivel", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
@@ -675,6 +690,8 @@ public static class Endpoints
         {
             q.ExigirMestre();
             if (dto.Sistema is not (Sistemas.Legado or Sistemas.Dnd)) throw new RegraException("Sistema desconhecido.");
+            // o Legado foi descontinuado: mesa antiga pode passar para o D&D, mas ninguém volta para ele
+            if (dto.Sistema == Sistemas.Legado && m.Sistema != Sistemas.Legado) throw new RegraException("O sistema Legado foi descontinuado. As mesas jogam no D&D.");
             if (m.Sistema == dto.Sistema) return;
             if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar o sistema.");
             m.Sistema = dto.Sistema;

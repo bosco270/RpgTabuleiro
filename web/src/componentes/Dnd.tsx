@@ -19,32 +19,30 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const atual = mesa.sistema ?? "legado";
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const emCombate = !!mesa.combate?.ativo;
-  const trocar = (s: string) => {
-    if (s === atual) return;
-    if (confirmar !== s) { setConfirmar(s); return; }
+  // o Legado foi descontinuado: mesa antiga só pode passar para o D&D (sem volta)
+  const converter = () => {
+    if (confirmar !== "dnd") { setConfirmar("dnd"); return; }
     setConfirmar(null);
-    chamar("PUT", "/sistema", { sistema: s }, s === "dnd" ? "A mesa agora joga no D&D" : "A mesa voltou para o Legado");
+    chamar("PUT", "/sistema", { sistema: "dnd" }, "A mesa agora joga no D&D");
   };
   return (
     <section className="secao-sistema">
-      <h3>Sistema de regras</h3>
-      <div className="sistemas" role="radiogroup" aria-label="Sistema de regras">
-        {([
-          ["dnd", "D&D", "d20 contra a CA, ação, ação bônus e reação, espaços de magia, testes contra a morte. Padrão das mesas novas."],
-          ["legado", "Legado (arquivado)", "Pontos de ação, armadura fixa e aparo. Continua funcionando, mas não recebe novidades."],
-        ] as const).map(([id, nome, texto]) => (
-          <button key={id} type="button" role="radio" aria-checked={atual === id} className={`sistema ${atual === id ? "ativo" : ""}`}
-            disabled={emCombate && atual !== id} onClick={() => trocar(id)} onMouseLeave={() => setConfirmar(null)}>
-            <strong>{confirmar === id ? `Trocar para ${nome}?` : nome}</strong>
-            <span>{confirmar === id ? "Clique de novo para confirmar." : texto}</span>
+      <h3>Sistema de regras: {atual === "dnd" ? "D&D" : "Legado"}</h3>
+      {atual === "dnd" ? (
+        <p className="sutil">
+          d20 contra a CA, ação, ação bônus e reação, espaços de magia e testes contra a morte.
+          Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos.
+        </p>
+      ) : (
+        <div className="aviso-legado">
+          <p>Esta mesa ainda usa o sistema <strong>Legado</strong> (pontos de ação), que foi descontinuado e não recebe mais novidades.
+            Passe para o D&D para usar tudo o que é novo. As skills do Legado ficam guardadas, mas não aparecem no D&D.</p>
+          <button type="button" className="botao principal" disabled={emCombate} onClick={converter} onMouseLeave={() => setConfirmar(null)}>
+            {confirmar === "dnd" ? "Clique de novo para confirmar (não tem volta)" : "Passar esta mesa para o D&D"}
           </button>
-        ))}
-      </div>
-      <p className="sutil">
-        {emCombate ? "Encerre o combate para trocar. " : ""}
-        Cada personagem guarda as duas fichas, e skills de um sistema não aparecem no outro: dá para trocar e voltar sem perder nada.
-        {atual === "dnd" && " Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos."}
-      </p>
+          {emCombate && <p className="sutil">Encerre o combate antes.</p>}
+        </div>
+      )}
       {atual === "dnd" && (
         <div className="sorte-suave">
           <label>Sorte suave

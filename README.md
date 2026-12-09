@@ -20,8 +20,8 @@ Inspirado no combate de *Divinity: Original Sin*.
 
 ## O que tem
 
-**Dois sistemas de regras** (o mestre escolhe por mesa, na aba Mesa)
-- **D&D** (padrão das mesas novas): mecânica inspirada no SRD 5e.
+**Sistema de regras**
+- **D&D**: mecânica inspirada no SRD 5e.
   - d20 contra a CA, crítico no 20, vantagem e desvantagem.
   - Turno com ação, ação bônus, movimento e reação (ataque de oportunidade).
   - Magias com ataque ou teste de resistência, espaços de magia por nível, truques à vontade e golpes com
@@ -36,10 +36,10 @@ Inspirado no combate de *Divinity: Original Sin*.
   - A mesa nova vem com **skills de exemplo**: magias clássicas (Raio de Fogo, Mísseis Mágicos, Bola de Fogo,
     Relâmpago, Curar Ferimentos...), golpes de guerreiro com usos por descanso e golpes próprios para cada monstro.
     O resto (e o que mais quiserem) a mesa cria, com uma ajuda que avisa quando algo foge do comum no D&D.
-- **Legado** (arquivado): pontos de ação, armadura fixa, aparo e piso do dado. Continua funcionando nas mesas
-  antigas, mas não recebe novidades.
+- **Legado** (descontinuado): pontos de ação, armadura fixa, aparo e piso do dado. Não dá mais para escolher;
+  mesas antigas que ainda estão nele ganham um botão para passar para o D&D.
 
-**Combate (nos dois sistemas)**
+**Combate**
 - **Criaturas grandes** (2×2, 3×3, 4×4): ocupam as casas todas, só passam onde cabem e são atingidas por qualquer lado.
 - Movimento em grade com diagonal alternada, linha de visão e cenário (pedra, árvore, muro, barril,
   cerca, arbusto, buraco, lago), cada um bloqueando passagem e/ou visão.

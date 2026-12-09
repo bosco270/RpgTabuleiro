@@ -14,10 +14,10 @@ import { AbaItensDnd } from "./ItensDnd";
 import { AbaArquetipos, EscolherArquetipo } from "./Arquetipos";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, descreverDnd, ehDnd, propostasDeSkill, skillsDoSistema } from "../jogo/dnd";
-import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos } from "./PainelMestreExtras";
+import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos, SecaoEncontros } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
-export type Aba = "combate" | "aovivo" | "personagens" | "arquetipos" | "skills" | "itens" | "bestiario" | "mapa" | "mesa";
+export type Aba = "combate" | "aovivo" | "personagens" | "arquetipos" | "skills" | "itens" | "bestiario" | "encontros" | "mapa" | "mesa";
 export type ModoMesa = "preparar" | "jogar";
 
 /** As seções de cada modo, na ordem do menu (ícone, nome, para que serve). */
@@ -26,6 +26,7 @@ export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
     ["personagens", "👥", "Personagens", "Heróis e NPCs da mesa"],
     ["arquetipos", "🧭", "Arquétipos", "Modelos opcionais para montar personagens (D&D)"],
     ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
+    ["encontros", "🗡️", "Encontros", "Lutas prontas: mapa e inimigos para carregar de uma vez"],
     ["skills", "✨", "Skills", "Magias, golpes e habilidades"],
     ["itens", "🎒", "Itens", "Armas, armaduras, amuletos e consumíveis"],
     ["mapa", "🗺️", "Mapa", "Mapas salvos, tamanho, fundo, cenário, clima e névoa"],
@@ -35,6 +36,7 @@ export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
     ["combate", "⚔️", "Combate", "Iniciativa, tempo, testes e condições"],
     ["aovivo", "🎭", "Ao vivo", "Revelar, som, clima, névoa e anotações"],
     ["personagens", "👥", "Personagens", "Fichas, vida e posição"],
+    ["encontros", "🗡️", "Encontros", "Carregar uma luta pronta"],
   ],
 };
 
@@ -79,6 +81,11 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
         {atual[0] === "itens" && <AbaItens mesa={mesa} chamar={chamar} />}
         {atual[0] === "mapa" && <AbaMapa mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
         {atual[0] === "bestiario" && <AbaBestiario mesa={mesa} chamar={chamar} />}
+        {atual[0] === "encontros" && (
+          <div className="aba form">
+            <SecaoEncontros mesa={mesa} chamar={chamar} titulo={false} />
+          </div>
+        )}
         {atual[0] === "mesa" && <AbaMesa mesa={mesa} chamar={chamar} />}
       </div>
     </aside>
@@ -132,10 +139,12 @@ function AbaPersonagens({ mesa, chamar, setModo, abrirImagem, abrirMochila }: {
                   )}
                   <button onClick={() => setModo({ tipo: "posicionar", personagemId: p.id })} title="Clique depois numa casa do tabuleiro">Posicionar</button>
                   {p.x !== null && <button onClick={() => chamar("POST", `/personagens/${p.id}/posicao`, { x: null, y: null })}>Tirar</button>}
-                  <button onClick={() => {
-                    const v = prompt(`Vida de ${p.nome} (0 a ${p.calc.vidaMax}):`, String(p.vidaAtual));
-                    if (v !== null && v.trim() !== "" && !isNaN(Number(v))) chamar("POST", `/personagens/${p.id}/ajustar`, { vida: Number(v) });
-                  }}>Vida</button>
+                  {p.vidaAtual <= 0 ? (
+                    <button className="principal" onClick={() => chamar("POST", `/personagens/${p.id}/reviver`, undefined, `${p.nome} voltou com a vida cheia`)}
+                      title="Volta com a vida cheia, sem condições e sem testes contra a morte">Reviver</button>
+                  ) : p.vidaAtual < p.calc.vidaMax && (
+                    <button onClick={() => chamar("POST", `/personagens/${p.id}/reviver`, undefined, `${p.nome} com a vida cheia`)} title="Vida cheia na hora">Vida cheia</button>
+                  )}
                   <button onClick={() => abrirMochila(p.id)} title="Atributos, skills, equipamento e mochila">Ficha</button>
                   <button onClick={() => abrirImagem(p.id)} title="Imagem própria do bonequinho">Imagem</button>
                   {p.npc && <button onClick={() => chamar("POST", `/modelos/de/${p.id}`, undefined, "Salvo no bestiário")} title="Salvar no bestiário para invocar outros iguais">Modelo</button>}

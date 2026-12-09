@@ -114,12 +114,10 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
 
 export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [qtd, setQtd] = useState<Record<number, number>>({});
-  const [nomeEncontro, setNomeEncontro] = useState("");
   const [busca, setBusca] = useState("");
   const todosModelos = mesa.modelos ?? [];
   const nomesTam = ["", "medio", "grande", "enorme", "imenso"];
   const modelos = todosModelos.filter((m) => casaBusca(busca, m.nome, m.classe, m.historia, nomesTam[m.tamanho ?? 1], `nivel ${m.level}`));
-  const encontros = mesa.encontros ?? [];
   return (
     <div className="aba form">
       <h3>Bestiário</h3>
@@ -146,24 +144,36 @@ export function AbaBestiario({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         ))}
       </ul>
 
-      <h3>Encontros salvos</h3>
-      <p className="sutil">Guarda o mapa (tamanho, fundo, pedras, superfícies) e os inimigos que estão no tabuleiro agora. Carregar troca o mapa e os inimigos; os heróis ficam.</p>
-      <div className="linha">
-        <input value={nomeEncontro} onChange={(e) => setNomeEncontro(e.target.value)} placeholder="Emboscada na ponte" maxLength={60} aria-label="Nome do encontro" />
-        <button className="botao principal" onClick={async () => { if (await chamar("POST", "/encontros", { nome: nomeEncontro }, "Encontro salvo")) setNomeEncontro(""); }}>Salvar o atual</button>
-      </div>
-      <ul className="lista-itens">
-        {encontros.map((e) => (
-          <li key={e.id}>
-            <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{e.largura}×{e.altura} · {e.inimigos} inimigo{e.inimigos === 1 ? "" : "s"}</span></div>
-            <div className="item-botoes">
-              <button onClick={() => confirm(`Carregar "${e.nome}"? Os NPCs que estão no tabuleiro saem.`) && chamar("POST", `/encontros/${e.id}/carregar`, undefined, "Encontro carregado")}>Carregar</button>
-              <button onClick={() => confirm(`Apagar "${e.nome}"?`) && chamar("DELETE", `/encontros/${e.id}`)}>Apagar</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <SecaoEncontros mesa={mesa} chamar={chamar} />
     </div>
+  );
+}
+
+/** Encontros salvos: o mapa e os inimigos de uma luta pronta. Aparece no Bestiário e na seção Encontros. */
+export function SecaoEncontros({ mesa, chamar, titulo = true }: { mesa: Mesa; chamar: Chamar; titulo?: boolean }) {
+  const [nomeEncontro, setNomeEncontro] = useState("");
+  const encontros = mesa.encontros ?? [];
+  return (
+    <section className="secao-encontros">
+        {titulo && <h3>Encontros salvos</h3>}
+        <p className="sutil">Guarda o mapa (tamanho, fundo, pedras, superfícies) e os inimigos que estão no tabuleiro agora. Carregar troca o mapa e os inimigos; os heróis ficam.</p>
+        <div className="linha">
+          <input value={nomeEncontro} onChange={(e) => setNomeEncontro(e.target.value)} placeholder="Emboscada na ponte" maxLength={60} aria-label="Nome do encontro" />
+          <button className="botao principal" onClick={async () => { if (await chamar("POST", "/encontros", { nome: nomeEncontro }, "Encontro salvo")) setNomeEncontro(""); }}>Salvar o atual</button>
+        </div>
+        <ul className="lista-itens">
+          {encontros.map((e) => (
+            <li key={e.id}>
+              <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{e.largura}×{e.altura} · {e.inimigos} inimigo{e.inimigos === 1 ? "" : "s"}</span></div>
+              <div className="item-botoes">
+                <button onClick={() => confirm(`Carregar "${e.nome}"? Os NPCs que estão no tabuleiro saem.`) && chamar("POST", `/encontros/${e.id}/carregar`, undefined, "Encontro carregado")}>Carregar</button>
+                <button onClick={() => confirm(`Apagar "${e.nome}"?`) && chamar("DELETE", `/encontros/${e.id}`)}>Apagar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      {encontros.length === 0 && <p className="sutil">Nenhum encontro salvo ainda. Monte a luta no tabuleiro (mapa e inimigos) e clique em "Salvar o atual".</p>}
+    </section>
   );
 }
 

@@ -24,8 +24,9 @@ Em ordem de prioridade (dá para mudar):
 
 **Sistema de regras**
 - A escolha do sistema é **por mesa**, feita pelo mestre na aba Mesa, só fora do combate. Todos jogam no mesmo.
-- O **D&D é o padrão** das mesas novas. O **Legado está arquivado**: continua funcionando nas mesas antigas e
-  dá para voltar a ele, mas não recebe novidades. Mesas que já existiam continuam no Legado.
+- **O Legado foi descontinuado (08/12)**: não dá mais para escolher nem voltar para ele. Mesas antigas que ainda estejam
+  nele mostram um botão para passar para o D&D. O código do motor continua no projeto por enquanto, só para essas mesas;
+  uma cópia completa do Legado está no projeto original.
 - A mecânica do D&D é inspirada no SRD 5.1 (CC-BY 4.0, com o crédito no README).
 - **Skills de exemplo (mudou em 08/12)**: antes a mesa D&D começava sem magias. Agora vem um pacote de exemplo com
   magias clássicas (nomes e números do SRD, adaptados ao tabuleiro, descrições nossas), golpes de guerreiro e golpes
@@ -140,4 +141,8 @@ Em ordem de prioridade (dá para mudar):
   10, Raio de Gelo 6, Bola de Fogo 12 com raio 3, arco curto 12) e aviso de alcance na ajuda de equilíbrio.
 - Busca nas listas do Preparar (personagens, skills, itens, consumíveis, bestiário, arquétipos): filtra enquanto digita,
   sem ligar para acento, e procura também na descrição, no que a skill faz e em quem tem a skill.
+- Seção Encontros no Preparar e no Jogar (os mesmos encontros do Bestiário), para carregar uma luta pronta de qualquer lugar.
+- Reviver na lista de personagens: no lugar do antigo "Vida", traz de volta com a vida cheia (sem condições e sem testes
+  contra a morte); para quem está ferido, o botão vira "Vida cheia".
+- Legado descontinuado: a escolha de sistema saiu da tela; mesas antigas ganham o botão para passar para o D&D.
 
