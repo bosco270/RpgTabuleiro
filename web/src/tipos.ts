@@ -49,6 +49,8 @@ export interface Mapa {
   largura: number;
   altura: number;
   imagemFundo: string | null;
+  /** Só na tela: quantas vezes 90° este mapa foi girado para desenhar (a imagem de fundo gira junto). */
+  giro?: number;
   obstaculos: ObjetoMapa[];
   clima: string;
   nevoa: boolean;

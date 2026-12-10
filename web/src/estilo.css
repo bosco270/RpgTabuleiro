@@ -151,6 +151,7 @@ a { color: var(--latao-claro); }
   border-radius: 2px;
   user-select: none;
 }
+.tabuleiro-fundo { position: absolute; pointer-events: none; transform-origin: center center; }
 .tabuleiro-grade {
   position: absolute; inset: 0; pointer-events: none;
   background-image:

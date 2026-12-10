@@ -49,3 +49,6 @@ export function fundoCss(imagem: string | null | undefined): string {
   if (imagem.startsWith("preset:")) return (FUNDOS.find((f) => `preset:${f.id}` === imagem) ?? FUNDOS[0]).css;
   return `center / cover no-repeat url("${imagem}")`;
 }
+
+/** Imagem própria (não um dos fundos prontos): ela precisa girar junto com o mapa. */
+export const fundoProprio = (imagem: string | null | undefined) => !!imagem && !imagem.startsWith("preset:");

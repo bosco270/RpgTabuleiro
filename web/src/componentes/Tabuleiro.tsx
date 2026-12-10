@@ -3,12 +3,12 @@ import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from ".
 import type { Cena } from "../jogo/efeitos";
 import type { Ping } from "../estado";
 import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
-import { fundoCss } from "../jogo/fundos";
+import { fundoCss, fundoProprio } from "../jogo/fundos";
 import { comArma } from "../jogo/dnd";
 import { Token } from "./Token";
 import { useAndando } from "../jogo/andar";
 import { imagemDaPose, useEfeitos } from "../jogo/efeitos";
-import { DefsCenario, OBJETOS_NO_CHAO, ObjetoDeCima, ObjetoEmPe, Saquinho, vizinhos } from "./Cenario";
+import { DefsCenario, OBJETOS_DO_MESTRE, OBJETOS_NO_CHAO, ObjetoDeCima, ObjetoEmPe, Saquinho, vizinhos } from "./Cenario";
 
 export type Modo =
   | { tipo: "nada" }
@@ -290,10 +290,19 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   };
 
   /** O que fica desenhado "no chão" (igual nas duas vistas). */
+  // a imagem de fundo é do mapa como o mestre montou: quando a tela gira, ela gira junto (as casas continuam batendo)
+  const giroFundo = mapa.giro ?? 0;
+  const fundoW = (giroFundo % 2 ? mapa.altura : mapa.largura) * tamanho, fundoH = (giroFundo % 2 ? mapa.largura : mapa.altura) * tamanho;
   const chao = (
     <>
+      {fundoProprio(mapa.imagemFundo) && (
+        <div className="tabuleiro-fundo" style={{
+          width: fundoW, height: fundoH, left: (largura - fundoW) / 2, top: (altura - fundoH) / 2,
+          background: fundoCss(mapa.imagemFundo), transform: giroFundo ? `rotate(${giroFundo * 90}deg)` : undefined,
+        }} />
+      )}
       <div className="tabuleiro-grade" style={{ backgroundSize: `${tamanho}px ${tamanho}px` }} />
-      {objetos.filter(({ o }) => vista === "cima" || OBJETOS_NO_CHAO.has(o.tipo)).map(({ o, viz }) => (
+      {objetos.filter(({ o }) => (vista === "cima" || OBJETOS_NO_CHAO.has(o.tipo)) && (mestre || !OBJETOS_DO_MESTRE.has(o.tipo))).map(({ o, viz }) => (
         <ObjetoDeCima key={chave(o.x, o.y)} o={o} viz={viz} tamanho={tamanho} left={o.x * tamanho} top={o.y * tamanho} />
       ))}
       {vista === "cima" && saques.map((s) => (
@@ -327,7 +336,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     return (
       <div className="tabuleiro-caixa" ref={caixa}>
         <div className={`tabuleiro modo-${modo.tipo} ${angGiro ? "girando" : ""}`}
-          style={{ width: largura, height: altura, background: fundoCss(mapa.imagemFundo), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
+          style={{ width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
           <DefsCenario />
           {chao}
           {efeitoCasas}
@@ -403,7 +412,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
         <DefsCenario />
         <div className="tabuleiro plano-iso"
           style={{
-            width: largura, height: altura, background: fundoCss(mapa.imagemFundo),
+            width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo),
             left: larguraTela / 2 - largura / 2, top: folgaTopo + alturaChao / 2 - altura / 2,
             transform: `scaleY(${K}) rotate(${45 + angGiro}deg)`,
           }}>

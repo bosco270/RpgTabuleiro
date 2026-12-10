@@ -17,7 +17,7 @@ Configurações da imagem (siga à risca):
 - Sem personagens, criaturas, fichas ou miniaturas: só o cenário vazio.
 - Sem texto, letras, números, legenda, rosa dos ventos ou moldura.
 - O mapa ocupa a imagem inteira, até as bordas, sem margem branca.
-- Paredes, rochas e obstáculos com contorno bem marcado, para dar para ver onde não se passa.
+- Paredes, rochas e obstáculos com contorno bem marcado e alinhados aos quadrados, para dar para ver onde não se passa.
 - Iluminação uniforme, sem sombras fortes escondendo partes do chão.
 
 Cenário: ${cena.trim() || SEM_CENA}`;

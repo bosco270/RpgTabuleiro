@@ -184,6 +184,7 @@ public static class ObjetosMapa
         ["arbusto"] = new("Arbusto", "🌿", false, true, "Dá para entrar, mas esconde quem está atrás. Fogo queima."),
         ["buraco"] = new("Buraco", "🕳️", true, false, "Ninguém passa, mas dá para mirar por cima."),
         ["agua"] = new("Lago", "🌊", true, false, "Água funda: ninguém passa. Gelo congela e vira caminho."),
+        ["barreira"] = new("Barreira invisível", "🔲", true, true, "Parede sem desenho: bloqueia passagem e visão. Ponha em cima das paredes da imagem de fundo; só o mestre vê o contorno."),
     };
 
     public static Def De(string? tipo) => tipo != null && Todos.TryGetValue(tipo, out var d) ? d : Todos["pedra"];

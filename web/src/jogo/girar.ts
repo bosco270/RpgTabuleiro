@@ -53,6 +53,7 @@ function girarMapa(m: Mapa, g: Giro): Mapa {
     ...m,
     largura: g % 2 ? m.altura : m.largura,
     altura: g % 2 ? m.largura : m.altura,
+    giro: g,
     obstaculos: m.obstaculos.map(gp),
     superficies: m.superficies.map(gp),
     reveladas: m.reveladas.map(gp),

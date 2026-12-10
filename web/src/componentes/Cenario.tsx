@@ -4,7 +4,9 @@
 import type { Mapa, ObjetoMapa } from "../tipos";
 
 /** Objetos que ficam rentes ao chão: na vista inclinada são desenhados no próprio chão. */
-export const OBJETOS_NO_CHAO = new Set(["buraco", "agua"]);
+export const OBJETOS_NO_CHAO = new Set(["buraco", "agua", "barreira"]);
+/** Só o mestre enxerga (contorno para editar); para os jogadores a parede é a da imagem de fundo. */
+export const OBJETOS_DO_MESTRE = new Set(["barreira"]);
 
 export type Vizinhos = { n: boolean; s: boolean; l: boolean; o: boolean };
 
@@ -109,6 +111,13 @@ function conteudoDeCima(tipo: string, v: Vizinhos) {
         </>
       );
     }
+    case "barreira":
+      return (
+        <g>
+          <rect x="4" y="4" width="92" height="92" fill="rgba(235,60,50,.38)" stroke="#ff5a45" strokeWidth="6" strokeDasharray="14 8" />
+          <path d="M4 4 L96 96 M96 4 L4 96" stroke="#ff5a45" strokeWidth="3" opacity=".7" />
+        </g>
+      );
     case "arbusto":
       return (
         <g opacity=".92">

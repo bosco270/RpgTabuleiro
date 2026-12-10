@@ -187,8 +187,12 @@ Qualquer personagem ou monstro tem um **Tamanho** (no Editar), como no D&D:
 | Objeto | Anda? | Vê / mira através? |
 |---|---|---|
 | 🪨 Pedra, 🌳 Árvore, 🧱 Muro | não | não |
+| 🔲 Barreira invisível | não | não |
 | 🛢️ Barril, 🚧 Cerca, 🕳️ Buraco, 🌊 Lago | não | sim |
 | 🌿 Arbusto | sim | não (esconde quem está atrás) |
+
+A **barreira invisível** não tem desenho: serve para pôr em cima das paredes de uma imagem de fundo. Só o mestre vê
+o contorno vermelho, nas duas vistas.
 
 Fogo queima arbusto (vira chão em chamas). Gelo congela o lago, que vira gelo e dá para andar por cima.
 

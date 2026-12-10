@@ -565,6 +565,11 @@ Teste("baú: botões de escolha, uma resposta por jogador, aviso só para o mest
     Verdade(!r2.Aberta && m.Revelacoes.Contains(r2), "fechar apagou em vez de encerrar");
     try { Bau.Responder(m, beto, r2.Id, 0); throw new Exception("respondeu depois de fechado"); } catch (RegraException) { }
 });
+Teste("barreira invisível bloqueia passo e visão como um muro", () =>
+{
+    var d = ObjetosMapa.De("barreira");
+    Verdade(ObjetosMapa.Valido("barreira") && d.BloqueiaPasso && d.BloqueiaVisao, "a barreira deveria bloquear tudo");
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
