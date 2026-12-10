@@ -8,6 +8,7 @@ import { JanelaFicha } from "./componentes/JanelaFicha";
 import { Diario, MesaInfo, Wiki } from "./componentes/Lateral";
 import { FaixaPedidos, JanelaRevelacao, Relogio } from "./componentes/Avisos";
 import { Bau } from "./componentes/Bau";
+import { JanelaPromptMapa } from "./componentes/PromptMapa";
 import { Inicio } from "./componentes/Inicio";
 import { Tabuleiro, type Modo } from "./componentes/Tabuleiro";
 import { Log } from "./componentes/Log";
@@ -74,6 +75,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [abaLateral, setAbaLateral] = useState<"cronica" | "diario" | "wiki" | "mesa">("cronica");
   const [mochilaDe, setMochilaDe] = useState<number | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  const [promptMapa, setPromptMapa] = useState(false);
   const [modo, setModo] = useState<Modo>({ tipo: "nada" });
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
@@ -479,6 +481,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
                 <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
                 <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
                 <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
+                {papel === "mestre" && <button onClick={() => { setAjustes(false); setPromptMapa(true); }}>✨ Prompt para gerar mapa</button>}
                 <label className="ajuste-volume">Efeitos
                   <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Volume dos efeitos"
                     onChange={(e) => { const v = Number(e.target.value); setVolume(v); som.configurar(true, v); setSomLigado(true); }}
@@ -511,6 +514,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <Relogio mesa={mesa} />
         </div>
         <JanelaRevelacao mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />
+        {papel === "mestre" && promptMapa && <JanelaPromptMapa mesa={mesa} aoFechar={() => setPromptMapa(false)} />}
         {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (

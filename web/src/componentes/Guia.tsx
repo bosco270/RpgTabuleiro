@@ -196,7 +196,7 @@ function Mestre() {
       <p>
         A aba <B>🗺️ Jornada</B> (ao lado de <B>⚔️ Tabuleiro</B>) mostra o mapa da aventura. Gere uma imagem numa IA ou use
         um mapa que você goste, envie, e arraste marcadores: o grupo, a carroça, o navio, cidades, perigos, tesouros.
-        Não tem mapa? O <B>✨ Prompt para gerar o mapa</B>, logo abaixo das ferramentas, monta o texto para colar numa IA de imagem.
+        Não tem mapa? Em <B>⚙ Ajustes → ✨ Prompt para gerar mapa</B> tem o texto pronto para colar numa IA de imagem.
         Todos veem ao vivo, com o rastro do caminho. Cidades e marcos você prende com <B>📌 Fixar</B>, e aí eles não saem do lugar.
       </p>
       <p>
