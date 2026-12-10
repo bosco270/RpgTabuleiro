@@ -51,6 +51,9 @@ O manual tem duas partes: [as regras do D&D](#parte-1-sistema-dd) e [o tabuleiro
   - **1º a 9º nível**: gasta um **espaço de magia** daquele nível.
   - **Usos por descanso** (1 a 10): bom para golpes de guerreiro. Os usos voltam no **descanso curto** ou só no
     **longo**, como o mestre escolher. A barra mostra quantos sobram (`● 1/2`).
+- **Usar a arma equipada** (skills de dano): o dado, o atributo, o bônus mágico e o alcance vêm da arma que estiver na
+  mão na hora. É assim que funciona o **Ímpeto** de exemplo: um golpe extra na ação bônus, 1 vez por descanso curto.
+  Golpe na ação bônus como truque dá um ataque a mais em todo turno, por isso o construtor avisa.
 - A **cura** soma o modificador do atributo de magia e levanta herói caído.
 - Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
 - **Atinge** pode ser inimigos, aliados, todo mundo ou **só em si mesmo**. A última é para autobuff: a magia é usada

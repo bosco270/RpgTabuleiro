@@ -37,8 +37,6 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Página própria para o construtor, com um **mini tabuleiro de teste** ao lado: um mapa genérico com um conjurador e
   alguns alvos (aliado, inimigos, um grande), mostrando ao vivo o alcance, a área desenhada, quem seria atingido e a
   superfície que fica. Dá para "lançar" de mentira e ver a crônica, sem mexer na mesa de verdade.
-- Skill **Fôlego** (Surto de Ação do D&D): nova categoria que devolve a ação, a ação bônus ou o movimento do turno;
-  exige usos por descanso e só uma vez por turno.
 
 *Co-mestre*
 - Hoje basta compartilhar o link do mestre (acesso total); para voltar a jogar, a pessoa usa o próprio link de jogador.

@@ -480,6 +480,27 @@ Teste("ajuste automático: encurta só as de exemplo que passam do alcance novo,
     Verdade(!Exemplos.AjustarDados(m), "rodou duas vezes");
     Igual(9, m.Skills[0].Alcance);
 });
+Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Skills.Add(new Skill { Id = 5, Nome = "Ímpeto", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Formato = FormatoArea.Alvo,
+        Alcance = 1, Quantidade = 1, Faces = 1, Atributo = Atributo.Int, Uso = "bonus", UsosPorDescanso = 1, SomaModificador = true, UsaArma = true,
+        Afeta = AlvoPermitido.Inimigos, Teste = "ataque" });
+    var h = m.Personagem(10)!; h.SkillIds.Add(5);
+    m.Personagem(11)!.Dnd.VidaMax = 200; m.Personagem(11)!.VidaAtual = 200;
+    // arco de alcance 8 na mão: o Ímpeto mira longe e rola o dado do arco
+    m.Equipamentos.Add(new Equipamento { Id = 6, Nome = "Arco", Tipo = TipoEquipamento.Arma, Quantidade = 1, Faces = 6, Alcance = 8, Atributo = Atributo.Des });
+    h.ArmaId = 6; m.Personagem(11)!.X = 6;
+    motor.Atacar(m, 10, new(6, 1));                  // ação
+    m.Combate!.Estado(10).ProximaRolagem = "vantagem";
+    motor.UsarSkill(m, 10, 5, new(6, 1));           // ação bônus, a 6 casas: só dá porque o arco alcança
+    var e = m.Combate.Estado(10);
+    Verdade(e.AcaoUsada && e.BonusUsada, "não gastou a ação bônus");
+    var t = m.Log.Last(l => l.Tipo == "acao");
+    Verdade(t.Texto.Contains("com [Arco]"), t.Texto);
+    Verdade(t.Rolagens.Any(r => r.Rotulo.StartsWith("Dano") && r.Faces == 6), "não rolou o d6 do arco");
+    try { motor.Passar(m, 10); motor.Passar(m, 11); motor.UsarSkill(m, 10, 5, new(6, 1)); throw new Exception("usou duas vezes"); } catch (RegraException) { }
+});
 Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m);

@@ -65,8 +65,9 @@ export function descreverDnd(s: Skill) {
     : s.teste === "nenhum" ? "acerta sempre" : "ataque contra a CA";
   const efeito = s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t`
     : s.categoria === "Teleporte" ? `teleporte até ${s.alcance}` : s.categoria === "Invocacao" ? "invocação"
+    : s.usaArma && s.categoria === "Dano" ? "dano da arma equipada"
     : `${s.quantidade}d${s.faces}${s.somaModificador ? ` + ${SIGLA[s.atributo as AtributoDnd]}` : ""}${s.categoria === "Cura" ? " de cura" : ""}`;
-  const forma = s.formato === "Alvo" ? (s.alcance === 0 ? "em si" : `alvo a ${s.alcance}`) : s.formato === "Raio" ? `raio ${s.tamanhoArea}, a ${s.alcance}`
+  const forma = s.formato === "Alvo" ? (s.alcance === 0 ? "em si" : s.usaArma && s.categoria === "Dano" ? "alvo no alcance da arma" : `alvo a ${s.alcance}`) : s.formato === "Raio" ? `raio ${s.tamanhoArea}, a ${s.alcance}`
     : s.formato === "Linha" ? `linha de ${s.alcance}` : s.formato === "Livre" ? "desenho" : `cone de ${s.tamanhoArea}`;
   return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : ""}`;
 }
@@ -86,7 +87,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
 type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "alcance">>;
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "alcance" | "usaArma">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
 export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
@@ -106,6 +107,12 @@ export function avaliarMagia(s: MagiaAvaliada): Aviso | null {
 
 function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   const usos = s.usosPorDescanso ?? 0;
+  // golpe de ação bônus à vontade = um ataque a mais em todo turno
+  const golpe = s.categoria === "Dano" && (s.somaModificador || s.usaArma);
+  if (golpe && s.uso === "bonus" && usos === 0 && (s.nivelMagia ?? 0) === 0)
+    return { nivel: "alto", texto: "Golpe na ação bônus como truque dá um ataque a mais em todo turno (quase dobra o dano). O comum é 1 ou 2 usos por descanso curto." };
+  if (s.usaArma && s.categoria === "Dano")
+    return { nivel: "ok", texto: `Bate com a arma equipada: o dado, o atributo e o bônus mágico vêm dela${usos > 0 ? `, ${usos}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : ""}.` };
   if (usos > 0) {
     // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
     const eq = s.voltaNoDescanso === "longo" ? 2 : 1;
@@ -310,4 +317,11 @@ export function avaliarFicha(f: import("../tipos").FichaDnd, nivel: number, npc:
     if (avisos.length === 0) avisos.push({ nivel: "ok", texto: `À altura de um grupo de nível ${nivelGrupo}: CA ${ref.ca}, vida ${ref.vida}, acerto ${ref.acerto}.${comArmadura ? " A CA final, com a armadura, aparece na ficha." : ""}` });
   }
   return avisos;
+}
+
+/** Skill que bate com a arma equipada: mira com o alcance da arma (num alvo só). */
+export function comArma(mesa: Mesa, ator: Personagem, s: Skill): Skill {
+  if (!s.usaArma || s.categoria !== "Dano" || s.formato !== "Alvo") return s;
+  const arma = mesa.equipamentos.find((e) => e.id === ator.armaId && e.tipo === "Arma");
+  return { ...s, alcance: arma?.alcance ?? 1 };
 }

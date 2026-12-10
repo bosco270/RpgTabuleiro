@@ -287,6 +287,9 @@ public partial class MotorCombate
         if (pergaminho == null && RegrasDnd.UsosLivres(p, skill) == 0)
             throw new RegraException($"{p.Nome} já usou [{skill.Nome}] {skill.UsosPorDescanso}× — volta no descanso {(skill.VoltaNoDescanso == "longo" ? "longo" : "curto")}.");
 
+        // golpe com a arma equipada: dado, atributo e alcance vêm da arma de agora
+        if (skill.UsaArma && skill.Categoria == CategoriaSkill.Dano) skill = ComArma(m, p, skill);
+
         // corpo grande: a skill sai da casa do corpo mais perto da mira
         var origem = Grade.MaisPerto(p.Ancora, p.Tam, alvoPos);
         var formato = skill.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : skill.Formato;
@@ -348,13 +351,28 @@ public partial class MotorCombate
         m.Personagens.FirstOrDefault(p => RegrasDnd.Caido(p, m) && p.Ocupa(pos));
 
     /// <summary>Dano de magia: ataque contra a CA de cada alvo, ou cada alvo rola resistência. Devolve quem levou o efeito cheio.</summary>
+    /// <summary>Cópia da skill com o dado, o atributo e (no formato "um alvo") o alcance da arma equipada. Sem arma: punhos (1).</summary>
+    private static Skill ComArma(Mesa m, Personagem p, Skill s)
+    {
+        var c = System.Text.Json.JsonSerializer.Deserialize<Skill>(System.Text.Json.JsonSerializer.Serialize(s))!;
+        var arma = m.Equipamento(p.ArmaId) is { Tipo: TipoEquipamento.Arma } a ? a : null;
+        c.Quantidade = arma?.Quantidade ?? 1;
+        c.Faces = arma?.Faces ?? 1;
+        c.Atributo = RegrasDnd.AtributoArma(p, arma, m);
+        c.SomaModificador = true;
+        if (c.Formato == FormatoArea.Alvo) c.Alcance = arma?.Alcance ?? 1;
+        return c;
+    }
+
     private List<Personagem> DndSkillDano(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
     {
         var rolagens = new List<Rolagem>();
         var linhas = new List<string>();
         var impactos = new List<(Personagem, Narrador.Impacto)>();
         var cheios = new List<Personagem>();
-        int mod = s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0;
+        var arma = s.UsaArma && m.Equipamento(p.ArmaId) is { Tipo: TipoEquipamento.Arma } eq ? eq : null;
+        // com a arma equipada, o bônus mágico dela soma no acerto e no dano, como num ataque normal
+        int mod = (s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0) + (arma?.BonusMagico ?? 0);
         // o dano é rolado uma vez para todos (como no D&D); crítico rola os dados extras só para aquele alvo
         var dano = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
         // golpe (soma o modificador): acerto e CD usam o atributo da própria skill, como um ataque com arma
@@ -364,7 +382,8 @@ public partial class MotorCombate
         {
             "resistencia" => $"cada alvo testa {Regras.Sigla(s.Resistencia)} contra CD {cdSkill}",
             "nenhum" => "acerta sempre",
-            _ => s.SomaModificador ? $"ataque {RegrasDnd.Sinal(acertoSkill)} ({Regras.Sigla(s.Atributo)})" : $"ataque de magia {RegrasDnd.Sinal(acertoSkill)}"
+            _ => s.UsaArma ? $"ataque {RegrasDnd.Sinal(acertoSkill)} com [{arma?.Nome ?? "Punhos"}]"
+                : s.SomaModificador ? $"ataque {RegrasDnd.Sinal(acertoSkill)} ({Regras.Sigla(s.Atributo)})" : $"ataque de magia {RegrasDnd.Sinal(acertoSkill)}"
         };
         foreach (var a in alvos)
         {

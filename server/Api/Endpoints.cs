@@ -887,6 +887,7 @@ public static class Endpoints
         s.Resistencia = d.Resistencia;
         s.MetadeSePassar = d.MetadeSePassar;
         s.SomaModificador = d.SomaModificador;
+        s.UsaArma = d.UsaArma && s.Categoria == CategoriaSkill.Dano;
         s.UsosPorDescanso = Math.Clamp(d.UsosPorDescanso, 0, RegrasDnd.UsosPorDescansoMax);
         s.VoltaNoDescanso = d.VoltaNoDescanso == "longo" ? "longo" : "curto";
         if (s.UsosPorDescanso > 0) s.NivelMagia = 0; // ou gasta espaço, ou tem usos: um limite só

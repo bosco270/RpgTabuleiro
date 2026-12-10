@@ -298,6 +298,11 @@ public static class Exemplos
                 at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "lento", som: "sombra"),
             S("Picada Venenosa", "Presas que injetam um veneno que arde por dentro.", D, A, 1, 0, 1, 6, at: Atributo.Des, cond: "envenenado", som: "veneno"),
         };
+        // golpe extra (o "Surto de Ação" de quem só quer bater de novo): bate com a arma que estiver na mão
+        var impeto = S("Ímpeto", "Um segundo golpe antes que o inimigo respire.", D, A, 1, 0, 1, 8, at: Atributo.For,
+            uso: "bonus", usos: 1, soma: true, som: "impacto");
+        impeto.UsaArma = true;
+        lista.Insert(lista.FindIndex(x => x.Nome == "Grito de Guerra") + 1, impeto);
         // invocação: só se o lobo estiver no bestiário
         if (m.Modelos.FirstOrDefault(x => x.Nome == "Lobo") is { } lobo)
         {
@@ -349,7 +354,7 @@ public static class Exemplos
             foreach (var p in todos.Where(x => x.Nome == quem))
                 foreach (var n in nomes) if (skills.Any(x => x.Nome == n) && !p.SkillIds.Contains(K(n).Id)) p.SkillIds.Add(K(n).Id);
         }
-        Dar("Bram", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra");
+        Dar("Bram", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra", "Ímpeto");
         Dar("Lyra", "Raio de Fogo", "Raio de Gelo", "Mísseis Mágicos", "Onda Trovejante");
         Dar("Kael", "Tiro Certeiro", "Chuva de Flechas", "Chamar o Lobo");
         Dar("Irmã Sol", "Chama Sagrada", "Curar Ferimentos", "Palavra Curativa");

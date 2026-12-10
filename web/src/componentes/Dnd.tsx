@@ -330,6 +330,11 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
         </div>
       )}
       {dano && (
+        <label className="check" title="O dado, o atributo (FOR, ou DES em arco e acuidade), o bônus mágico e, num alvo só, o alcance vêm da arma que estiver na mão. Trocou de arma, a skill acompanha.">
+          <input type="checkbox" checked={!!s.usaArma} onChange={(e) => { muda("usaArma", e.target.checked); if (e.target.checked) muda("somaModificador", true); }} />Usar a arma equipada (dado, atributo e alcance da arma)
+        </label>
+      )}
+      {dano && !s.usaArma && (
         <label className="check" title="Como num ataque com arma: soma o modificador do atributo escolhido no dano">
           <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Golpe: usa o atributo acima no acerto, na CD e no dano (como uma arma)
         </label>

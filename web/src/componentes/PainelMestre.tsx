@@ -320,7 +320,7 @@ export const novaSkill = (): Skill => ({
 });
 
 /** Algumas das skills de exemplo do D&D: se faltar alguma, a seção oferece trazer. */
-const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos", "Golpe Poderoso", "Fuga Ágil"];
+const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos", "Golpe Poderoso", "Fuga Ágil", "Ímpeto"];
 
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
@@ -551,7 +551,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
       </div>
 
       <div className="linha">
-{!(s.formato === "Livre" && !ehTele) && (
+{!(s.formato === "Livre" && !ehTele) && !(s.usaArma && s.categoria === "Dano" && s.formato === "Alvo") && (
                 <label title={`Escala no tabuleiro: ${ALCANCE_TABULEIRO}`}>{s.formato === "Linha" && !ehTele ? "Comprimento" : "Alcance"}
           <input type="number" min={0} max={lim.skillAlcanceMax} value={s.alcance} onChange={(e) => muda("alcance", Math.min(lim.skillAlcanceMax, Number(e.target.value)))} /></label>
         )}
@@ -591,6 +591,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
           {ehBuff ? (
             <label>Valor do buff (±{lim.buffValorMax})<input type="number" min={-lim.buffValorMax} max={lim.buffValorMax} value={s.quantidade}
               onChange={(e) => muda("quantidade", Math.max(-lim.buffValorMax, Math.min(lim.buffValorMax, Number(e.target.value))))} /></label>
+          ) : s.usaArma && s.categoria === "Dano" ? (
+            <p className="sutil">Dado, atributo e alcance: os da arma que estiver na mão na hora (sem arma, punhos).</p>
           ) : (
             <label>Dados
               <span className="dados-escolha">
@@ -602,11 +604,11 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
               </span>
             </label>
           )}
-          <label>{ehBuff ? "Atributo buffado" : "Atributo (dano)"}
+          {!(s.usaArma && s.categoria === "Dano") && <label>{ehBuff ? "Atributo buffado" : "Atributo (dano)"}
             <select value={s.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>
               {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
             </select>
-          </label>
+          </label>}
           {ehBuff && <label>Duração<input type="number" min={1} max={lim.buffDuracaoMax} value={s.duracaoBuff} onChange={(e) => muda("duracaoBuff", Math.min(lim.buffDuracaoMax, Number(e.target.value)))} /></label>}
           <label>Atinge
             <select value={s.afeta} onChange={(e) => {

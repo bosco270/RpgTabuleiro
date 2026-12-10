@@ -37,7 +37,7 @@ public static class Visao
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Som, s.Condicao, s.Superficie,
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
-                s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador,
+                s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador, s.UsaArma,
                 s.UsosPorDescanso, s.VoltaNoDescanso,
                 s.Proposta, s.PropostaPor, s.PropostaPara
             }),

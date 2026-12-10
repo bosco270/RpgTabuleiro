@@ -379,6 +379,11 @@ public class Skill
     public bool MetadeSePassar { get; set; } = true;
     /// <summary>Soma o modificador do atributo no dano (como ataque com arma).</summary>
     public bool SomaModificador { get; set; }
+    /// <summary>
+    /// Bate com a arma equipada (só Dano): o dado, o atributo (FOR, ou DES em arco e acuidade), o bônus mágico e,
+    /// no formato "um alvo", o alcance vêm da arma. Trocou de arma, a skill acompanha. Ex.: Ímpeto (golpe extra na ação bônus).
+    /// </summary>
+    public bool UsaArma { get; set; }
     /// <summary>Proposta de um jogador, esperando o mestre. Enquanto isso, ninguém usa nem aprende.</summary>
     public bool Proposta { get; set; }
     /// <summary>Quem propôs (jogador) e para qual personagem.</summary>

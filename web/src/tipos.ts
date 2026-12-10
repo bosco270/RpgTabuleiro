@@ -127,6 +127,8 @@ export interface Skill {
   resistencia?: AtributoDnd;
   metadeSePassar?: boolean;
   somaModificador?: boolean;
+  /** Bate com a arma equipada: dado, atributo, bônus mágico e (num alvo só) alcance vêm da arma. */
+  usaArma?: boolean;
   /** Proposta de um jogador esperando o mestre (ninguém usa nem aprende até ele aprovar). */
   proposta?: boolean; propostaPor?: number | null; propostaPara?: number | null;
   /** D&D: usos por descanso (0 = sem esse limite). */

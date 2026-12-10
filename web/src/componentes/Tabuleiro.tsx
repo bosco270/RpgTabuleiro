@@ -4,6 +4,7 @@ import type { Cena } from "../jogo/efeitos";
 import type { Ping } from "../estado";
 import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
 import { fundoCss } from "../jogo/fundos";
+import { comArma } from "../jogo/dnd";
 import { Token } from "./Token";
 import { useAndando } from "../jogo/andar";
 import { imagemDaPose, useEfeitos } from "../jogo/efeitos";
@@ -225,7 +226,7 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
 
     if (modo.tipo === "skill" || modo.tipo === "item") {
       // pergaminho mira como a magia escrita nele
-      const s = modo.tipo === "skill" ? modo.skill
+      const s = modo.tipo === "skill" ? comArma(mesa, ator, modo.skill)
         : modo.consumivel.efeito === "Pergaminho" ? mesa.skills.find((x) => x.id === modo.consumivel.skillId) ?? itemComoSkill(modo.consumivel)
         : itemComoSkill(modo.consumivel);
       const forma = s.categoria === "Teleporte" || s.categoria === "Invocacao" ? { ...s, formato: "Alvo" as const } : s;
