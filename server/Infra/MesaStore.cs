@@ -47,11 +47,10 @@ public class MesaStore
                 var m = JsonSerializer.Deserialize<Mesa>(File.ReadAllText(arq), Json);
                 if (m == null) continue;
                 _mesas[m.Id] = m;
-                if (RegrasDnd.ConverterLegado(m))
-                {
-                    File.WriteAllText(arq, JsonSerializer.Serialize(m, Json));
-                    _log.LogInformation("Mesa {Id} convertida do Legado para o D&D", m.Id);
-                }
+                bool legado = RegrasDnd.ConverterLegado(m);
+                if (legado) _log.LogInformation("Mesa {Id} convertida do Legado para o D&D", m.Id);
+                // ajustes automáticos de dados (ex.: alcance das skills de exemplo), uma vez só por mesa
+                if (Exemplos.AjustarDados(m) | legado) File.WriteAllText(arq, JsonSerializer.Serialize(m, Json));
             }
             catch (Exception ex) { _log.LogError(ex, "Não consegui ler {Arquivo}", arq); }
         }
@@ -70,6 +69,7 @@ public class MesaStore
         };
         Exemplos.Preencher(m);
         Exemplos.ParaDnd(m); // toda mesa joga no D&D
+        m.AjustesFeitos = Exemplos.AjustesAtuais; // já nasce em dia
         MotorCombate.Registrar(m, "narracao", $"📜 A mesa \"{m.Nome}\" foi criada. Que comecem as histórias.");
         _mesas[m.Id] = m;
         await Salvar(m);
@@ -96,6 +96,7 @@ public class MesaStore
         m.ProximoId = Math.Max(m.ProximoId, maior + 1);
         MotorCombate.Registrar(m, "narracao", $"📦 Mesa \"{m.Nome}\" restaurada de um backup.");
         RegrasDnd.ConverterLegado(m); // backup antigo do Legado vira D&D
+        Exemplos.AjustarDados(m);     // e passa pelos ajustes automáticos que ainda não tinha
         _mesas[m.Id] = m;
         await Salvar(m);
         return m;

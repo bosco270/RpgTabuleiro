@@ -70,6 +70,12 @@ public class Mesa
     /// ao carregar (RegrasDnd.ConverterLegado); o motor do Legado saiu do jogo.
     /// </summary>
     public string Sistema { get; set; } = Sistemas.Legado;
+
+    /// <summary>
+    /// Até qual ajuste automático de dados esta mesa já passou (Exemplos.AjustarDados). Cada ajuste roda uma vez só:
+    /// o que o mestre mudar depois fica como ele deixou. Mesa nova já nasce em dia.
+    /// </summary>
+    public int AjustesFeitos { get; set; }
     /// <summary>D&D, opção do mestre para quem está começando: dados de dano e de cura nunca rolam menos que a metade.
     /// "" = desligada, "herois" = só os heróis, "todos" = heróis e inimigos.</summary>
     public string SorteSuave { get; set; } = "";

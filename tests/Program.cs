@@ -466,6 +466,20 @@ Teste("buff em si mesmo aplica a condição e \"1 turno\" dura até o fim do pr�
     motor.Passar(m, 10);   // fim do próximo turno dele: agora o buff acaba
     Igual(conAntes, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON depois de 1 turno:");
 });
+Teste("ajuste automático: encurta só as de exemplo que passam do alcance novo, e uma vez só", () =>
+{
+    var m = new Mesa { Sistema = Sistemas.Dnd };
+    m.Skills.Add(new Skill { Id = 1, Nome = "Raio de Fogo", Sistema = Sistemas.Dnd, Alcance = 24 }); // versão antiga (D&D original)
+    m.Skills.Add(new Skill { Id = 2, Nome = "Bola de Fogo", Sistema = Sistemas.Dnd, Alcance = 7 });   // mestre encurtou na mão
+    m.Skills.Add(new Skill { Id = 3, Nome = "Raio do Mestre", Sistema = Sistemas.Dnd, Alcance = 10 }); // não é de exemplo
+    m.Equipamentos.Add(new Equipamento { Id = 4, Nome = "Arco Curto", Tipo = TipoEquipamento.Arma, Alcance = 12 });
+    Verdade(Exemplos.AjustarDados(m), "não ajustou");
+    Igual(6, m.Skills[0].Alcance); Igual(7, m.Skills[1].Alcance); Igual(10, m.Skills[2].Alcance); Igual(8, m.Equipamentos[0].Alcance);
+    Verdade(m.Log.Last().Texto.Contains("Raio de Fogo 24→6"), "faltou a crônica");
+    m.Skills[0].Alcance = 9;   // depois o mestre aumentou de novo: fica
+    Verdade(!Exemplos.AjustarDados(m), "rodou duas vezes");
+    Igual(9, m.Skills[0].Alcance);
+});
 Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m);

@@ -1763,3 +1763,4 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .campo-busca input::-webkit-search-cancel-button { display: none; }
 .campo-busca-conta { white-space: nowrap; font-size: .85em; }
 .nada-achado { margin: 6px 0; }
+

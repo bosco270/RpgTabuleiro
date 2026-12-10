@@ -418,4 +418,45 @@ public static class Exemplos
             ArmaId = arma?.Id, ArmaduraId = armadura?.Id, X = x, Y = y
         });
     }
+
+    // ------------------------------------------------ rebalanceamento de alcance (10/12/2026)
+
+    /// <summary>
+    /// Alcance novo das skills e armas de exemplo. Mesas antigas trazem valores de versões anteriores
+    /// (o D&D original vai a 24 ou 30 casas; depois foram 10 a 12); o mapa mínimo tem 18×12.
+    /// </summary>
+    private static readonly Dictionary<string, int> AlcanceSkills = new()
+    {
+        ["Raio de Fogo"] = 6, ["Raio de Gelo"] = 5, ["Chama Sagrada"] = 6, ["Cuspe do Pântano"] = 5,
+        ["Mísseis Mágicos"] = 8, ["Palavra Curativa"] = 6, ["Nuvem Venenosa"] = 6, ["Teia"] = 6,
+        ["Bola de Fogo"] = 10, ["Relâmpago"] = 8,
+        ["Tiro Certeiro"] = 8, ["Chuva de Flechas"] = 8, ["Pedrada Atordoante"] = 5,
+    };
+    private static readonly Dictionary<string, int> AlcanceArmas = new() { ["Arco Curto"] = 8, ["Funda"] = 5 };
+
+    /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
+    public const int AjustesAtuais = 1;
+
+    /// <summary>
+    /// Ajustes automáticos de dados, cada um uma vez só por mesa, quando o servidor carrega a mesa (ou um backup).
+    /// 1 (10/12/2026): encurta as skills e armas de exemplo que passam do alcance novo; as que o mestre
+    /// já encurtou na mão ficam como estão. Retorna true se mudou algo na mesa.
+    /// </summary>
+    public static bool AjustarDados(Mesa m)
+    {
+        if (m.AjustesFeitos >= AjustesAtuais) return false;
+        if (m.AjustesFeitos < 1)
+        {
+            var mudou = new List<string>();
+            foreach (var s in m.Skills.Where(s => s.Sistema == Sistemas.Dnd && !s.Proposta))
+                if (AlcanceSkills.TryGetValue(s.Nome, out var novo) && s.Alcance > novo) { mudou.Add($"{s.Nome} {s.Alcance}→{novo}"); s.Alcance = novo; }
+            foreach (var e in m.Equipamentos.Where(e => e.Tipo == TipoEquipamento.Arma))
+                if (AlcanceArmas.TryGetValue(e.Nome, out var novo) && e.Alcance > novo) { mudou.Add($"{e.Nome} {e.Alcance}→{novo}"); e.Alcance = novo; }
+            if (mudou.Count > 0)
+                MotorCombate.Registrar(m, "sistema", "🎯 Alcance rebalanceado nas skills e armas de exemplo (o mago precisa se posicionar para atirar): " +
+                    string.Join(", ", mudou) + ".");
+        }
+        m.AjustesFeitos = AjustesAtuais;
+        return true;
+    }
 }
