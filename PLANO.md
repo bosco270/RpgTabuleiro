@@ -40,7 +40,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Um marcador da jornada pode levar a um lugar (outro mapa): reino → Argentis → taverna, sem limite de níveis.
 - O mestre coordena (decidido): ao entrar ou voltar, a tela de todos vai junto. Caminho no topo ("Mapa do mundo › Argentis"),
   "⬑ Voltar" e os nomes do caminho para subir. Os jogadores só recebem o mapa onde o grupo está (nada de espiar os outros).
-- Talvez depois: um lugar abrir direto um mapa de batalha salvo no tabuleiro (Castelo Sombrio → masmorra).
+- Tabuleiro do lugar (feito): dentro de um lugar, o mestre escolhe um encontro (mapa + inimigos) ou um mapa salvo;
+  "⚔️ Ir para o tabuleiro" carrega e leva todos para o Tabuleiro. Decidido: carrega sempre como foi preparado
+  (voltar ao lugar = monstros descansados também); tirar um ou outro é manual. Bloqueado com combate ativo; Ctrl+Z desfaz.
 
 *Cards de itens (só para momentos especiais, decidido em 10/12)*
 - Nada de card no combate, nem para todo item, nem imagem obrigatória: o card é para o item raro, com lore.

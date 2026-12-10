@@ -1849,3 +1849,10 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
   position: absolute; top: -6px; right: -8px; font-size: .8rem; line-height: 1; padding: 2px 3px; border-radius: 8px;
   background: var(--latao); box-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none;
 }
+.jornada-tabuleiro { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.jornada-tabuleiro label { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--texto-claro-suave); }
+.jornada-tabuleiro select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; max-width: 260px; }
+.jornada-tabuleiro .botao { padding: 3px 12px; }
+.marcador.do-mestre { cursor: pointer; }
+.marcador.do-mestre.arrastavel { cursor: grab; }
+.jornada-sel .botao.ligado { border-color: var(--latao); color: var(--latao-claro); background: rgba(201,162,74,.12); }

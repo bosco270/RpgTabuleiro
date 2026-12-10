@@ -56,6 +56,8 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
   const [tela, setTela] = useState({ w: 800, h: 500 });
   const [proporcao, setProporcao] = useState(16 / 10);
   const [arrastando, setArrastando] = useState<{ id: number; x: number; y: number } | null>(null);
+  // onde o mouse pegou o marcador (a distância até a ponta) e se já passou do "tremidinho" de um clique
+  const pega = useRef<{ dx: number; dy: number; sx: number; sy: number; andou: boolean } | null>(null);
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [novoTipo, setNovoTipo] = useState("grupo");
   const [novoNome, setNovoNome] = useState("");
@@ -132,6 +134,9 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
             <span className="jornada-sel">
               <strong>{sel.nome}</strong>
               <button className="botao" onClick={() => { const n = prompt("Novo nome:", sel.nome); if (n) chamar("PUT", `/jornada/marcadores/${sel.id}`, { nome: n }); }}>Renomear</button>
+              <button className={`botao ${sel.fixo ? "ligado" : ""}`} aria-pressed={!!sel.fixo}
+                title={sel.fixo ? "Soltar para poder arrastar de novo" : "Prender no lugar: não mexe mais ao clicar ou arrastar"}
+                onClick={() => chamar("PUT", `/jornada/marcadores/${sel.id}/fixar`, { fixo: !sel.fixo })}>{sel.fixo ? "📌 Fixo" : "📌 Fixar"}</button>
               <button className="botao" onClick={() => chamar("POST", `/jornada/marcadores/${sel.id}/limpar-rastro`)}>Limpar rastro</button>
               <label className="jornada-leva">Leva a
                 <select value={sel.levaA ?? ""} onChange={async (e) => {
@@ -161,6 +166,37 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
                 : <span aria-current={i === caminho.length - 1 ? "location" : undefined}>{c.nome}</span>}</li>
             ))}
           </ol>
+          {dentro && mestre && (
+            <span className="jornada-tabuleiro">
+              <label>Tabuleiro deste lugar
+                <select value={j.tabuleiro ? `${j.tabuleiro.tipo}:${j.tabuleiro.id}` : ""} onChange={(e) => {
+                  const [tipo, id] = e.target.value.split(":");
+                  chamar("PUT", `/jornada/lugares/${j.id}/tabuleiro`, tipo ? { tipo, refId: Number(id) } : { tipo: null, refId: null });
+                }}>
+                  <option value="">Nenhum (só narrativa)</option>
+                  {(mesa.encontros?.length ?? 0) > 0 && (
+                    <optgroup label="Encontros (mapa + inimigos)">
+                      {mesa.encontros!.map((e) => <option key={e.id} value={`encontro:${e.id}`}>{e.nome} · {e.inimigos} inimigo{e.inimigos === 1 ? "" : "s"}</option>)}
+                    </optgroup>
+                  )}
+                  {(mesa.mapasSalvos?.length ?? 0) > 0 && (
+                    <optgroup label="Mapas salvos (só o terreno)">
+                      {mesa.mapasSalvos!.map((x) => <option key={x.id} value={`mapa:${x.id}`}>{x.nome}</option>)}
+                    </optgroup>
+                  )}
+                  {j.tabuleiro && j.tabuleiro.nome === null && <option value={`${j.tabuleiro.tipo}:${j.tabuleiro.id}`}>(apagado)</option>}
+                </select>
+              </label>
+              {j.tabuleiro?.nome && (
+                <button className="botao principal" disabled={!!mesa.combate?.ativo}
+                  title={mesa.combate?.ativo ? "Encerre o combate antes de trocar o tabuleiro" : `Carrega "${j.tabuleiro.nome}" e leva todos para o Tabuleiro`}
+                  onClick={() => {
+                    if (confirm(`Trocar o tabuleiro atual por "${j.tabuleiro!.nome}"?${j.tabuleiro!.tipo === "encontro" ? " Os inimigos que estão no tabuleiro saem e os do encontro entram inteiros." : ""} Dá para desfazer com Ctrl+Z.`))
+                      chamar("POST", `/jornada/lugares/${j.id}/ir-ao-tabuleiro`);
+                  }}>⚔️ Ir para o tabuleiro</button>
+              )}
+            </span>
+          )}
           {dentro && mestre && (
             <span className="jornada-lugar-acoes">
               <button className="link" onClick={() => { const n = prompt("Nome do lugar:", j.nome); if (n) chamar("PUT", `/jornada/lugares/${j.id}`, { nome: n }); }}>Renomear lugar</button>
@@ -200,22 +236,31 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
                 aoPegar={(e) => {
                   if (!mestre) return;
                   e.stopPropagation();
-                  (e.target as Element).setPointerCapture(e.pointerId);
                   setSelecionado(m.id);
+                  if (m.fixo) return;   // fixo: só seleciona
+                  (e.target as Element).setPointerCapture(e.pointerId);
+                  const f = fracao(e);
+                  pega.current = { dx: m.x - f.x, dy: m.y - f.y, sx: e.clientX, sy: e.clientY, andou: false };
                   setArrastando({ id: m.id, x: m.x, y: m.y });
                 }}
                 aoMover={(e) => {
-                  if (!arrastando || arrastando.id !== m.id) return;
-                  const f = fracao(e);
+                  if (!arrastando || arrastando.id !== m.id || !pega.current) return;
+                  const p0 = pega.current;
+                  // clique com a mão tremendo não é arrasto
+                  if (!p0.andou && Math.hypot(e.clientX - p0.sx, e.clientY - p0.sy) < 5) return;
+                  p0.andou = true;
+                  const g = fracao(e);
+                  const f = { x: Math.min(1, Math.max(0, g.x + p0.dx)), y: Math.min(1, Math.max(0, g.y + p0.dy)) };
                   setArrastando({ id: m.id, ...f });
                   // enquanto arrasta, os outros veem a carroça andando (no máximo ~6 vezes por segundo)
                   const agora = Date.now();
                   if (agora - ultimoEnvio.current > 160) { ultimoEnvio.current = agora; mover(m.id, f.x, f.y, false); }
                 }}
-                aoSoltar={(e) => {
+                aoSoltar={() => {
                   if (!arrastando || arrastando.id !== m.id) return;
-                  const f = fracao(e);
-                  mover(m.id, f.x, f.y, true).finally(() => setArrastando(null));
+                  const p0 = pega.current; pega.current = null;
+                  if (!p0?.andou) { setArrastando(null); return; }   // foi só um clique: não mexe
+                  mover(m.id, arrastando.x, arrastando.y, true).finally(() => setArrastando(null));
                 }} />
             );
           })}
@@ -237,10 +282,10 @@ function MarcadorNoMapa({ m, x, y, mestre, selecionado, aoEntrar, aoPegar, aoMov
   aoPegar: (e: React.PointerEvent) => void; aoMover: (e: React.PointerEvent) => void; aoSoltar: (e: React.PointerEvent) => void;
 }) {
   return (
-    <div className={`marcador ${mestre ? "arrastavel" : ""} ${selecionado ? "selecionado" : ""}`} style={{ left: x, top: y }}
+    <div className={`marcador ${mestre && !m.fixo ? "arrastavel" : ""} ${mestre ? "do-mestre" : ""} ${selecionado ? "selecionado" : ""}`} style={{ left: x, top: y }}
       onPointerDown={aoPegar} onPointerMove={aoMover} onPointerUp={aoSoltar} onClick={(e) => e.stopPropagation()}
       onDoubleClick={aoEntrar && ((e) => { e.stopPropagation(); aoEntrar(); })}
-      title={mestre ? `${m.nome} (arraste para mover${aoEntrar ? "; dois cliques para entrar com o grupo" : ""})` : m.nome}>
+      title={mestre ? `${m.nome} (${m.fixo ? "fixo" : "arraste para mover"}${aoEntrar ? "; dois cliques para entrar com o grupo" : ""})` : m.nome}>
       <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
         <path d="M23 57 L14 40 A20 20 0 1 1 32 40 Z" fill="#c9a24a" stroke="#5a4210" strokeWidth="2" />
         <circle cx="23" cy="22" r="16" fill="#ecdfbd" stroke="#5a4210" strokeWidth="1.5" />

@@ -548,6 +548,9 @@ public class MapaJornada
     public string? ImagemMapa { get; set; }
     public bool MostrarRastro { get; set; } = true;
     public List<Marcador> Marcadores { get; set; } = new();
+    /// <summary>Tabuleiro preparado para este lugar: "mapa" (mapa salvo) ou "encontro" (mapa + inimigos). Nulo = só narrativa.</summary>
+    public string? TabuleiroTipo { get; set; }
+    public int? TabuleiroId { get; set; }
 }
 
 /// <summary>
@@ -575,6 +578,8 @@ public class Marcador
     public string Nome { get; set; } = "";
     public double X { get; set; } = 0.5;
     public double Y { get; set; } = 0.5;
+    /// <summary>Fixo = não se arrasta (cidades, marcos). O mestre solta de novo quando quiser.</summary>
+    public bool Fixo { get; set; }
     /// <summary>Lugar (mapa) que este marcador abre: clicar nele leva todos para dentro. Só o mestre vê.</summary>
     public int? LevaA { get; set; }
     /// <summary>Por onde já passou (só para marcadores que viajam).</summary>

@@ -459,24 +459,7 @@ public static class EndpointsMesa
             q.ExigirMestre();
             if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar de encontro.");
             var e = m.Encontros.FirstOrDefault(x => x.Id == eid) ?? throw new RegraException("Encontro não encontrado.");
-            m.Mapa = JsonSerializer.Deserialize<Mapa>(JsonSerializer.Serialize(e.Mapa, MesaStore.Json), MesaStore.Json)!;
-            // tira os NPCs do tabuleiro atual e coloca os do encontro
-            m.Personagens.RemoveAll(p => p.Npc && p.NoTabuleiro);
-            foreach (var ini in e.Inimigos)
-            {
-                var n = Copia(ini);
-                n.Id = m.NovoId();
-                n.VidaAtual = Regras.VidaMax(n, m); n.Dnd.Morto = false;
-                m.Personagens.Add(n);
-            }
-            // heróis que ficaram em cima de pedra ou fora do mapa vão para a esquerda
-            foreach (var h in m.Personagens.Where(p => !p.Npc && p.NoTabuleiro))
-            {
-                bool ruim = !m.Mapa.Dentro(h.X!.Value, h.Y!.Value) || m.Mapa.Bloqueado(h.X.Value, h.Y.Value) ||
-                            m.Personagens.Any(o => o.Id != h.Id && o.Vivo && Grade.Corpo(h.Ancora, h.Tam).Any(o.Ocupa));
-                if (ruim && CasasLivresPerto(m, new Pos(1, m.Mapa.Altura / 2)).FirstOrDefault() is { } c) { h.X = c.X; h.Y = c.Y; }
-                else if (ruim) h.X = h.Y = null;
-            }
+            CarregarEncontro(m, e);
             MotorCombate.Registrar(m, "narracao", $"🗺️ Cenário: {e.Nome}.").Som = "pagina";
         }));
         mesa.MapDelete("/encontros/{eid:int}", (string id, int eid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
@@ -642,6 +625,29 @@ public static class EndpointsMesa
     private static string NomeItem(Mesa m, ItemInventario i) => i.Tipo == "equipamento"
         ? m.Equipamento(i.RefId)?.Nome ?? "item"
         : m.Consumiveis.FirstOrDefault(c => c.Id == i.RefId)?.Nome ?? "item";
+
+    /// <summary>Põe o mapa e os inimigos do encontro no tabuleiro (inimigos inteiros, como foram preparados).</summary>
+    internal static void CarregarEncontro(Mesa m, Encontro e)
+    {
+        m.Mapa = JsonSerializer.Deserialize<Mapa>(JsonSerializer.Serialize(e.Mapa, MesaStore.Json), MesaStore.Json)!;
+            // tira os NPCs do tabuleiro atual e coloca os do encontro
+            m.Personagens.RemoveAll(p => p.Npc && p.NoTabuleiro);
+            foreach (var ini in e.Inimigos)
+            {
+                var n = Copia(ini);
+                n.Id = m.NovoId();
+                n.VidaAtual = Regras.VidaMax(n, m); n.Dnd.Morto = false;
+                m.Personagens.Add(n);
+            }
+            // heróis que ficaram em cima de pedra ou fora do mapa vão para a esquerda
+            foreach (var h in m.Personagens.Where(p => !p.Npc && p.NoTabuleiro))
+            {
+                bool ruim = !m.Mapa.Dentro(h.X!.Value, h.Y!.Value) || m.Mapa.Bloqueado(h.X.Value, h.Y.Value) ||
+                            m.Personagens.Any(o => o.Id != h.Id && o.Vivo && Grade.Corpo(h.Ancora, h.Tam).Any(o.Ocupa));
+                if (ruim && CasasLivresPerto(m, new Pos(1, m.Mapa.Altura / 2)).FirstOrDefault() is { } c) { h.X = c.X; h.Y = c.Y; }
+                else if (ruim) h.X = h.Y = null;
+            }
+    }
 
     private static Personagem Copia(Personagem p) =>
         JsonSerializer.Deserialize<Personagem>(JsonSerializer.Serialize(p, MesaStore.Json), MesaStore.Json)!;

@@ -235,6 +235,8 @@ export interface Mesa {
 
 export interface Marcador {
   id: number; tipo: string; nome: string; x: number; y: number; rastro: { x: number; y: number }[];
+  /** Não se arrasta (cidades, marcos). */
+  fixo?: boolean;
   /** Só o mestre: o lugar (mapa) que este marcador abre. */
   levaA?: number | null;
 }
@@ -245,6 +247,8 @@ export interface Jornada {
   caminho: { id: number; nome: string }[];
   /** Só o mestre: todos os lugares preparados. */
   lugares?: { id: number; nome: string; tem: boolean }[] | null;
+  /** Só o mestre, dentro de um lugar: o tabuleiro preparado para ele (mapa salvo ou encontro). */
+  tabuleiro?: { tipo: "mapa" | "encontro"; id: number; nome: string | null } | null;
 }
 export interface Comentario { autor: string; cor: string | null; texto: string; quando: string }
 export interface PaginaDiario { id: number; titulo: string; data: string; texto: string; destaques: string[]; comentarios: Comentario[]; arquivada: boolean }

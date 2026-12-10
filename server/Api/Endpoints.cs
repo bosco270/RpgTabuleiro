@@ -28,6 +28,8 @@ public record LugarDto(string? Nome, int? MarcadorId);
 public record EntrarLugarDto(int LugarId);
 public record VoltarDto(int Nivel);
 public record LigarDto(int? LugarId);
+public record TabuleiroLugarDto(string? Tipo, int? RefId);
+public record FixarDto(bool Fixo);
 public record MarcadorDto(string? Tipo, string? Nome);
 public record MoverMarcadorDto(double X, double Y, bool Final);
 
@@ -389,13 +391,8 @@ public static class Endpoints
             q.ExigirMestre();
             if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar de mapa.");
             var s = m.MapasSalvos.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Mapa não encontrado.");
-            m.Mapa = MapaSalvo.Copiar(s.Mapa);
-            // quem ficou fora do mapa novo ou em cima de uma pedra sai do tabuleiro
-            int tirados = 0;
-            foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
-                if (!Grade.Cabe(m.Mapa, p.Ancora, p.Tam)) { p.X = p.Y = null; tirados++; }
-            MotorCombate.Registrar(m, "sistema", $"🗺️ O mestre abriu o mapa \"{s.Nome}\"." +
-                (tirados > 0 ? $" {tirados} personage{(tirados == 1 ? "m saiu" : "ns saíram")} do tabuleiro (ficaram fora do mapa ou em cima de algo)." : ""));
+            int tirados = CarregarMapaSalvo(m, s);
+            MotorCombate.Registrar(m, "sistema", $"🗺️ O mestre abriu o mapa \"{s.Nome}\"." + AvisoTirados(tirados));
         }));
         mesa.MapDelete("/mapas/{mid:int}", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -570,6 +567,7 @@ public static class Endpoints
         {
             q.ExigirMestre();
             var mk = m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.");
+            if (mk.Fixo) throw new RegraException($"{mk.Nome} está fixo. Solte o marcador para mover.");
             mk.X = Math.Clamp(dto.X, 0, 1);
             mk.Y = Math.Clamp(dto.Y, 0, 1);
             if (dto.Final)
@@ -614,6 +612,37 @@ public static class Endpoints
             if (dto.LugarId is int lid && m.Jornada.Lugar(lid) == null) throw new RegraException("Lugar não encontrado.");
             mk.LevaA = dto.LugarId;
         }));
+        // o tabuleiro preparado para um lugar: um mapa salvo ou um encontro (mapa + inimigos)
+        mesa.MapPut("/jornada/lugares/{lid:int}/tabuleiro", (string id, int lid, TabuleiroLugarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var l = m.Jornada.Lugar(lid) ?? throw new RegraException("Lugar não encontrado.");
+            if (dto.Tipo is not ("mapa" or "encontro") || dto.RefId is not int rid) { l.TabuleiroTipo = null; l.TabuleiroId = null; return; }
+            if (dto.Tipo == "mapa" && m.MapasSalvos.All(x => x.Id != rid)) throw new RegraException("Mapa não encontrado.");
+            if (dto.Tipo == "encontro" && m.Encontros.All(x => x.Id != rid)) throw new RegraException("Encontro não encontrado.");
+            l.TabuleiroTipo = dto.Tipo; l.TabuleiroId = rid;
+        }));
+        mesa.MapPost("/jornada/lugares/{lid:int}/ir-ao-tabuleiro", (string id, int lid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Combate?.Ativo == true) throw new RegraException("Encerre o combate antes de trocar o tabuleiro.");
+            var l = m.Jornada.Lugar(lid) ?? throw new RegraException("Lugar não encontrado.");
+            string nome;
+            if (l.TabuleiroTipo == "encontro" && m.Encontros.FirstOrDefault(x => x.Id == l.TabuleiroId) is { } e)
+            {
+                EndpointsMesa.CarregarEncontro(m, e);
+                nome = e.Nome;
+            }
+            else if (l.TabuleiroTipo == "mapa" && m.MapasSalvos.FirstOrDefault(x => x.Id == l.TabuleiroId) is { } s)
+            {
+                int tirados = CarregarMapaSalvo(m, s);
+                nome = s.Nome + AvisoTirados(tirados);
+            }
+            else throw new RegraException($"{l.Nome} não tem tabuleiro preparado.");
+            m.Cena = "tabuleiro";
+            MotorCombate.Registrar(m, "narracao", $"⚔️ {l.Nome}: o grupo chega a {nome}").Som = "pagina";
+        }));
+
         // o mestre leva todo mundo para dentro de um lugar (a tela de todos vai junto)
         mesa.MapPost("/jornada/entrar", (string id, EntrarLugarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -639,6 +668,11 @@ public static class Endpoints
             MotorCombate.Registrar(m, "narracao", onde == j && string.IsNullOrWhiteSpace(j.Nome) ? "🗺️ De volta ao mapa do mundo." : $"🗺️ De volta a {onde.Nome}.").Som = "pagina";
         }));
 
+        mesa.MapPut("/jornada/marcadores/{mid:int}/fixar", (string id, int mid, FixarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            (m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.")).Fixo = dto.Fixo;
+        }));
         mesa.MapPost("/jornada/marcadores/{mid:int}/limpar-rastro", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
@@ -1011,6 +1045,18 @@ public static class Endpoints
             p.MagicosIds.Remove(eid);
         }
     }
+
+    /// <summary>Troca o terreno do tabuleiro; quem ficou fora do mapa novo ou em cima de algo sai do tabuleiro.</summary>
+    internal static int CarregarMapaSalvo(Mesa m, MapaSalvo s)
+    {
+        m.Mapa = MapaSalvo.Copiar(s.Mapa);
+        int tirados = 0;
+        foreach (var p in m.Personagens.Where(p => p.NoTabuleiro))
+            if (!Grade.Cabe(m.Mapa, p.Ancora, p.Tam)) { p.X = p.Y = null; tirados++; }
+        return tirados;
+    }
+    internal static string AvisoTirados(int tirados) =>
+        tirados > 0 ? $" {tirados} personage{(tirados == 1 ? "m saiu" : "ns saíram")} do tabuleiro (ficaram fora do mapa ou em cima de algo)." : "";
 
     internal static string Limitar(string s, int max) => s.Length > max ? s[..max] : s;
 }
