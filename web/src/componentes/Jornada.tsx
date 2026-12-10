@@ -1,3 +1,5 @@
+import { PromptMapa } from "./PromptMapa";
+import { promptJornada } from "../jogo/promptsMapa";
 import { useEffect, useRef, useState } from "react";
 import type { Marcador, Mesa } from "../tipos";
 import type { Ping } from "../estado";
@@ -156,6 +158,11 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
         </div>
       )}
 
+      {mestre && (
+        <PromptMapa titulo={dentro ? `Prompt para gerar o mapa de ${j.nome}` : "Prompt para gerar o mapa do mundo"}
+          gerar={(cena) => promptJornada(dentro ? j.nome : null, cena)} rotulo={dentro ? `Como é ${j.nome}` : "Como é o mundo"}
+          exemplo={dentro ? "Cidade portuária com muralhas, um castelo no morro, mercado no centro e docas ao sul" : "Um continente com deserto a oeste, montanhas geladas ao norte, um vulcão a leste e ilhas flutuantes"} />
+      )}
       {(dentro || mestre) && (
         <nav className="jornada-caminho" aria-label="Onde o grupo está">
           {dentro && mestre && <button className="botao" onClick={() => voltar(caminho.length - 1)} title="Voltar um nível">⬑ Voltar</button>}

@@ -1856,3 +1856,16 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .marcador.do-mestre { cursor: pointer; }
 .marcador.do-mestre.arrastavel { cursor: grab; }
 .jornada-sel .botao.ligado { border-color: var(--latao); color: var(--latao-claro); background: rgba(201,162,74,.12); }
+
+/* ===================================================================== PROMPT DE MAPA */
+.prompt-mapa { border: 1px solid var(--latao-escuro); border-radius: var(--raio-pequeno); margin: 6px 0; }
+.prompt-mapa summary { cursor: pointer; padding: 6px 10px; color: var(--latao-claro); font-size: .9rem; }
+.prompt-mapa summary:focus-visible { outline: 2px solid var(--latao-claro); outline-offset: 1px; }
+.prompt-mapa[open] summary { border-bottom: 1px solid var(--latao-escuro); }
+.prompt-mapa-corpo { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.prompt-mapa-corpo p { margin: 0; font-size: .85rem; }
+.prompt-mapa-corpo label { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; }
+.prompt-mapa-corpo textarea { width: 100%; box-sizing: border-box; background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 6px 8px; font: inherit; font-size: .85rem; resize: vertical; }
+.prompt-mapa-corpo textarea[readonly] { font-family: var(--fonte-mono, monospace); font-size: .78rem; color: var(--texto-claro-suave); }
+.prompt-mapa-corpo .botao { align-self: flex-start; }
+.jornada > .prompt-mapa { margin: 0 12px 4px; }
