@@ -8,6 +8,7 @@ import { JanelaFicha } from "./componentes/JanelaFicha";
 import { Diario, MesaInfo, Wiki } from "./componentes/Lateral";
 import { FaixaPedidos, JanelaRevelacao, Relogio } from "./componentes/Avisos";
 import { Bau } from "./componentes/Bau";
+import { CriarPersonagem } from "./componentes/CriarPersonagem";
 import { JanelaPromptMapa } from "./componentes/PromptMapa";
 import { Inicio } from "./componentes/Inicio";
 import { Tabuleiro, type Modo } from "./componentes/Tabuleiro";
@@ -74,6 +75,9 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [cena, setCena] = useState<"tabuleiro" | "jornada">("tabuleiro");
   const [abaLateral, setAbaLateral] = useState<"cronica" | "diario" | "wiki" | "mesa">("cronica");
   const [mochilaDe, setMochilaDe] = useState<number | null>(null);
+  const [criando, setCriando] = useState(false);
+  // o herói que o jogador acabou de criar: a ficha abre assim que ele chega na mesa
+  const [fichaDoNovo, setFichaDoNovo] = useState<string | null>(null);
   const [ajustes, setAjustes] = useState(false);
   const [promptMapa, setPromptMapa] = useState(false);
   const [modo, setModo] = useState<Modo>({ tipo: "nada" });
@@ -189,6 +193,11 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   useEffect(() => { if (papel === "mestre") setPainelAberto(true); }, [papel]);
   // todo mundo acompanha a cena que o mestre escolheu (dá para espiar a outra)
   useEffect(() => { if (mesa?.cena) setCena(mesa.cena); }, [mesa?.cena]);
+  useEffect(() => {
+    if (!fichaDoNovo || !mesa) return;
+    const p = mesa.personagens.find((x) => x.nome === fichaDoNovo && x.criadoPor === jogadorId);
+    if (p) { setMochilaDe(p.id); setFichaDoNovo(null); }
+  }, [mesa, fichaDoNovo, jogadorId]);
   // o mestre entrou ou saiu de um lugar da jornada: todo mundo vai junto, mesmo quem estava olhando o tabuleiro
   useEffect(() => { if (mesa?.cena === "jornada") setCena("jornada"); }, [mesa?.jornada.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // som ambiente escolhido pelo mestre
@@ -634,7 +643,18 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           }}
           aoAtualizar={async (d) => { await acao("PUT", "/eu", d, "Salvo"); }}
           aoAssumir={async (pid) => { if (await acao("POST", `/personagens/${pid}/assumir`)) setJanelaEntrar(false); }}
-          aoSoltar={async (pid) => { await acao("POST", `/personagens/${pid}/soltar`); }} />
+          aoSoltar={async (pid) => { await acao("POST", `/personagens/${pid}/soltar`); }}
+          aoCriar={papel === "jogador" ? () => { setJanelaEntrar(false); setCriando(true); } : undefined} />
+      )}
+
+      {criando && papel === "jogador" && (
+        <CriarPersonagem mesa={mesa} cor={mesa.jogadores.find((j) => j.id === jogadorId)?.cor ?? "#3fa34d"}
+          aoFechar={() => setCriando(false)}
+          aoCriar={async (d) => {
+            const ok = await acao("POST", "/personagens/meu", d, `${d.nome} criado!`);
+            if (ok) setFichaDoNovo(d.nome);
+            return ok;
+          }} />
       )}
 
       {mochila && (

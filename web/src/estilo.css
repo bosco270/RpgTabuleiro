@@ -1870,3 +1870,26 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .prompt-mapa-corpo textarea[readonly] { font-family: var(--fonte-mono, monospace); font-size: .78rem; color: var(--texto-claro-suave); }
 .prompt-mapa-corpo .botao { align-self: flex-start; }
 .modal .prompt-mapa-corpo { padding: 10px 0; }
+
+/* ===================================================================== CRIAR PERSONAGEM (jogador) */
+.escolher-personagem button.criar-novo { border-style: dashed; }
+.criar-mais { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.6rem; border-radius: 50%; border: 2px dashed currentColor; opacity: .7; flex: none; }
+.criar-personagem { display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow-y: auto; }
+.criar-personagem fieldset { border: 1px solid var(--latao-escuro); border-radius: var(--raio-pequeno); padding: 8px 10px 10px; margin: 0; }
+.criar-personagem legend { padding: 0 4px; }
+.criar-visual { display: flex; flex-wrap: wrap; gap: 8px; }
+.criar-visual button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; background: none; border: 2px solid transparent; border-radius: var(--raio-pequeno); cursor: pointer; color: inherit; font: inherit; font-size: .85rem; }
+.criar-visual button.ativo { border-color: var(--latao); background: rgba(201,162,74,.12); }
+.criar-visual button:focus-visible { outline: 2px solid var(--latao-claro); outline-offset: 1px; }
+.criar-arquetipo { display: flex; flex-direction: column; gap: 6px; }
+.criar-personagem .criar-opcao { flex-direction: row; }
+.criar-opcao { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: var(--raio-pequeno); border: 1px solid transparent; cursor: pointer; }
+.criar-opcao.ativo { border-color: var(--latao); background: rgba(201,162,74,.1); }
+.criar-opcao input { margin-top: 4px; flex: none; }
+.criar-opcao em { display: block; font-size: .85rem; opacity: .85; }
+.criar-atributos { display: flex; flex-direction: column; gap: 6px; }
+.criar-atr { display: grid; grid-template-columns: 70px 190px 1fr; gap: 10px; align-items: center; }
+.criar-valor { font-weight: 700; font-size: 1.05rem; }
+.criar-resumo { margin: 0; font-weight: 600; }
+.aviso-campo { color: #d9534f; font-size: .85rem; }
+@media (max-width: 560px) { .criar-atr { grid-template-columns: 64px 1fr; } .criar-atr > .sutil { grid-column: 1 / -1; } }

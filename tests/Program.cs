@@ -570,6 +570,24 @@ Teste("barreira invisível bloqueia passo e visão como um muro", () =>
     var d = ObjetosMapa.De("barreira");
     Verdade(ObjetosMapa.Valido("barreira") && d.BloqueiaPasso && d.BloqueiaVisao, "a barreira deveria bloquear tudo");
 });
+Teste("jogador cria o próprio herói: arquétipo, matriz padrão na ordem dele, limite e nome repetido", () =>
+{
+    var (m, _) = MesaDoBau();
+    m.Arquetipos.Add(new Arquetipo { Id = 70, Nome = "Conjurador", DadoVida = 6, Conjurador = "completo", AtributoMagia = Atributo.Int,
+        Resistencias = new() { Atributo.Int, Atributo.Sab }, Prioridade = new() { Atributo.Int, Atributo.Con, Atributo.Des, Atributo.Sab, Atributo.Car, Atributo.For } });
+    var ana = m.Jogadores[0];
+    var ordem = new List<Atributo> { Atributo.Int, Atributo.Des, Atributo.Con, Atributo.Sab, Atributo.Car, Atributo.For };
+    var p = CriacaoHeroi.Criar(m, ana, "Thalia", "Aprendiz fugida da torre", "mago", 70, ordem);
+    Verdade(p.JogadorId == 1 && p.CriadoPor == 1 && !p.Npc && p.X == null && p.Level == 1, "não ficou com a Ana / fora do tabuleiro");
+    Verdade(p.Dnd.Int == 15 && p.Dnd.Des == 14 && p.Dnd.Con == 13 && p.Dnd.For == 8, $"matriz errada: INT {p.Dnd.Int} DES {p.Dnd.Des}");
+    Verdade(p.Dnd.VidaMax == 7 && p.VidaAtual == 7, $"vida d6 + CON(+1) = 7, veio {p.Dnd.VidaMax}");
+    Verdade(p.Dnd.Ca == 12 && p.Dnd.Espacos[0] == 2 && p.Dnd.Conjurador == "completo", "CA/espaços do conjurador");
+    try { CriacaoHeroi.Criar(m, ana, "thalia", null, null, null, null); throw new Exception("aceitou nome repetido"); } catch (RegraException) { }
+    CriacaoHeroi.Criar(m, ana, "Segunda", null, "ladino", null, null);
+    try { CriacaoHeroi.Criar(m, ana, "Terceira", null, null, null, null); throw new Exception("passou do limite"); } catch (RegraException) { }
+    m.JogadoresCriam = false;
+    try { CriacaoHeroi.Criar(m, m.Jogadores[1], "Do Beto", null, null, null, null); throw new Exception("criou com a criação fechada"); } catch (RegraException) { }
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

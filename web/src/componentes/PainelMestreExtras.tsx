@@ -292,6 +292,15 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
     <div className="aba form">
       <SecaoSistema mesa={mesa} chamar={chamar} />
       <section className="secao-propostas">
+        <h3>Personagens dos jogadores</h3>
+        <label className="check">
+          <input type="checkbox" checked={mesa.jogadoresCriam !== false} onChange={(e) => chamar("PUT", "/criacao", { ligado: e.target.checked })} />
+          Jogadores podem criar o próprio herói pelo convite
+        </label>
+        <p className="sutil">Nome, aparência, arquétipo e atributos pela matriz padrão (15, 14, 13, 12, 10, 8), no nível 1. Cada jogador cria até 2.
+          O herói nasce fora do tabuleiro e sem skills: você posiciona, dá as skills e ajusta a ficha como quiser.</p>
+      </section>
+      <section className="secao-propostas">
         <h3>Skills dos jogadores</h3>
         <label className="check">
           <input type="checkbox" checked={!!mesa.jogadoresPropoem} onChange={(e) => chamar("PUT", "/propostas", { ligado: e.target.checked })} />

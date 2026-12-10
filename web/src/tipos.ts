@@ -90,6 +90,8 @@ export interface Personagem {
   /** Tamanho em casas de lado: 1 (pequeno/médio), 2 (grande), 3 (enorme), 4 (imenso). x/y é a casa de cima à esquerda. */
   tamanho?: number;
   id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
+  /** Jogador que criou este herói pelo convite. */
+  criadoPor?: number | null;
   historia: string; imagem: string | null;
   /** Poses opcionais: na hora do golpe e na hora de conjurar. */
   imagemGolpe?: string | null; imagemCast?: string | null;
@@ -219,6 +221,8 @@ export interface Mesa {
   mapasSalvos?: MapaSalvo[] | null;
   /** Jogadores podem propor skills para os próprios personagens. */
   jogadoresPropoem?: boolean;
+  /** Jogadores criam o próprio herói pelo convite. */
+  jogadoresCriam?: boolean;
   /** D&D: arquétipos opcionais (só o mestre recebe). */
   arquetipos?: Arquetipo[] | null;
   consumiveis: Consumivel[];

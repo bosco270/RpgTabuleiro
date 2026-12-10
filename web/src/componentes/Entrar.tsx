@@ -6,7 +6,7 @@ import { MiniaturaSvg } from "./Miniatura";
 export const CORES_JOGADOR = ["#3fa34d", "#2e86de", "#e67e22", "#9b59b6", "#e84393", "#f1c40f", "#16a085", "#ecf0f1"];
 
 /** Janela para entrar na mesa, escolher cor, dados e personagem. */
-export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumir, aoSoltar, aoFechar }: {
+export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumir, aoSoltar, aoCriar, aoFechar }: {
   mesa: Mesa;
   papel: Papel;
   jogadorId: number | null;
@@ -14,6 +14,8 @@ export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumi
   aoAtualizar: (dados: { nome?: string; cor?: string; skin?: string }) => Promise<void>;
   aoAssumir: (pid: number) => Promise<void>;
   aoSoltar: (pid: number) => Promise<void>;
+  /** Abre a criação do próprio herói (quando o mestre deixa). */
+  aoCriar?: () => void;
   aoFechar?: () => void;
 }) {
   const eu = mesa.jogadores.find((j) => j.id === jogadorId);
@@ -22,6 +24,7 @@ export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumi
   const [skin, setSkin] = useState(eu?.skin ?? (papel === "mestre" ? mesa.skinMestre : "esmeralda"));
   const entrou = papel === "jogador";
   const livres = mesa.personagens.filter((p) => !p.npc && (p.jogadorId === null || p.jogadorId === jogadorId));
+  const podeCriar = !!aoCriar && !!mesa.jogadoresCriam && mesa.personagens.filter((p) => p.criadoPor === jogadorId).length < 2;
 
   return (
     <div className="modal-fundo" role="dialog" aria-modal="true" aria-labelledby="entrar-titulo">
@@ -53,7 +56,13 @@ export function Entrar({ mesa, papel, jogadorId, aoEntrar, aoAtualizar, aoAssumi
         {entrou && (
           <fieldset className="escolher-personagem">
             <legend>Seu personagem</legend>
-            {livres.length === 0 && <p className="sutil">Nenhum personagem livre. Peça ao mestre para criar um.</p>}
+            {podeCriar && (
+              <button type="button" className="criar-novo" onClick={aoCriar}>
+                <span className="criar-mais" aria-hidden>+</span>
+                <span><strong>Criar meu personagem</strong><em>Nome, aparência, estilo de jogo e atributos</em></span>
+              </button>
+            )}
+            {livres.length === 0 && !podeCriar && <p className="sutil">Nenhum personagem livre. Peça ao mestre para criar um.</p>}
             <p className="sutil">Depois de escolher, dá para trocar o bonequinho por uma imagem sua no botão "Trocar imagem" da ficha. O "📖 Guia" do topo explica tudo.</p>
             {livres.map((p) => {
               const meu = p.jogadorId === jogadorId;

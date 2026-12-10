@@ -28,6 +28,7 @@ public record LugarDto(string? Nome, int? MarcadorId);
 public record EntrarLugarDto(int LugarId);
 public record VoltarDto(int Nivel);
 public record LigarDto(int? LugarId);
+public record CriarHeroiDto(string? Nome, string? Historia, string? Visual, int? ArquetipoId, List<Atributo>? Ordem);
 public record TabuleiroLugarDto(string? Tipo, int? RefId);
 public record FixarDto(bool Fixo);
 public record MarcadorDto(string? Tipo, string? Nome);
@@ -134,6 +135,18 @@ public static class Endpoints
             if (m.Combate?.Ativo == true && m.Combate.Ordem.Contains(pid))
                 throw new RegraException("Esse personagem está no combate. Encerre o combate antes.");
             m.Personagens.RemoveAll(p => p.Id == pid);
+        }));
+
+        // o jogador cria o próprio herói pelo convite
+        mesa.MapPost("/personagens/meu", (string id, CriarHeroiDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var j = q.Jogador ?? throw new UnauthorizedAccessException("Entre na mesa primeiro.");
+            CriacaoHeroi.Criar(m, j, dto.Nome ?? "", dto.Historia, dto.Visual, dto.ArquetipoId, dto.Ordem);
+        }));
+        mesa.MapPut("/criacao", (string id, PropostasDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.JogadoresCriam = dto.Ligado;
         }));
 
         mesa.MapPost("/personagens/{pid:int}/assumir", (string id, int pid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>

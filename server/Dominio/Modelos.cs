@@ -88,6 +88,8 @@ public class Mesa
     public List<Arquetipo> Arquetipos { get; set; } = new();
     /// <summary>Jogadores podem propor skills para os próprios personagens (o mestre aprova, ajusta ou recusa).</summary>
     public bool JogadoresPropoem { get; set; }
+    /// <summary>Jogadores podem criar o próprio herói pelo convite (nome, visual, arquétipo e atributos). Ligado por padrão.</summary>
+    public bool JogadoresCriam { get; set; } = true;
     /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
     public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
@@ -209,6 +211,8 @@ public class Personagem
     public bool Npc { get; set; }
     public int? JogadorId { get; set; }
     public string Historia { get; set; } = "";
+    /// <summary>Jogador que criou este herói pelo convite (conta para o limite de cada um).</summary>
+    public int? CriadoPor { get; set; }
     /// <summary>Imagem própria do bonequinho (já convertida pela tela). Null = bonequinho padrão.</summary>
     public string? Imagem { get; set; }
     /// <summary>Poses opcionais do mesmo personagem: na hora do golpe e ao conjurar.</summary>

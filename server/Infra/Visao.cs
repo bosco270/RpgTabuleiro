@@ -69,7 +69,11 @@ public static class Visao
             m.Sistema,
             m.SorteSuave,
             m.JogadoresPropoem,
-            Arquetipos = mestre ? m.Arquetipos : null,
+            m.JogadoresCriam,
+            // o jogador vê os arquétipos para montar o próprio herói (só o que precisa para escolher)
+            Arquetipos = mestre ? (object)m.Arquetipos : m.JogadoresCriam
+                ? m.Arquetipos.Select(a => new { a.Id, a.Nome, a.Descricao, a.DadoVida, a.Conjurador, a.AtaquesExtras, a.Prioridade, a.Resistencias, a.AtributoMagia, a.Deslocamento })
+                : null,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,
@@ -95,7 +99,7 @@ public static class Visao
 
     private static object Personagem(Personagem p, Mesa m) => new
     {
-        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Tamanho, p.JogadorId, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
+        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Tamanho, p.JogadorId, p.CriadoPor, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.Dnd,
         Dnd2 = new
         {

@@ -88,6 +88,23 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Preparar em lista e detalhe: o que existe já funciona.
 - Ajuste exato de vida na ficha: o botão Reviver basta; ninguém precisa mexer na vida dos monstros na mão.
 
+## Feedback de testadores
+
+*Testador 1 (10/12/2026): joga e mestra RPG de mesa há mais de 10 anos.*
+- Achou estranho o "meio-termo": baseado no 5e, mas sem classes e sem todas as mecânicas. Para quem já conhece,
+  faria sentido ser 5e completo; para quem está começando, uma versão leve faz sentido.
+- Reconheceu que condições, superfícies e saque são bem *Baldur's Gate 3*, mais que o D&D de mesa.
+- Prefere combate "de tabuleiro", sem tudo automático: automação demais tira parte da graça para ele.
+- Prefere as regras do SRD 5.2.1 (D&D 2024) às do 5.1.
+
+O que mudou por causa disso:
+- **Posicionamento (decidido):** é um *jogo* de RPG tático de mesa, sandbox e customizável, com regras próprias
+  inspiradas no 5e; não um gerenciador de mesa genérico nem "D&D". README, Guia, REGRAS e textos do app ajustados.
+- Público-alvo: quem está começando e quem curte RPG tático de computador. Mestre veterano que quer 5e completo
+  não é o alvo (Foundry e Roll20 já atendem bem).
+- Ideias anotadas (nada decidido): maestria de armas do SRD 5.2.1 (combina com o construtor);
+  um modo "dados na mesa", em que cada um rola o dado físico e digita o resultado, para quem gosta de rolar.
+
 ## Decisões
 
 **Sistema de regras**
