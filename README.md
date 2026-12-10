@@ -1,13 +1,34 @@
 # RPG Tabuleiro
 
-Mesa de RPG tática em grade para jogar com os amigos pelo navegador. O mestre monta o mundo e
-controla os inimigos; os jogadores entram por um link de convite e jogam ao mesmo tempo, com o
-combate por turnos num tabuleiro e uma crônica que narra cada golpe com os dados rolados.
-Inspirado no combate de *Divinity: Original Sin*.
+**Um jogo de RPG tático de mesa, sandbox e totalmente customizável**, para jogar com os amigos pelo navegador.
+O mestre cria o mundo do zero: heróis, monstros, skills, itens, mapas e segredos. Os jogadores entram por um
+link e jogam juntos, em tempo real, com combate por turnos num tabuleiro em grade e uma crônica que narra cada
+golpe com os dados rolados.
+
+Não é um gerenciador de mesa para qualquer sistema: é um jogo com **regras próprias**, construído em cima da base
+do 5e (d20 contra a CA, vantagem, espaços de magia) e com o tempero dos RPGs táticos de computador, como
+*Baldur's Gate 3* e *Divinity: Original Sin*: superfícies que reagem entre si, condições, saque e cenário que
+importa. Sem classes fechadas: cada personagem é montado com arquétipos e skills que a própria mesa cria.
 
 ![Mesa em jogo na visão isométrica: heróis e goblins num campo com rio, árvores e cercas](docs/tabuleiro.png)
 
-- O **mestre** cria a mesa, os personagens, os inimigos, os itens, as magias e o mapa, e joga pelos NPCs.
+## O que faz dele diferente
+
+- **Construtor de skills**: magias, golpes, buffs, curas, teleportes e invocações, com alcance, área
+  (explosão, linha, cone ou um formato desenhado à mão), condições e superfícies. O construtor avisa quando
+  algo está forte ou fraco demais para o nível.
+- **Arquétipos em vez de classes**: Combatente, Conjurador, Especialista e Híbrido ajudam quem está começando a
+  montar o personagem, e todos são editáveis.
+- **Tabuleiro vivo**: fogo no óleo explode, gelo na água congela, lama atrasa quem passa, arbusto esconde quem
+  está atrás. Criaturas grandes ocupam várias casas.
+- **Ferramentas de jogo para o mestre**: o **baú** de cenas e segredos revelados com um play (com teste secreto e
+  botões de escolha para o jogador), a **jornada** por mapas com lugares dentro de lugares
+  (reino → cidade → taverna) e um tabuleiro preparado para cada lugar.
+- **Para começar rápido**: toda mesa nova já vem com heróis, monstros, itens, skills e um mapa de exemplo.
+
+## Como é jogar
+
+- O **mestre** cria a mesa, os personagens, os inimigos, os itens, as skills e o mapa, e joga pelos NPCs.
 - Cada **jogador** entra pelo link de convite, escolhe nome, cor e dados, e pega um personagem.
 - Tudo atualiza **na hora** para todo mundo (SignalR), sem recarregar a página.
 - Os **dados rolam na tela** com os mesmos valores que o servidor tirou, e a **crônica** conta cada ação
@@ -22,24 +43,20 @@ Inspirado no combate de *Divinity: Original Sin*.
 
 ## O que tem
 
-**Regras: D&D**
-- Mecânica inspirada no SRD 5e.
-  - d20 contra a CA, crítico no 20, vantagem e desvantagem.
+**Regras**
+- Regras próprias, com a base inspirada no SRD 5.1 (veja os [créditos](#créditos)).
+  - d20 contra a CA, crítico no 20, vantagem e desvantagem (o mestre decide quando, olhando a cena).
   - Turno com ação, ação bônus, movimento e reação (ataque de oportunidade).
-  - Magias com ataque ou teste de resistência, espaços de magia por nível, truques à vontade e golpes com
-    usos por descanso.
+  - Skills com ataque ou teste de resistência, espaços de magia por nível, truques à vontade e golpes com
+    usos por descanso, inclusive golpes que usam a arma equipada.
   - Testes contra a morte (e atacar herói caído), descanso curto e longo, pontos de atributo nos níveis 4, 8, 12, 16 e 19.
   - **Sorte suave** opcional para quem está começando: dado de dano e de cura nunca rola menos que a metade.
-  - **Sem classes obrigatórias**: a ficha guarda só a progressão (tipo de conjurador e ataque extra), e
-    **arquétipos** opcionais (Combatente, Conjurador, Especialista, Híbrido) ajudam a montar personagens sem
-    decidir as skills de ninguém.
-  - Equipamento do jeito do D&D: duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
+  - **Sem classes**: a ficha guarda só a progressão (tipo de conjurador e ataque extra), e os **arquétipos**
+    opcionais ajudam a montar personagens sem decidir as skills de ninguém.
+  - Equipamento: armas de uma e de duas mãos, armadura leve, média e pesada, itens mágicos com sintonização,
     consumíveis e pergaminhos.
-  - A mesa nova vem com **skills de exemplo**: magias clássicas (Raio de Fogo, Mísseis Mágicos, Bola de Fogo,
-    Relâmpago, Curar Ferimentos...), golpes de guerreiro com usos por descanso e golpes próprios para cada monstro.
-    O resto (e o que mais quiserem) a mesa cria, com uma ajuda que avisa quando algo foge do comum no D&D.
-- O antigo sistema **Legado** (pontos de ação) saiu do jogo. Mesa ou backup que ainda esteja nele passa sozinho
-  para o D&D quando o servidor carrega.
+  - A mesa nova vem com **skills de exemplo** (Raio de Fogo, Mísseis Mágicos, Bola de Fogo, Relâmpago,
+    Curar Ferimentos, Ímpeto...) e golpes próprios para cada monstro. O resto a mesa cria.
 
 **Combate**
 - **Criaturas grandes** (2×2, 3×3, 4×4): ocupam as casas todas, só passam onde cabem e são atingidas por qualquer lado.
@@ -61,14 +78,17 @@ Inspirado no combate de *Divinity: Original Sin*.
 - **Bestiário** e **encontros salvos** para preparar a sessão; **biblioteca** para levar magias,
   itens e monstros para outra mesa; **backup** da mesa inteira.
 - **Diário** de sessões com arquivo, **wiki** do mundo com segredos do mestre e **jornada**
-  (o grupo andando num mapa do mundo, com lugares dentro dele: reino → cidade → taverna).
+  (o grupo andando num mapa do mundo, com lugares dentro dele: reino → cidade → taverna; cada lugar pode ter um
+  tabuleiro pronto para a luta).
 - **Baú do mestre**: cenas e segredos preparados antes, revelados com um play para todos ou só para alguns,
-  com teste secreto (só quem passa vê).
+  com teste secreto (só quem passa vê) e botões de escolha para o jogador responder.
+- **Barreira invisível** para pôr em cima das paredes de uma imagem de fundo, e um **prompt pronto** (em Ajustes)
+  para gerar mapas numa IA de imagem.
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 
 Quem chega agora tem o **📖 Guia** dentro do app (no topo da mesa e na tela inicial), com o passo a passo para
-jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): as regras do D&D e depois o tabuleiro e os efeitos. O que vem pela frente está no [PLANO.md](PLANO.md).
+jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): a base do combate e depois o tabuleiro e os efeitos. O que vem pela frente está no [PLANO.md](PLANO.md).
 
 ---
 
@@ -89,8 +109,8 @@ As mesas ficam na pasta `data`, ao lado do programa. O **LEIA-ME.txt** do zip ex
 o zip e publica na página de Releases (`.github/workflows/release-windows.yml`).
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 ---
@@ -130,8 +150,8 @@ sudo ufw allow 8090/tcp
 
 ### 3. Começar a jogar
 
-1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem no
-   sistema D&D, com heróis, inimigos e itens de exemplo e um mapa de 24×16. As magias são criadas pela mesa.
+1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem
+   com heróis, inimigos, itens e skills de exemplo e um mapa de 24×16.
 2. Guarde o **link do mestre** (botão "Link do mestre"). É ele que dá acesso de mestre.
 3. Mande para os jogadores o **convite** (botão "Copiar convite").
 
@@ -228,8 +248,8 @@ cd tests
 dotnet run
 ```
 
-São 84 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
-condições, superfícies (lama e quem atravessa), invocação, saque, resumo, a conversão das mesas antigas e as regras do D&D (acerto contra a CA,
+São 93 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
+condições, superfícies (lama e quem atravessa), invocação, saque, resumo, baú, a conversão das mesas antigas e as regras de combate (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
 descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de
 conjurador e arquétipos). Não precisam de pacote extra.
@@ -289,7 +309,7 @@ e molduras sem mexer nas regras. O resumo de uma linha e os filtros ficam na tel
 | `M`          | mover                                 |
 | `A`          | atacar                                |
 | `1`–`9`      | magias e skills                       |
-| `D`          | Disparada (D&D: gasta a ação para andar de novo) |
+| `D`          | Disparada (gasta a ação para andar de novo) |
 | `I` / `F`    | ficha e mochila                       |
 | `P`          | passar o turno                        |
 | `V`          | trocar a vista (Normal / Precisão)    |
@@ -300,7 +320,8 @@ e molduras sem mexer nas regras. O resumo de uma linha e os filtros ficam na tel
 
 ## Créditos
 
-A mecânica do sistema D&D é inspirada no System Reference Document 5.1 da Wizards of the Coast LLC,
+RPG Tabuleiro não é um produto oficial de Dungeons & Dragons nem tem relação com a Wizards of the Coast.
+A base das regras é inspirada no System Reference Document 5.1 da Wizards of the Coast LLC,
 disponível em https://dnd.wizards.com/resources/systems-reference-document e publicado sob a licença
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). As skills de exemplo
 (Bola de Fogo, Mísseis Mágicos, Curar Ferimentos...) usam nomes e números de magias desse documento, adaptados

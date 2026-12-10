@@ -1,31 +1,32 @@
 # Regras do RPG Tabuleiro
 
-Este é o manual das regras. As mesas jogam no sistema **D&D**: d20 contra a CA, ação e ação bônus, espaços de magia.
+Este é o manual das regras. O jogo tem **regras próprias**, com a base inspirada no 5e (SRD 5.1): d20 contra a CA,
+ação e ação bônus, espaços de magia. Quando o texto diz "no 5e", é a referência de onde a regra veio.
 As contas ficam em `server/Dominio/RegrasDnd.cs` e o combate em `server/Dominio/MotorCombate.Dnd.cs`.
 
 O antigo sistema **Legado** (pontos de ação, armadura fixa, aparo) **saiu do jogo**. Uma mesa ou um backup que ainda
-esteja nele passa sozinho para o D&D quando o servidor o carrega: o combate pela metade é encerrado, a vida volta cheia pela
-ficha D&D (que pode precisar de ajuste) e as skills antigas ficam guardadas, mas escondidas.
+esteja nele passa sozinho para as regras atuais quando o servidor o carrega: o combate pela metade é encerrado, a vida volta cheia pela
+ficha nova (que pode precisar de ajuste) e as skills antigas ficam guardadas, mas escondidas.
 
 Para balancear, mude os números em `RegrasDnd.cs` e rode os testes (`tests/`).
 
-O manual tem duas partes: [as regras do D&D](#parte-1-sistema-dd) e [o tabuleiro e os efeitos](#parte-2-tabuleiro-e-efeitos).
+O manual tem duas partes: [a base do combate](#parte-1-base-do-combate) e [o tabuleiro e os efeitos](#parte-2-tabuleiro-e-efeitos).
 
 ---
 
-# Parte 1: Sistema D&D
+# Parte 1: Base do combate
 
 ## Ficha
 - **6 atributos** (FOR, DES, CON, INT, SAB, CAR), de 1 a 30. **Modificador = (valor − 10) ÷ 2**, para baixo.
 - **Proficiência** pelo nível: +2 (1–4), +3 (5–8), +4 (9–12), +5 (13–16), +6 (17–20). Não há classes:
   todo mundo é proficiente com as próprias armas (veja Progressão e Arquétipos).
 - **Vida máxima, CA e deslocamento** são escritos na ficha. A CA escrita vale para quem está sem armadura;
-  com armadura do D&D, a CA é calculada por ela (veja Equipamento).
+  com armadura (leve, média ou pesada), a CA é calculada por ela (veja Equipamento).
 - **Testes de resistência**: modificador + proficiência nos marcados.
 - **Magia**: CD = 8 + proficiência + modificador do atributo de magia; acerto de magia = proficiência + modificador.
 
 ## Mapa
-- Mesa nova nasce no D&D com mapa **24×16**. Mínimo no D&D: **18×12** (o mapa cresce sozinho ao trocar para o D&D).
+- Mesa nova nasce com mapa **24×16**. Mínimo: **18×12**.
 - A conta: cada um anda 6 casas (12 com a Disparada). Os grupos começam a uns 2 turnos de distância (~12 casas)
   com folga atrás de cada lado (18 de largura); a altura precisa de 2 movimentos para dar a volta e flanquear (12).
 
@@ -64,7 +65,7 @@ O manual tem duas partes: [as regras do D&D](#parte-1-sistema-dd) e [o tabuleiro
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
 - **Alcance no tabuleiro**: 1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 ·
-  arco curto 8. No D&D original os truques chegam a 24 casas, o que cobre o mapa inteiro aqui (o mínimo é 18×12); por
+  arco curto 8. No 5e original os truques chegam a 24 casas, o que cobre o mapa inteiro aqui (o mínimo é 18×12); por
   isso os exemplos são curtos: o mago precisa se posicionar para atirar, e o guerreiro consegue chegar nele. A ajuda de
   equilíbrio só **avisa** (não trava) quando um truque passa de 6 ou uma magia passa de 10.
 - A mesa nova vem com **skills de exemplo** (magias clássicas, golpes de guerreiro e de monstro). Em mesas antigas,
@@ -123,7 +124,7 @@ dano ou de cura rola menos que a metade (um d8 dá no mínimo 4). Vale para arma
 O d20 continua livre: acertar e errar não mudam. Na crônica, o dado que subiu aparece como `2↑4`.
 
 ## Ajuda na ficha
-Ao editar um personagem, a tela compara a ficha com o comum do D&D e avisa quando foge muito:
+Ao editar um personagem, a tela compara a ficha com o comum do 5e e avisa quando foge muito:
 - **Herói**: atributos (matriz padrão + melhorias), máximo de 20, vida para o nível e espaços de magia.
 - **Monstro**: CA, vida e acerto comparados com um grupo do nível médio dos heróis.
 
@@ -142,7 +143,7 @@ Botões rápidos: **matriz padrão** (15, 14, 13, 12, 10, 8 na ordem dos atribut
 - **Consumíveis**: dado + bônus fixo; gastam ação ou ação bônus. Os de dano podem pedir **teste de resistência**
   (CD do item; quem passa leva metade). Poção de cura levanta herói caído.
 - **Pergaminho**: lança uma magia uma vez, sem gastar espaço e sem precisar conhecer.
-- Ao criar qualquer item, a tela compara com faixas comuns do D&D e avisa quando foge muito.
+- Ao criar qualquer item, a tela compara com faixas comuns do 5e e avisa quando foge muito.
 
 ## Teste de atributo
 O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modificador** e passa se tirar a CD ou mais.
@@ -165,7 +166,7 @@ O mestre pede, por exemplo, "teste de DES, CD 13". O jogador rola **1d20 + modif
 - **Obstáculos bloqueiam a visão.** Personagens não bloqueiam.
 
 ## Criaturas grandes
-Qualquer personagem ou monstro tem um **Tamanho** (no Editar), como no D&D:
+Qualquer personagem ou monstro tem um **Tamanho** (no Editar), como no 5e:
 
 | Tamanho | Casas | Exemplos |
 |---|---|---|
@@ -223,10 +224,10 @@ Ficam no personagem por alguns turnos e aparecem em cima do bonequinho.
 Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins. Em skill de **buff**, a condição dura o mesmo
 que o buff (Postura de Ferro de 1 turno deixa regenerando por 1 turno); nas outras, vale a duração da tabela.
 
-No D&D, atacar quem está atordoado ou congelado dá **vantagem**.
+Como no 5e, atacar quem está atordoado ou congelado dá **vantagem**.
 
 ## Superfícies
-Ficam nas casas do tabuleiro e funcionam **enquanto durarem**, como as magias de área do D&D (Graxa, Teia):
+Ficam nas casas do tabuleiro e funcionam **enquanto durarem**, como as magias de área do 5e (Graxa, Teia):
 pegam quem está nelas quando aparecem, quem **passa** por elas no movimento (mesmo sem parar; cada tipo pega
 uma vez por movimento) e quem **começa o turno** nelas. Um corpo grande sofre o efeito se qualquer casa dele pisar.
 

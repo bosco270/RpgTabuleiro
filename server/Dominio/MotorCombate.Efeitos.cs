@@ -276,7 +276,7 @@ public partial class MotorCombate
             dicas.Add($"Agora alcança magia de {maior}º nível: uma magia nova desse nível cai bem.");
         if (n == 5 && p.Dnd.AtaquesExtras == 0 && p.Dnd.Conjurador is "nenhum" or "manual" && p.Dnd.Espacos.Sum() == 0)
             dicas.Add("No nível 5, quem luta com arma costuma ganhar ataque extra (Editar → Progressão).");
-        if (n is 3 or 6 or 10 or 14) dicas.Add("No D&D, este é um nível em que costuma chegar uma habilidade marcante: um golpe com usos por descanso, uma reação especial...");
+        if (n is 3 or 6 or 10 or 14) dicas.Add("No 5e, este é um nível em que costuma chegar uma habilidade marcante: um golpe com usos por descanso, uma reação especial...");
         var e = Registrar(m, "sistema", $"📈 Só para o mestre: {p.Nome} chegou ao nível {n}.\n" + string.Join("\n", dicas.Select(d => "• " + d)), autor: p);
         e.Privado = true;
     }

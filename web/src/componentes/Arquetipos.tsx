@@ -176,7 +176,7 @@ function FormArquetipo({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicia
       </div>
 
       <fieldset className="resist-dnd">
-        <legend>Resistências proficientes <span className="sutil">(no D&D, costumam ser duas)</span></legend>
+        <legend>Resistências proficientes <span className="sutil">(no 5e, costumam ser duas)</span></legend>
         {SEIS.map((x) => (
           <label key={x} className="check">
             <input type="checkbox" checked={a.resistencias.includes(x)}

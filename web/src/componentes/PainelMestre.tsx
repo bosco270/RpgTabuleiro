@@ -24,7 +24,7 @@ export type ModoMesa = "preparar" | "jogar";
 export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
   preparar: [
     ["personagens", "👥", "Personagens", "Heróis e NPCs da mesa"],
-    ["arquetipos", "🧭", "Arquétipos", "Modelos opcionais para montar personagens (D&D)"],
+    ["arquetipos", "🧭", "Arquétipos", "Modelos opcionais para montar personagens"],
     ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
     ["encontros", "🗡️", "Encontros", "Lutas prontas: mapa e inimigos para carregar de uma vez"],
     ["skills", "✨", "Skills", "Magias, golpes e habilidades"],
@@ -350,7 +350,7 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         </section>
       )}
       <button className="botao principal" onClick={() => setEditando(novaSkill())}>Novo ataque ou magia</button>
-      {lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no D&D para o nível.</p>}
+      {lista.length === 0 && <p className="sutil">Nenhuma skill ainda. Crie do zero ou traga as de exemplo; ao criar, a tela compara o dano com o que costuma funcionar no 5e para o nível.</p>}
       {lista.length > 0 && <CampoBusca valor={busca} aoMudar={setBusca} placeholder="Buscar: nome, fogo, cura, truque, quem tem…" total={lista.length} achados={achadas.length} />}
       {busca && achadas.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens">
@@ -717,7 +717,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
       </div>
       {(
         <p className="sutil">
-          No D&D cada um anda 6 casas (12 com a Disparada). Mínimo {minL}×{minA}: os grupos começam a uns 2 turnos de distância
+          Cada um anda 6 casas (12 com a Disparada). Mínimo {minL}×{minA}: os grupos começam a uns 2 turnos de distância
           e sobra espaço para flanquear. Bom para jogar: 24×16. Para salas pequenas, monte paredes dentro do mapa.
           {(larg < minL || alt < minA) && <strong> Abaixo do mínimo: vai ficar {Math.max(minL, larg)}×{Math.max(minA, alt)}.</strong>}
         </p>

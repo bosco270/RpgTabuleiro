@@ -61,7 +61,7 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: 
   return (
     <>
       <fieldset className="atributos atributos-dnd">
-        <legend>Atributos D&D <span className="sutil">10 é uma pessoa comum · proficiência {sinal(p)} no nível {nivel}</span></legend>
+        <legend>Atributos <span className="sutil">10 é uma pessoa comum · proficiência {sinal(p)} no nível {nivel}</span></legend>
         {SEIS.map((a) => {
           const v = f[chave(a)];
           return (
@@ -110,7 +110,7 @@ export function CamposFichaDnd({ f, setF, nivel, npc, mesa, comArmadura }: { f: 
             <option value={3}>+1 no nível 5, no 11 e no 20</option>
           </select>
         </label>
-        <span className="sutil">Agora: {ataquesAgora} ataque{ataquesAgora > 1 ? "s" : ""} por ação. No D&D, quem luta com arma costuma ter o primeiro (+1 no 5); só o combatente puro chega aos outros.</span>
+        <span className="sutil">Agora: {ataquesAgora} ataque{ataquesAgora > 1 ? "s" : ""} por ação. No 5e, quem luta com arma costuma ter o primeiro (+1 no 5); só o combatente puro chega aos outros.</span>
       </fieldset>
 
       <fieldset className="resist-dnd">
@@ -277,7 +277,7 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
   const dano = s.categoria === "Dano";
   return (
     <fieldset className="skill-dnd">
-      <legend>Regras do D&D</legend>
+      <legend>Regras do jogo</legend>
       <div className="linha">
         <label title="O que limita o uso: à vontade, um espaço de magia ou algumas vezes por descanso">Limite
           <select value={(s.usosPorDescanso ?? 0) > 0 ? "usos" : String(s.nivelMagia ?? 0)} onChange={(e) => {

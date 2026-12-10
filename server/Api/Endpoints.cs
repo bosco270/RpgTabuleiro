@@ -258,7 +258,7 @@ public static class Endpoints
             var novas = Exemplos.SkillsDndExemplo(m).Where(s => !m.Skills.Any(x => x.Nome == s.Nome && x.Sistema == Sistemas.Dnd)).ToList();
             if (novas.Count == 0) throw new RegraException("A mesa já tem todas as skills de exemplo.");
             m.Skills.AddRange(novas);
-            MotorCombate.Registrar(m, "sistema", $"✨ {novas.Count} skills de exemplo do D&D chegaram em Preparar → Skills.");
+            MotorCombate.Registrar(m, "sistema", $"✨ {novas.Count} skills de exemplo chegaram em Preparar → Skills.");
         }));
 
         // ------------------------------------------------ propostas de skill dos jogadores

@@ -31,7 +31,7 @@ function Comecar() {
         <strong> jogadores</strong>: cada um controla um herói.
       </p>
       <p>
-        As lutas acontecem num tabuleiro quadriculado, com regras inspiradas no D&D. Os dados rolam na tela, o app faz
+        As lutas acontecem num tabuleiro quadriculado, com regras próprias, inspiradas no 5e. Os dados rolam na tela, o app faz
         as contas e a <strong>crônica</strong> conta tudo o que aconteceu. A graça é que as magias, os golpes e os itens
         são criados pelo próprio grupo: não existe lista fechada nem classe obrigatória.
       </p>
@@ -180,7 +180,7 @@ function Mestre() {
         <dd>Sorte suave para quem está começando, propostas de skill dos jogadores, anotações, backup e biblioteca.</dd>
       </dl>
       <p className="sutil">
-        A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do D&D e avisa quando algo está forte ou
+        A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do 5e e avisa quando algo está forte ou
         fraco demais. Ela só aconselha: a decisão é sempre sua.
       </p>
 

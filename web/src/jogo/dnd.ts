@@ -116,7 +116,7 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   if (usos > 0) {
     // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
     const eq = s.voltaNoDescanso === "longo" ? 2 : 1;
-    const extra = usos > 3 ? ` ${usos} usos por descanso é bastante: no D&D o comum é 1 a 3.` : "";
+    const extra = usos > 3 ? ` ${usos} usos por descanso é bastante: no 5e o comum é 1 a 3.` : "";
     if (s.categoria === "Buff") return { nivel: usos > 3 ? "alto" : "ok", texto: `Buff com usos por descanso: bom para golpes de guerreiro (ex.: "1 vez por descanso curto").${extra}` };
     if (s.categoria !== "Dano" && s.categoria !== "Cura") return extra ? { nivel: "alto", texto: extra.trim() } : null;
     const r = avaliarSemAlcance({ ...s, usosPorDescanso: 0, nivelMagia: eq });
@@ -125,7 +125,7 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   }
   if (s.categoria === "Buff") {
     if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
-      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No D&D, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
+      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No 5e, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
     return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." };
   }
   if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;
@@ -134,7 +134,7 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   const med = media(s.quantidade, s.faces);
   if (s.categoria === "Cura") {
     const ref = n === 0 ? 0 : 4.5 * n + 3;
-    if (n === 0) return { nivel: "alto", texto: "Cura à vontade (truque) costuma quebrar o jogo: no D&D curar sempre gasta espaço de magia." };
+    if (n === 0) return { nivel: "alto", texto: "Cura à vontade (truque) costuma quebrar o jogo: no 5e curar sempre gasta espaço de magia." };
     return med > ref * 1.5 ? { nivel: "alto", texto: `Cura média ${med.toFixed(0)}. Para nível ${n}, o comum é perto de ${ref.toFixed(0)} (mais o atributo).` } : null;
   }
   const ref = danoReferencia(n, area);
@@ -167,7 +167,7 @@ export function referenciaInimigo(nivelGrupo: number) {
 /** Referências para armas e armaduras. */
 export const REFERENCIA_EQUIP = {
   arma: "Armas comuns: 1d4 (adaga) a 1d12 ou 2d6 (armas grandes de duas mãos). Arma mágica soma +1 a +3.",
-  armadura: "No D&D a armadura dá a CA: leve 11–12, média 13–15, pesada 16–18; escudo +2. Aqui ela soma na CA da ficha.",
+  armadura: "No 5e a armadura dá a CA: leve 11–12, média 13–15, pesada 16–18; escudo +2. Aqui ela soma na CA da ficha.",
   pocao: "Poção de cura simples cura perto de 2d4+2; as mais fortes 4d4+4 a 8d4+8.",
 };
 
@@ -215,7 +215,7 @@ export function avaliarArmadura(e: import("../tipos").Equipamento, nivelGrupo: n
     ]);
   }
   const tipo = e.tipoArmadura;
-  if (!tipo) return [{ nivel: "baixo", texto: "Escolha leve, média ou pesada para a CA ser calculada no jeito do D&D." }];
+  if (!tipo) return [{ nivel: "baixo", texto: "Escolha leve, média ou pesada para a CA ser calculada no jeito do 5e." }];
   const [min, max, ex] = FAIXA_ARMADURA[tipo];
   const ca = e.caBase ?? 0;
   const final = (des: number) => ca + (e.bonusMagico ?? 0) + (tipo === "leve" ? des : tipo === "media" ? Math.min(2, des) : 0);
@@ -294,7 +294,7 @@ export function avaliarFicha(f: import("../tipos").FichaDnd, nivel: number, npc:
     // matriz padrão soma +5 nos modificadores; cada melhoria (níveis 4, 8...) vale +1
     const melhorias = [4, 8, 12, 16, 19].filter((x) => nivel >= x).length;
     const esperado = 5 + melhorias, soma = vals.reduce((t, v) => t + mod(v), 0);
-    if (vals.some((v) => v > 20)) avisos.push({ nivel: "alto", texto: "Herói passa de 20 num atributo: no D&D, 20 é o máximo (só itens lendários passam disso)." });
+    if (vals.some((v) => v > 20)) avisos.push({ nivel: "alto", texto: "Herói passa de 20 num atributo: no 5e, 20 é o máximo (só itens lendários passam disso)." });
     if (soma > esperado + 2) avisos.push({ nivel: "alto", texto: `Atributos fortes para o nível ${nivel}: os modificadores somam ${sinal(soma)}; o comum é perto de ${sinal(esperado)} (matriz padrão${melhorias ? ` + ${melhorias} melhoria${melhorias > 1 ? "s" : ""}` : ""}).` });
     else if (soma < esperado - 3) avisos.push({ nivel: "baixo", texto: `Atributos fracos: os modificadores somam ${sinal(soma)}; o comum é perto de ${sinal(esperado)}.` });
     const vs = vidaSugerida(f.dadoVida, nivel, f.con);

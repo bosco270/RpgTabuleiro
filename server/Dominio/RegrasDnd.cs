@@ -222,8 +222,8 @@ public static class RegrasDnd
         foreach (var p in m.Personagens) p.VidaAtual = Regras.VidaMax(p, m);
         m.Mapa.Largura = Math.Max(m.Mapa.Largura, MapaLarguraMin);
         m.Mapa.Altura = Math.Max(m.Mapa.Altura, MapaAlturaMin);
-        MotorCombate.Registrar(m, "sistema", "📘 O sistema Legado saiu do jogo: esta mesa agora joga no D&D (d20 contra a CA, ação, ação bônus e reação). " +
-            "As skills antigas ficam guardadas; crie as do D&D em Preparar → Skills.");
+        MotorCombate.Registrar(m, "sistema", "📘 O sistema Legado saiu do jogo: esta mesa agora joga com as regras atuais (d20 contra a CA, ação, ação bônus e reação). " +
+            "As skills antigas ficam guardadas; crie as novas em Preparar → Skills.");
         return true;
     }
 }

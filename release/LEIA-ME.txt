@@ -58,5 +58,6 @@ b) Abrir a porta no roteador: no roteador, encaminhe a porta TCP 5080 para o IP 
   data\erros.log junto (ele não tem senha nem link de mestre).
 
 
-Regras do D&D: mecânica inspirada no SRD 5.1 da Wizards of the Coast, sob a licença Creative Commons
+Regras próprias, com a base inspirada no SRD 5.1 da Wizards of the Coast, sob a licença Creative Commons
 Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Os textos das magias são nossos.
+Não é um produto oficial de Dungeons & Dragons nem tem relação com a Wizards of the Coast.
