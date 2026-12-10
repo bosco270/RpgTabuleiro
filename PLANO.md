@@ -22,12 +22,11 @@ juntar o retorno da comunidade pelas issues do GitHub.
 **Próximo foco (09/12): o mestre.** O jogador já está bem servido (entra, ri, faz os combos e vai embora); quem
 carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros. Ideias anotadas, ainda sem ordem:
 
-*Cards de itens*
-- Card visual de cada item: arte, raridade na cor da borda, efeito em linguagem de jogo e texto de sabor.
-  Aparece na mochila, no saque e na crônica.
-- Revelar item: o mestre mostra o card para todos ou para um jogador, com animação de "você encontrou...".
-- Itens com história: efeito oculto ("??? — identifique para descobrir") até alguém usar ou identificar.
-- Prompt de arte do card, no mesmo esquema do bonequinho.
+*Cards de itens (só para momentos especiais, decidido em 10/12)*
+- Nada de card no combate, nem para todo item, nem imagem obrigatória: o card é para o item raro, com lore.
+- Revelar item: o mestre mostra o card para todos ou para um jogador ("você encontrou..."), com raridade na cor
+  da borda, efeito em linguagem de jogo, texto de sabor e arte opcional. Fazer junto com a narrativa (cenas, segredos).
+- Talvez: itens com efeito oculto ("??? — identifique para descobrir").
 
 *Narrativa*
 - Cenas preparadas: texto de abertura escrito antes e solto com um clique, para todos, com fundo e som.
@@ -42,9 +41,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   exige usos por descanso e só uma vez por turno.
 
 *Co-mestre*
-- Hoje funciona compartilhando o link do mestre (acesso total, sem como retirar).
-- Botão "Trocar o link do mestre" (código novo corta o antigo) e nome/apelido de cada mestre na crônica.
-- Com contas: convidar co-mestre pela conta, com opção de retirar.
+- Hoje basta compartilhar o link do mestre (acesso total); para voltar a jogar, a pessoa usa o próprio link de jogador.
+- Decidido em 10/12: não fazer agora o botão de trocar o link nem o nome do mestre na crônica. Fica para a fase de
+  contas e segurança (convidar co-mestre pela conta, com opção de retirar).
 
 *Assistência ao mestre*
 - Painel da sessão: próximos encontros, NPCs da cena, itens a entregar e notas num lugar só.

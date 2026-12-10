@@ -444,6 +444,8 @@ public class Condicao
 {
     public string Tipo { get; set; } = "";
     public int Turnos { get; set; }
+    /// <summary>Benefício ganho no próprio turno: o fim deste turno não conta (senão "1 turno" acabava na hora).</summary>
+    public bool NovoNoTurno { get; set; }
 }
 
 public class Superficie
@@ -463,6 +465,8 @@ public class Buff
     public int Valor { get; set; }
     public int TurnosRestantes { get; set; }
     public string AplicadoPor { get; set; } = "";
+    /// <summary>Buff ganho no próprio turno: o fim deste turno não conta (senão "1 turno" acabava na hora).</summary>
+    public bool NovoNoTurno { get; set; }
 }
 
 // --------------------------- LOG ---------------------------

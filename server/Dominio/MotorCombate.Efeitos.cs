@@ -59,8 +59,10 @@ public partial class MotorCombate
         var e = m.Combate.Estado(p.Id);
         int t = turnos ?? def.Turnos;
         var atual = e.Condicoes.FirstOrDefault(c => c.Tipo == tipo);
-        if (atual != null) atual.Turnos = Math.Max(atual.Turnos, t);
-        else e.Condicoes.Add(new Condicao { Tipo = tipo, Turnos = t });
+        if (atual == null) e.Condicoes.Add(atual = new Condicao { Tipo = tipo, Turnos = t });
+        else atual.Turnos = Math.Max(atual.Turnos, t);
+        // condição boa (regenerando...) ganha no próprio turno: o fim deste turno não conta
+        if (!def.Ruim && m.Combate.AtualId == p.Id) atual.NovoNoTurno = true;
         // regenerar tira sangramento; queimar descongela
         if (tipo == "queimando") e.Condicoes.RemoveAll(c => c.Tipo == "congelado");
         return $"{def.Emoji} {p.Nome} está {def.Nome.ToLowerInvariant()} ({t}t).";

@@ -449,6 +449,23 @@ Teste("ataque deixa o roteiro da animação na crônica", () =>
     Igual(10, an.AutorId); Igual("golpe", an.Pose); Igual(new Pos(1, 1), an.Casas[0]);
     Verdade(an.Vida.TryGetValue(11, out var d) && d == m.Personagem(11)!.VidaAtual - vida, "dano no roteiro");
 });
+Teste("buff em si mesmo aplica a condição e \"1 turno\" dura até o fim do próximo turno dele", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Skills.Add(new Skill { Id = 3, Nome = "Postura de Ferro", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = Atributo.Con,
+        Quantidade = 4, DuracaoBuff = 1, Alcance = 0, Afeta = AlvoPermitido.Proprio, Teste = "nenhum", Uso = "bonus", Condicao = "regenerando" });
+    m.Personagem(10)!.SkillIds.Add(3);
+    int conAntes = RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m);
+    motor.UsarSkill(m, 10, 3, new(0, 1));
+    var e = m.Combate!.Estado(10);
+    Verdade(e.Condicoes.Any(c => c.Tipo == "regenerando"), "não ficou regenerando");
+    Igual(conAntes + 4, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON com o buff:");
+    motor.Passar(m, 10);   // fim do turno em que usou: o buff continua valendo na vez do inimigo
+    Igual(conAntes + 4, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON na vez do inimigo:");
+    motor.Passar(m, 11);   // volta para o herói: regenerando cura no começo do turno
+    motor.Passar(m, 10);   // fim do próximo turno dele: agora o buff acaba
+    Igual(conAntes, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON depois de 1 turno:");
+});
 Teste("mesa de exemplo vem com consumíveis, bestiário, diário e jornada", () =>
 {
     var m = new Mesa(); Exemplos.Preencher(m);

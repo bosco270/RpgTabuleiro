@@ -118,7 +118,8 @@ public partial class MotorCombate(Dados dados)
         {
             var e = c.Estado(a.Id);
             e.Buffs.RemoveAll(b => b.Nome == s.Nome); // mesmo buff não acumula: renova
-            e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome });
+            e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
+                NovoNoTurno = a.Id == c.AtualId && s.Quantidade > 0 });
             resumo.Add((a.Nome, Narrador.Buffs(e)));
         }
         Registrar(m, "buff", Narrador.Buff(p.Nome, s, resumo), autor: p).Som = s.Quantidade < 0 ? "maldicao" : "buff";
@@ -146,10 +147,11 @@ public partial class MotorCombate(Dados dados)
     private static List<string> TerminarTurno(EstadoCombatente est)
     {
         var expirados = new List<string>();
-        foreach (var b in est.Buffs) b.TurnosRestantes--;
+        // o que foi ganho neste mesmo turno só começa a contar no próximo
+        foreach (var b in est.Buffs) { if (b.NovoNoTurno) b.NovoNoTurno = false; else b.TurnosRestantes--; }
         expirados.AddRange(est.Buffs.Where(b => b.TurnosRestantes <= 0).Select(b => b.Nome));
         est.Buffs.RemoveAll(b => b.TurnosRestantes <= 0);
-        foreach (var c in est.Condicoes) c.Turnos--;
+        foreach (var c in est.Condicoes) { if (c.NovoNoTurno) c.NovoNoTurno = false; else c.Turnos--; }
         expirados.AddRange(est.Condicoes.Where(c => c.Turnos <= 0).Select(c => Efeitos.Nome(c.Tipo)));
         est.Condicoes.RemoveAll(c => c.Turnos <= 0);
         return expirados;
