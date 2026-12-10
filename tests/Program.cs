@@ -465,6 +465,21 @@ Teste("buff em si mesmo aplica a condição e \"1 turno\" dura até o fim do pr�
     motor.Passar(m, 11);   // volta para o herói: regenerando cura no começo do turno
     motor.Passar(m, 10);   // fim do próximo turno dele: agora o buff acaba
     Igual(conAntes, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON depois de 1 turno:");
+    Verdade(!e.Condicoes.Any(c => c.Tipo == "regenerando"), "regenerando passou da duração do buff (o padrão dela é 3)");
+});
+Teste("subir de nível no meio da ação não vira \"+vida\" na crônica", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var h = m.Personagem(10)!; h.Xp = Regras.XpParaSubir(h.Level) - 1;
+    h.Dnd.VidaMax = 20; h.VidaAtual = 10;
+    var v = m.Personagem(11)!; v.VidaAtual = 1;
+    m.Combate!.Estado(10).ProximaRolagem = "vantagem";
+    motor.Atacar(m, 10, new(1, 1));
+    Verdade(!v.Vivo, "o golpe com vantagem errou nesta semente");
+    Verdade(h.Level == 2, "deveria ter subido de nível");
+    var acao = m.Log.First(l => l.Animacao != null);
+    Verdade(!acao.Animacao!.Vida.ContainsKey(10), $"a vida do nível apareceu na ação: {string.Join(",", acao.Animacao.Vida)}");
+    Verdade(acao.Animacao.Vida[11] == -1, "o dano no vilão tem que continuar");
 });
 Teste("ajuste automático: encurta só as de exemplo que passam do alcance novo, e uma vez só", () =>
 {

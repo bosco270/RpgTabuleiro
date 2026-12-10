@@ -53,6 +53,7 @@ public partial class MotorCombate
     {
         m.Combate?.Erros.Clear();
         m.Combate?.Resistiram.Clear();
+        m.VidaDeNivel.Clear();
         return (m.Log.Count > 0 ? m.Log[^1].Id : 0, m.Personagens.ToDictionary(x => x.Id, x => x.VidaAtual));
     }
 
@@ -63,7 +64,7 @@ public partial class MotorCombate
         if (entrada == null || entrada.Animacao != null) return;
         var vida = new Dictionary<int, int>();
         foreach (var x in m.Personagens)
-            if (antes.vida.TryGetValue(x.Id, out var v) && v != x.VidaAtual) vida[x.Id] = x.VidaAtual - v;
+            if (antes.vida.TryGetValue(x.Id, out var v) && x.VidaAtual - v - m.VidaDeNivel.GetValueOrDefault(x.Id) is var dv && dv != 0) vida[x.Id] = dv;
         entrada.Animacao = new Animacao
         {
             Tipo = tipo,

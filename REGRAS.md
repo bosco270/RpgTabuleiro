@@ -216,7 +216,8 @@ Ficam no personagem por alguns turnos e aparecem em cima do bonequinho.
 | 🧊 Congelado | não anda de graça | 1 |
 | 🌿 Regenerando | +1d4 de vida no começo de cada turno | 3 |
 
-Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins.
+Skills e consumíveis podem causar uma condição em quem atingem. O Antídoto tira as ruins. Em skill de **buff**, a condição dura o mesmo
+que o buff (Postura de Ferro de 1 turno deixa regenerando por 1 turno); nas outras, vale a duração da tabela.
 
 No D&D, atacar quem está atordoado ou congelado dá **vantagem**.
 

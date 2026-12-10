@@ -631,8 +631,9 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
           <label>Condição nos atingidos
             <select value={s.condicao} onChange={(e) => muda("condicao", e.target.value)}>
               <option value="">Nenhuma</option>
-              {Object.entries(efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
+              {Object.entries(efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}{s.categoria === "Buff" ? "" : ` (${c.turnos}t)`}</option>)}
             </select>
+            {s.condicao && s.categoria === "Buff" && <span className="sutil">Dura o mesmo que o buff ({s.duracaoBuff}t).</span>}
           </label>
           {s.categoria !== "Buff" && (
             <label>Deixa no chão

@@ -64,6 +64,8 @@ public class Mesa
     public Revelacao? Revelacao { get; set; }
     /// <summary>Baú do mestre: eventos preparados (cenas, segredos) para revelar com um play.</summary>
     public List<EventoBau> Bau { get; set; } = new();
+    /// <summary>Vida ganha ao subir de nível durante a ação atual (não entra no "+X" da crônica). Não é salvo.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Dictionary<int, int> VidaDeNivel { get; } = new();
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
     public string NotasMestre { get; set; } = "";

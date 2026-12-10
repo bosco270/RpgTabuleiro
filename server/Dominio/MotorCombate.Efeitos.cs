@@ -145,7 +145,7 @@ public partial class MotorCombate
 
     /// <summary>Elemento da skill mexendo nas superfícies, condição nos atingidos e superfície nova.</summary>
     /// <param name="rodadasSuperficie">Quanto a superfície nova dura (0 = o padrão dela).</param>
-    public void EfeitosDeArea(Mesa m, string elemento, string condicao, string superficie, List<Pos> area, List<Personagem> atingidos, int rodadasSuperficie = 0)
+    public void EfeitosDeArea(Mesa m, string elemento, string condicao, string superficie, List<Pos> area, List<Personagem> atingidos, int rodadasSuperficie = 0, int? turnosCondicao = null)
     {
         var linhas = new List<string>();
         var rolagens = new List<Rolagem>();
@@ -213,7 +213,7 @@ public partial class MotorCombate
 
         if (Efeitos.CondicaoValida(condicao))
             foreach (var a in atingidos.Where(a => a.Vivo))
-                if (AplicarCondicao(m, a, condicao) is { } l) linhas.Add(l);
+                if (AplicarCondicao(m, a, condicao, turnosCondicao) is { } l) linhas.Add(l);
 
         if (Efeitos.SuperficieValida(superficie))
         {
@@ -289,7 +289,11 @@ public partial class MotorCombate
         {
             p.Xp -= Regras.XpParaSubir(p.Level);
             p.Level++;
-            Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p).Som = "buff";
+            int vidaAntes = p.VidaAtual;
+            var subiu = Registrar(m, "narracao", $"⭐ {p.Nome} subiu para o nível {p.Level}!" + RegrasDnd.SubirNivel(p), autor: p);
+            subiu.Som = "buff";
+            // a vida ganha no nível não é cura da ação que deu o XP (a crônica não mostra "+6" nela)
+            m.VidaDeNivel[p.Id] = m.VidaDeNivel.GetValueOrDefault(p.Id) + p.VidaAtual - vidaAntes;
             DicaDeNivel(m, p);
         }
     }
