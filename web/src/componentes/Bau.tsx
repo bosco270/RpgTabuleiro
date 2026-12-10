@@ -35,7 +35,13 @@ export function Bau({ mesa, chamar, aoFechar }: { mesa: Mesa; chamar: Chamar; ao
           <div className="evento-corpo">
             <strong>{ev.titulo}</strong>
             {ev.texto && <p>{ev.texto}</p>}
-            {ev.revelacoes.map((r, i) => <small key={i} className="sutil">Revelado {r.para === "todos" ? "para todos" : r.para === "ninguém" ? "para ninguém (ninguém passou)" : `para ${r.para}`} às {hora(r.quando)}</small>)}
+            {ev.opcoes?.length > 0 && <div className="opcoes-previa">{ev.opcoes.map((o, i) => <span key={i}>{o}</span>)}</div>}
+            {ev.revelacoes.map((r, i) => (
+              <small key={i} className="sutil">
+                Revelado {r.para === "todos" ? "para todos" : r.para === "ninguém" ? "para ninguém (ninguém passou)" : `para ${r.para}`} às {hora(r.quando)}
+                {r.respostas?.map((x, k) => <span key={k} className="resposta-bau">👉 {x}</span>)}
+              </small>
+            ))}
           </div>
           <button className="play" title={`Revelar "${ev.titulo}"`} aria-label={`Revelar ${ev.titulo}`} aria-expanded={tocando === ev.id}
             onClick={() => setTocando(tocando === ev.id ? null : ev.id)}>▶</button>
@@ -79,12 +85,13 @@ function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: 
   const [texto, setTexto] = useState(evento?.texto ?? "");
   const [imagem, setImagem] = useState<string | null>(evento?.imagem ?? null);
   const [enviando, setEnviando] = useState(false);
+  const [opcoes, setOpcoes] = useState<string[]>(() => [0, 1, 2].map((i) => evento?.opcoes?.[i] ?? ""));
   return (
     <form className="form-bau" onSubmit={async (e) => {
       e.preventDefault();
       const ok = evento
-        ? await chamar("PUT", `/bau/${evento.id}`, { titulo, texto, imagem }, "Evento salvo")
-        : await chamar("POST", "/bau", { titulo, texto, imagem }, "Guardado no baú");
+        ? await chamar("PUT", `/bau/${evento.id}`, { titulo, texto, imagem, opcoes }, "Evento salvo")
+        : await chamar("POST", "/bau", { titulo, texto, imagem, opcoes }, "Guardado no baú");
       if (ok) aoTerminar();
     }}>
       <label>Título <span className="sutil">(só você vê)</span>
@@ -108,6 +115,15 @@ function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: 
           <button type="button" className="link" onClick={() => setImagem(null)}>Tirar imagem</button>
         </div>
       )}
+      <fieldset className="opcoes-bau">
+        <legend>Botões de escolha <span className="sutil">(opcional)</span></legend>
+        <p className="sutil">Quem recebe clica num deles e você fica sabendo o que escolheu. Deixe em branco para só narrar.</p>
+        {opcoes.map((o, i) => (
+          <input key={i} value={o} maxLength={40} aria-label={`Botão ${i + 1}`}
+            placeholder={["Pegar a chave", "Ignorar", "Chutar a chave"][i]}
+            onChange={(e) => setOpcoes(opcoes.map((x, k) => (k === i ? e.target.value : x)))} />
+        ))}
+      </fieldset>
       <div className="linha">
         <button className="botao principal" disabled={enviando || !titulo.trim()}>{evento ? "Salvar" : "Guardar no baú"}</button>
         <button type="button" className="botao" onClick={aoTerminar}>Cancelar</button>

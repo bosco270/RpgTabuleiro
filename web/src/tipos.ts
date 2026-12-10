@@ -236,8 +236,12 @@ export interface Comentario { autor: string; cor: string | null; texto: string; 
 export interface PaginaDiario { id: number; titulo: string; data: string; texto: string; destaques: string[]; comentarios: Comentario[]; arquivada: boolean }
 export interface Verbete { id: number; tipo: string; nome: string; imagem: string | null; texto: string; segredo: string; visivel: boolean }
 /** Evento do baú do mestre: preparado antes e revelado com um play. */
-export interface EventoBau { id: number; titulo: string; texto: string; imagem: string | null; criadoEm: string; revelacoes: { quando: string; para: string }[] }
-export interface Revelacao { id: number; titulo: string; texto: string; imagem: string | null; para: number[] }
+export interface EventoBau { id: number; titulo: string; texto: string; imagem: string | null; opcoes: string[]; criadoEm: string; revelacoes: { quando: string; para: string; respostas: string[] }[] }
+export interface Revelacao {
+  id: number; titulo: string; texto: string; imagem: string | null; para: number[];
+  /** Botões de escolha do evento e quem já escolheu (jogador → botão). O jogador só recebe a própria resposta. */
+  eventoId?: number | null; opcoes?: string[]; respostas?: Record<string, number>;
+}
 export interface Consumivel {
   id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro" | "Pergaminho";
   /** Livro de habilidade: a skill que ele ensina. */

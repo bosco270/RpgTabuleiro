@@ -30,7 +30,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   tela deles, sem precisar falar nada. Vai para a crônica (dá para destacar no Diário); no baú fica "revelado para X".
 - Não revelados no topo; os usados descem apagados. Sem ícone no mapa (decidido: o mestre não esquece o que preparou).
 - Teste secreto escolhido na hora do play (feito): o sistema rola por herói, só o mestre vê os dados e só quem passa vê.
-- Próximo: card de item raro (cai na mochila).
+- Botões de escolha (feito): até 3 por evento, texto livre do mestre ("Pegar a chave", "Ignorar"...). O jogador clica,
+  o mestre recebe "Joana (Bram): Pegar a chave" e dá o item na mão pela mochila (decidido: manual, mais simples).
+- Talvez depois: prender um item a um botão para cair sozinho na mochila.
 
 *Mapas dentro do mapa (decidido em 10/12)*
 - Um marcador pode levar a outro mapa: reino → Argentis → taverna; Castelo Sombrio → masmorra (tabuleiro de combate).

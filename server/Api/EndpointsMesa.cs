@@ -9,7 +9,8 @@ public record PaginaDto(string? Titulo, string? Texto, DateTime? Data);
 public record ArquivarDto(bool Arquivada);
 public record DestacarDto(int EntradaId);
 public record VerbeteDto(string? Tipo, string? Nome, string? Imagem, string? Texto, string? Segredo, bool Visivel);
-public record EventoBauDto(string? Titulo, string? Texto, string? Imagem);
+public record EventoBauDto(string? Titulo, string? Texto, string? Imagem, List<string>? Opcoes);
+public record ResponderDto(int Opcao);
 public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
 public record ValorTextoDto(string? Valor);
@@ -170,6 +171,11 @@ public static class EndpointsMesa
         {
             q.ExigirMestre();
             Bau.Revelar(m, dados, eid, dto.Todos, dto.PersonagemIds, dto.Teste, dto.Dificuldade ?? 13);
+        }));
+        mesa.MapPost("/revelar/responder", (string id, ResponderDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            var j = q.Jogador ?? throw new RegraException("Só quem está jogando pode escolher.");
+            Bau.Responder(m, j, dto.Opcao);
         }));
         mesa.MapDelete("/revelar", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -652,6 +658,7 @@ public static class EndpointsMesa
         ev.Titulo = Limitar(string.IsNullOrWhiteSpace(d.Titulo) ? "Evento sem título" : d.Titulo.Trim(), 80);
         ev.Texto = Limitar(d.Texto ?? "", 4000);
         ev.Imagem = string.IsNullOrWhiteSpace(d.Imagem) ? null : d.Imagem;
+        ev.Opcoes = (d.Opcoes ?? new()).Select(o => Limitar((o ?? "").Trim(), 40)).Where(o => o != "").Take(Bau.MaxOpcoes).ToList();
     }
 
     private static void CopiarVerbete(VerbeteDto d, Verbete v)

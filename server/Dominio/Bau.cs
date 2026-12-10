@@ -8,11 +8,13 @@ namespace RpgTabuleiro.Dominio;
 public static class Bau
 {
     public const int Maximo = 200;
+    public const int MaxOpcoes = 3;
 
     /// <summary>Mostra uma revelação (carta, imagem, texto) na tela. Para vazio = todos.</summary>
-    public static Revelacao Mostrar(Mesa m, string titulo, string texto, string? imagem, List<int> para)
+    public static Revelacao Mostrar(Mesa m, string titulo, string texto, string? imagem, List<int> para, EventoBau? ev = null)
     {
-        m.Revelacao = new Revelacao { Id = m.NovoId(), Titulo = titulo, Texto = texto, Imagem = imagem, Para = para };
+        m.Revelacao = new Revelacao { Id = m.NovoId(), Titulo = titulo, Texto = texto, Imagem = imagem, Para = para,
+            EventoId = ev?.Id, Opcoes = ev?.Opcoes.ToList() ?? new() };
         var e = MotorCombate.Registrar(m, "narracao", $"🖼️ O mestre revelou: {(string.IsNullOrWhiteSpace(titulo) ? "algo" : titulo)}.");
         e.Som = "pagina";
         if (para.Count > 0) { e.Privado = true; e.Jogadores = para.ToList(); }
@@ -35,7 +37,7 @@ public static class Bau
         // sem teste e para todos: aparece para a mesa inteira
         if (teste == null && todos)
         {
-            Mostrar(m, ev.Titulo, ev.Texto, ev.Imagem, new());
+            Mostrar(m, ev.Titulo, ev.Texto, ev.Imagem, new(), ev);
             ev.Revelacoes.Add(new UsoBau { Para = "todos" });
             return herois.Select(h => h.Nome).ToList();
         }
@@ -76,9 +78,32 @@ public static class Bau
             e.Jogadores = new();
             return new();
         }
-        Mostrar(m, ev.Titulo, ev.Texto, ev.Imagem, jogadores);
+        Mostrar(m, ev.Titulo, ev.Texto, ev.Imagem, jogadores, ev);
         var nomes = viram.Where(h => h.JogadorId is int j && jogadores.Contains(j)).Select(h => h.Nome).ToList();
         ev.Revelacoes.Add(new UsoBau { Para = string.Join(", ", nomes) });
         return nomes;
+    }
+
+    /// <summary>
+    /// O jogador clica num dos botões do evento. Uma resposta por jogador; o mestre recebe o aviso
+    /// (e o próprio jogador vê na crônica dele). O que acontece depois é com o mestre.
+    /// </summary>
+    public static string Responder(Mesa m, Jogador j, int opcao)
+    {
+        var r = m.Revelacao ?? throw new RegraException("Não tem nada sendo revelado agora.");
+        if (r.Para.Count > 0 && !r.Para.Contains(j.Id)) throw new RegraException("Isso não foi mostrado para você.");
+        if (opcao < 0 || opcao >= r.Opcoes.Count) throw new RegraException("Essa escolha não existe.");
+        if (r.Respostas.ContainsKey(j.Id)) throw new RegraException("Você já escolheu.");
+        r.Respostas[j.Id] = opcao;
+        var herois = m.Personagens.Where(p => p.JogadorId == j.Id && !p.Npc && p.InvocadoPor == null).Select(p => p.Nome).ToList();
+        var quem = herois.Count > 0 ? $"{j.Nome} ({string.Join(", ", herois)})" : j.Nome;
+        var linha = $"{quem}: {r.Opcoes[opcao]}";
+        if (r.EventoId is int eid && m.Bau.FirstOrDefault(x => x.Id == eid) is { } ev && ev.Revelacoes.Count > 0)
+            ev.Revelacoes[^1].Respostas.Add(linha);
+        var e = MotorCombate.Registrar(m, "narracao", $"👉 {quem} escolheu: {r.Opcoes[opcao]} (em \"{(r.Titulo == "" ? "revelação" : r.Titulo)}\")");
+        e.Privado = true;
+        e.Jogadores = new() { j.Id };
+        e.Som = "pagina";
+        return linha;
     }
 }

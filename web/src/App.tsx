@@ -508,7 +508,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           {cena === "tabuleiro" && !preparando && <Iniciativa mesa={mesa} corAnel={corAnel} aoSelecionar={(p) => setSelecionadoId(p.id === atualId ? null : p.id)} />}
           <Relogio mesa={mesa} />
         </div>
-        <JanelaRevelacao mesa={mesa} papel={papel} chamar={acao} />
+        <JanelaRevelacao mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />
         {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (

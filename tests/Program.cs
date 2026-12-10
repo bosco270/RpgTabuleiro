@@ -538,6 +538,20 @@ Teste("baú: teste secreto mostra só para quem passa e os dados ficam com o mes
         else Verdade(m.Revelacao!.Para.SequenceEqual(passaram.Select(x => x.Item2)), "revelou para quem não passou");
     }
 });
+Teste("baú: botões de escolha, uma resposta por jogador, aviso só para o mestre e quem escolheu", () =>
+{
+    var (m, d) = MesaDoBau();
+    m.Bau[0].Opcoes = new() { "Pegar a chave", "Ignorar", "Chutar a chave" };
+    Bau.Revelar(m, d, 50, false, new() { 10 }, null, 13);   // só a Lira (Ana)
+    Verdade(m.Revelacao!.Opcoes.Count == 3, "os botões não foram junto");
+    var ana = m.Jogadores[0]; var beto = m.Jogadores[1];
+    try { Bau.Responder(m, beto, 0); throw new Exception("Beto respondeu algo que não viu"); } catch (RegraException) { }
+    Bau.Responder(m, ana, 0);
+    try { Bau.Responder(m, ana, 1); throw new Exception("respondeu duas vezes"); } catch (RegraException) { }
+    var e = m.Log.Last();
+    Verdade(e.Privado && e.Jogadores.SequenceEqual(new[] { 1 }) && e.Texto.Contains("Ana (Lira) escolheu: Pegar a chave"), e.Texto);
+    Verdade(m.Bau[0].Revelacoes.Last().Respostas.Single() == "Ana (Lira): Pegar a chave", "o baú não guardou a resposta");
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

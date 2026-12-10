@@ -1820,3 +1820,11 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
   .bau { animation: bau-entra .16s ease-out; }
   @keyframes bau-entra { from { transform: translateX(16px); opacity: 0; } }
 }
+.opcoes-bau { display: flex; flex-direction: column; gap: 6px; }
+.opcoes-bau p { margin: 0; font-size: .82rem; }
+.opcoes-previa { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.opcoes-previa span { font-size: .75rem; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--latao-escuro); color: var(--latao-claro); }
+.resposta-bau { display: block; color: var(--latao-claro); }
+.faixa-revelacao .resposta-bau { display: inline; }
+.escolhas-revelacao { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.revelacao .escolhido { font-family: var(--fonte-ui); font-size: 1rem; }

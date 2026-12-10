@@ -56,7 +56,12 @@ public static class Visao
             m.Diario,
             Wiki = mestre ? m.Wiki : m.Wiki.Where(w => w.Visivel).Select(w => new Verbete
                 { Id = w.Id, Tipo = w.Tipo, Nome = w.Nome, Imagem = w.Imagem, Texto = w.Texto, Visivel = true }).ToList(),
-            Revelacao = veRevelacao ? rev : null,
+            // o jogador só fica sabendo da própria escolha
+            Revelacao = !veRevelacao ? null : mestre ? rev : new Revelacao
+            {
+                Id = rev!.Id, Titulo = rev.Titulo, Texto = rev.Texto, Imagem = rev.Imagem, Para = rev.Para, EventoId = rev.EventoId, Opcoes = rev.Opcoes,
+                Respostas = rev.Respostas.Where(kv => kv.Key == jogadorId).ToDictionary(kv => kv.Key, kv => kv.Value)
+            },
             Bau = mestre ? m.Bau : null,
             m.Ambiente,
             NotasMestre = mestre ? m.NotasMestre : null,

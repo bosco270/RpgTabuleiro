@@ -4,27 +4,40 @@ import type { Mesa, Papel, Personagem } from "../tipos";
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
 /** Carta, imagem ou bilhete que o mestre revela na tela de todos (ou de um jogador). */
-export function JanelaRevelacao({ mesa, papel, chamar }: { mesa: Mesa; papel: Papel; chamar: Chamar }) {
+export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa; papel: Papel; jogadorId: number | null; chamar: Chamar }) {
   const r = mesa.revelacao;
   const [fechada, setFechada] = useState<number | null>(null);
   if (!r) return null;
+  const opcoes = r.opcoes ?? [];
+  const nomeJogador = (id: string | number) => mesa.jogadores.find((j) => j.id === Number(id))?.nome ?? "?";
   if (papel === "mestre") {
+    const resp = Object.entries(r.respostas ?? {});
     return (
       <div className="faixa-revelacao">
         🖼️ Revelando: <strong>{r.titulo || "imagem"}</strong>
-        {r.para.length > 0 && <span className="sutil"> (só para {r.para.map((id) => mesa.jogadores.find((j) => j.id === id)?.nome).join(", ")})</span>}
+        {r.para.length > 0 && <span className="sutil"> (só para {r.para.map(nomeJogador).join(", ")})</span>}
+        {opcoes.length > 0 && (resp.length === 0
+          ? <span className="sutil">esperando a escolha…</span>
+          : resp.map(([j, i]) => <span key={j} className="resposta-bau">👉 {nomeJogador(j)}: <strong>{opcoes[i]}</strong></span>))}
         <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar para todos</button>
       </div>
     );
   }
   if (fechada === r.id) return null;
+  const minha = jogadorId !== null ? r.respostas?.[String(jogadorId)] : undefined;
+  const podeEscolher = papel === "jogador" && opcoes.length > 0;
   return (
     <div className="modal-fundo revelacao-fundo" role="dialog" aria-modal="true" onClick={() => setFechada(r.id)}>
       <div className="revelacao" onClick={(e) => e.stopPropagation()}>
         {r.titulo && <h2>{r.titulo}</h2>}
         {r.imagem && <img src={r.imagem} alt={r.titulo} />}
         {r.texto && <p>{r.texto}</p>}
-        <button className="botao" onClick={() => setFechada(r.id)}>Fechar</button>
+        {podeEscolher && (minha === undefined ? (
+          <div className="escolhas-revelacao" role="group" aria-label="O que você faz?">
+            {opcoes.map((o, i) => <button key={i} className="botao principal" onClick={() => chamar("POST", "/revelar/responder", { opcao: i })}>{o}</button>)}
+          </div>
+        ) : <p className="escolhido">Você escolheu: <strong>{opcoes[minha]}</strong>. O mestre já sabe.</p>)}
+        <button className="botao" onClick={() => setFechada(r.id)}>{podeEscolher && minha === undefined ? "Fechar sem escolher" : "Fechar"}</button>
       </div>
     </div>
   );

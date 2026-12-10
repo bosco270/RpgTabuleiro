@@ -600,6 +600,12 @@ public class Revelacao
     public string? Imagem { get; set; }
     /// <summary>Vazio = todos os jogadores.</summary>
     public List<int> Para { get; set; } = new();
+    /// <summary>Evento do baú que gerou esta revelação (nulo = improvisada).</summary>
+    public int? EventoId { get; set; }
+    /// <summary>Botões de escolha (até 3) que o mestre escreveu para o evento.</summary>
+    public List<string> Opcoes { get; set; } = new();
+    /// <summary>Quem já escolheu: id do jogador → índice do botão.</summary>
+    public Dictionary<int, int> Respostas { get; set; } = new();
 }
 
 /// <summary>
@@ -612,6 +618,8 @@ public class EventoBau
     public string Titulo { get; set; } = "";
     public string Texto { get; set; } = "";
     public string? Imagem { get; set; }
+    /// <summary>Até 3 botões para quem recebe escolher (ex.: "Pegar a chave", "Ignorar"). Vazio = só narrativa.</summary>
+    public List<string> Opcoes { get; set; } = new();
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     /// <summary>Cada play: quando e para quem foi (vazio = ainda não revelado).</summary>
     public List<UsoBau> Revelacoes { get; set; } = new();
@@ -622,6 +630,8 @@ public class UsoBau
     public DateTime Quando { get; set; } = DateTime.UtcNow;
     /// <summary>"todos", os nomes de quem viu, ou "ninguém" quando o teste não passou para ninguém.</summary>
     public string Para { get; set; } = "";
+    /// <summary>O que cada um escolheu nos botões: "Joana (Lyra): Pegar a chave".</summary>
+    public List<string> Respostas { get; set; } = new();
 }
 
 // ------------------------- MECÂNICAS -------------------------
