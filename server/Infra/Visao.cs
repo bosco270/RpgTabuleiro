@@ -50,7 +50,8 @@ public static class Visao
             Log = m.Log.Where(Ve).TakeLast(300).Select(e => mestre || !m.Mapa.Nevoa || (e.Caminho == null && e.Animacao == null)
                 || m.Personagem(e.PersonagemId ?? e.Animacao?.AutorId ?? 0) is not { Npc: true } ? e : Sem(e)),
             m.Cena,
-            m.Jornada,
+            // a jornada mostra o mapa onde o grupo está; os lugares (e para onde cada marcador leva) só o mestre vê
+            Jornada = JornadaPara(m.Jornada, mestre),
             m.Diario,
             Wiki = mestre ? m.Wiki : m.Wiki.Where(w => w.Visivel).Select(w => new Verbete
                 { Id = w.Id, Tipo = w.Tipo, Nome = w.Nome, Imagem = w.Imagem, Texto = w.Texto, Visivel = true }).ToList(),
@@ -120,6 +121,20 @@ public static class Visao
             XpRecompensa = p.Npc ? Regras.XpDe(p) : 0
         }
     };
+
+    private static object JornadaPara(Jornada j, bool mestre)
+    {
+        var atual = j.Atual();
+        return new
+        {
+            atual.Id,
+            Nome = atual == j ? (string.IsNullOrWhiteSpace(j.Nome) ? "Mapa do mundo" : j.Nome) : atual.Nome,
+            atual.ImagemMapa, atual.MostrarRastro,
+            Marcadores = atual.Marcadores.Select(x => new { x.Id, x.Tipo, x.Nome, x.X, x.Y, x.Rastro, LevaA = mestre ? x.LevaA : null }),
+            Caminho = j.Caminho.Select(id => j.Lugar(id)).Where(l => l != null).Select(l => new { l!.Id, l.Nome }),
+            Lugares = mestre ? j.Lugares.Select(l => new { l.Id, l.Nome, Tem = l.ImagemMapa != null }) : null
+        };
+    }
 
     private static EntradaLog Sem(EntradaLog e) => new()
     {

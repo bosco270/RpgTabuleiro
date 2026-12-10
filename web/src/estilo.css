@@ -838,7 +838,7 @@ html[data-tema="noite"] .img-palco { background: radial-gradient(circle at 50% 8
 .jornada-ferramentas { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 14px; background: rgba(0,0,0,.25); border-bottom: 1px solid rgba(201,162,74,.2); }
 .jornada-ferramentas .botao { padding: 3px 10px; font-size: .9rem; }
 .jornada-novo, .jornada-sel { display: inline-flex; gap: 4px; align-items: center; }
-.jornada-novo input, .jornada-novo select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; }
+.jornada-novo input, .jornada-novo select, .jornada-leva select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; }
 .jornada-upload { cursor: pointer; }
 .jornada-area { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; padding: 12px; }
 .jornada-mapa {
@@ -1834,3 +1834,18 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .cron-revelacao pre { flex: 1; margin: 0; }
 .cron-rever { font-size: .75rem; color: var(--latao); text-decoration: underline; white-space: nowrap; }
 .cron-revelacao:hover .cron-rever, .cron-revelacao:focus-visible .cron-rever { color: var(--latao-claro); }
+
+/* ===================================================================== JORNADA: LUGARES */
+.jornada-caminho { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; }
+.jornada-caminho ol { display: flex; flex-wrap: wrap; align-items: center; list-style: none; margin: 0; padding: 0; gap: 4px; }
+.jornada-caminho li { display: inline-flex; align-items: center; gap: 4px; font-family: var(--fonte-titulo); font-size: 1.05rem; color: var(--texto-claro-suave); }
+.jornada-caminho li + li::before { content: "›"; color: var(--latao-escuro); padding-right: 2px; }
+.jornada-caminho li [aria-current] { color: var(--latao-claro); font-weight: 700; }
+.jornada-caminho .link { font-size: 1rem; font-family: var(--fonte-titulo); color: var(--latao); }
+.jornada-caminho .botao { padding: 2px 10px; }
+.jornada-lugar-acoes { margin-left: auto; }
+.jornada-leva { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: var(--texto-claro-suave); }
+.marcador-porta {
+  position: absolute; top: -6px; right: -8px; font-size: .8rem; line-height: 1; padding: 2px 3px; border-radius: 8px;
+  background: var(--latao); box-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none;
+}

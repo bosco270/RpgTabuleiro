@@ -36,10 +36,11 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   O "rever" na linha da crônica reabre (com os botões enquanto aberta). Fechada, ainda dá para reler.
 - Talvez depois: prender um item a um botão para cair sozinho na mochila.
 
-*Mapas dentro do mapa (decidido em 10/12)*
-- Um marcador pode levar a outro mapa: reino → Argentis → taverna; Castelo Sombrio → masmorra (tabuleiro de combate).
-- "Voltar" para subir de nível. Proposta: o mestre leva todo mundo junto (controla o ritmo e a surpresa); talvez um
-  "espiar" liberado só nos lugares já visitados. Confirmar com o usuário antes de fazer.
+*Mapas dentro do mapa (feito em 10/12)*
+- Um marcador da jornada pode levar a um lugar (outro mapa): reino → Argentis → taverna, sem limite de níveis.
+- O mestre coordena (decidido): ao entrar ou voltar, a tela de todos vai junto. Caminho no topo ("Mapa do mundo › Argentis"),
+  "⬑ Voltar" e os nomes do caminho para subir. Os jogadores só recebem o mapa onde o grupo está (nada de espiar os outros).
+- Talvez depois: um lugar abrir direto um mapa de batalha salvo no tabuleiro (Castelo Sombrio → masmorra).
 
 *Cards de itens (só para momentos especiais, decidido em 10/12)*
 - Nada de card no combate, nem para todo item, nem imagem obrigatória: o card é para o item raro, com lore.

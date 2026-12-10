@@ -233,8 +233,19 @@ export interface Mesa {
   };
 }
 
-export interface Marcador { id: number; tipo: string; nome: string; x: number; y: number; rastro: { x: number; y: number }[] }
-export interface Jornada { imagemMapa: string | null; mostrarRastro: boolean; marcadores: Marcador[] }
+export interface Marcador {
+  id: number; tipo: string; nome: string; x: number; y: number; rastro: { x: number; y: number }[];
+  /** Só o mestre: o lugar (mapa) que este marcador abre. */
+  levaA?: number | null;
+}
+/** O mapa onde o grupo está agora (o do mundo ou um lugar dentro dele). */
+export interface Jornada {
+  id: number; nome: string; imagemMapa: string | null; mostrarRastro: boolean; marcadores: Marcador[];
+  /** Lugares abertos a partir do mundo, em ordem (vazio = no mapa do mundo). */
+  caminho: { id: number; nome: string }[];
+  /** Só o mestre: todos os lugares preparados. */
+  lugares?: { id: number; nome: string; tem: boolean }[] | null;
+}
 export interface Comentario { autor: string; cor: string | null; texto: string; quando: string }
 export interface PaginaDiario { id: number; titulo: string; data: string; texto: string; destaques: string[]; comentarios: Comentario[]; arquivada: boolean }
 export interface Verbete { id: number; tipo: string; nome: string; imagem: string | null; texto: string; segredo: string; visivel: boolean }

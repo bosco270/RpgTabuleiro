@@ -198,6 +198,12 @@ function Mestre() {
         um mapa que você goste, envie, e arraste marcadores: o grupo, a carroça, o navio, cidades, perigos, tesouros.
         Todos veem ao vivo, com o rastro do caminho.
       </p>
+      <p>
+        <strong>Lugares dentro do mapa:</strong> clique num marcador (uma cidade, por exemplo) e, em <B>Leva a</B>, escolha
+        <B>+ Novo lugar</B>. Depois <B>🚪 Entrar</B> (ou dois cliques no marcador) leva todo mundo para dentro, e lá você envia o mapa
+        da cidade. Dá para ir descendo: reino → cidade → taverna. O caminho aparece no topo, e <B>⬑ Voltar</B> sobe um nível.
+        Os jogadores só veem o lugar onde o grupo está.
+      </p>
 
       <h3>Chamar os jogadores</h3>
       <p>

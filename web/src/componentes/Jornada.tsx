@@ -93,6 +93,11 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
     chamar("POST", `/jornada/marcadores/${id}/mover`, { x, y, final });
 
   const sel = j.marcadores.find((m) => m.id === selecionado) ?? null;
+  const entrar = async (lugarId: number) => { if (await chamar("POST", "/jornada/entrar", { lugarId })) setSelecionado(null); };
+  const voltar = async (nivel: number) => { if (await chamar("POST", "/jornada/voltar", { nivel })) setSelecionado(null); };
+  const caminho = j.caminho ?? [];
+  const dentro = caminho.length > 0;
+  const nomeMundo = dentro ? "Mapa do mundo" : j.nome;
 
   return (
     <div className="jornada" ref={caixa}>
@@ -128,10 +133,41 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
               <strong>{sel.nome}</strong>
               <button className="botao" onClick={() => { const n = prompt("Novo nome:", sel.nome); if (n) chamar("PUT", `/jornada/marcadores/${sel.id}`, { nome: n }); }}>Renomear</button>
               <button className="botao" onClick={() => chamar("POST", `/jornada/marcadores/${sel.id}/limpar-rastro`)}>Limpar rastro</button>
+              <label className="jornada-leva">Leva a
+                <select value={sel.levaA ?? ""} onChange={async (e) => {
+                  const v = e.target.value;
+                  if (v === "novo") await chamar("POST", "/jornada/lugares", { nome: sel.nome, marcadorId: sel.id }, `Lugar "${sel.nome}" criado. Entre nele para enviar o mapa.`);
+                  else await chamar("PUT", `/jornada/marcadores/${sel.id}/ligar`, { lugarId: v === "" ? null : Number(v) });
+                }}>
+                  <option value="">Nenhum lugar</option>
+                  {(j.lugares ?? []).map((l) => <option key={l.id} value={l.id}>{l.nome}{l.tem ? "" : " (sem mapa)"}</option>)}
+                  <option value="novo">+ Novo lugar "{sel.nome}"</option>
+                </select>
+              </label>
+              {sel.levaA != null && <button className="botao principal" onClick={() => entrar(sel.levaA!)}>🚪 Entrar</button>}
               <button className="botao perigo" onClick={() => { if (confirm(`Tirar ${sel.nome} do mapa?`)) { chamar("DELETE", `/jornada/marcadores/${sel.id}`); setSelecionado(null); } }}>Tirar</button>
             </span>
           )}
         </div>
+      )}
+
+      {(dentro || mestre) && (
+        <nav className="jornada-caminho" aria-label="Onde o grupo está">
+          {dentro && mestre && <button className="botao" onClick={() => voltar(caminho.length - 1)} title="Voltar um nível">⬑ Voltar</button>}
+          <ol>
+            <li>{dentro && mestre ? <button className="link" onClick={() => voltar(0)}>{nomeMundo}</button> : <span>{nomeMundo}</span>}</li>
+            {caminho.map((c, i) => (
+              <li key={c.id}>{mestre && i < caminho.length - 1 ? <button className="link" onClick={() => voltar(i + 1)}>{c.nome}</button>
+                : <span aria-current={i === caminho.length - 1 ? "location" : undefined}>{c.nome}</span>}</li>
+            ))}
+          </ol>
+          {dentro && mestre && (
+            <span className="jornada-lugar-acoes">
+              <button className="link" onClick={() => { const n = prompt("Nome do lugar:", j.nome); if (n) chamar("PUT", `/jornada/lugares/${j.id}`, { nome: n }); }}>Renomear lugar</button>
+              <button className="link" onClick={() => { if (confirm(`Apagar o lugar "${j.nome}"? Os marcadores dentro dele somem junto.`)) chamar("DELETE", `/jornada/lugares/${j.id}`); }}>Apagar lugar</button>
+            </span>
+          )}
+        </nav>
       )}
 
       <div className="jornada-area">
@@ -141,7 +177,9 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
           onContextMenu={(e) => { e.preventDefault(); const f = fracao(e); aoApontar(f.x, f.y); }}
           title="Clique com o botão direito (ou Alt + clique) para apontar">
           {!j.imagemMapa && (
-            <p className="jornada-vazio">{mestre ? "Envie a imagem de um mapa para começar a jornada." : "O mestre ainda não abriu o mapa."}</p>
+            <p className="jornada-vazio">{mestre
+              ? (dentro ? `Envie o mapa de ${j.nome} no botão "Enviar mapa", lá em cima.` : "Envie a imagem de um mapa para começar a jornada.")
+              : (dentro ? `Vocês estão em ${j.nome}.` : "O mestre ainda não abriu o mapa.")}</p>
           )}
 
           {j.mostrarRastro && (
@@ -158,6 +196,7 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
             const pos = arrastando?.id === m.id ? arrastando : m;
             return (
               <MarcadorNoMapa key={m.id} m={m} x={pos.x * tela.w} y={pos.y * tela.h} mestre={mestre} selecionado={selecionado === m.id}
+                aoEntrar={m.levaA != null ? () => entrar(m.levaA!) : undefined}
                 aoPegar={(e) => {
                   if (!mestre) return;
                   e.stopPropagation();
@@ -193,19 +232,21 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
   );
 }
 
-function MarcadorNoMapa({ m, x, y, mestre, selecionado, aoPegar, aoMover, aoSoltar }: {
-  m: Marcador; x: number; y: number; mestre: boolean; selecionado: boolean;
+function MarcadorNoMapa({ m, x, y, mestre, selecionado, aoEntrar, aoPegar, aoMover, aoSoltar }: {
+  m: Marcador; x: number; y: number; mestre: boolean; selecionado: boolean; aoEntrar?: () => void;
   aoPegar: (e: React.PointerEvent) => void; aoMover: (e: React.PointerEvent) => void; aoSoltar: (e: React.PointerEvent) => void;
 }) {
   return (
     <div className={`marcador ${mestre ? "arrastavel" : ""} ${selecionado ? "selecionado" : ""}`} style={{ left: x, top: y }}
       onPointerDown={aoPegar} onPointerMove={aoMover} onPointerUp={aoSoltar} onClick={(e) => e.stopPropagation()}
-      title={mestre ? `${m.nome} (arraste para mover)` : m.nome}>
+      onDoubleClick={aoEntrar && ((e) => { e.stopPropagation(); aoEntrar(); })}
+      title={mestre ? `${m.nome} (arraste para mover${aoEntrar ? "; dois cliques para entrar com o grupo" : ""})` : m.nome}>
       <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true">
         <path d="M23 57 L14 40 A20 20 0 1 1 32 40 Z" fill="#c9a24a" stroke="#5a4210" strokeWidth="2" />
         <circle cx="23" cy="22" r="16" fill="#ecdfbd" stroke="#5a4210" strokeWidth="1.5" />
         <g transform="translate(7 6) scale(0.8)"><IconeMarcador tipo={m.tipo} /></g>
       </svg>
+      {aoEntrar && <span className="marcador-porta" aria-label="Leva a um lugar">🚪</span>}
       <span className="marcador-nome">{m.nome}</span>
     </div>
   );

@@ -92,7 +92,7 @@ public class MesaStore
             .Concat(m.Personagens.Select(p => p.Id)).Concat(m.Skills.Select(s => s.Id)).Concat(m.Equipamentos.Select(e => e.Id))
             .Concat(m.Consumiveis.Select(c => c.Id)).Concat(m.Modelos.Select(p => p.Id)).Concat(m.Log.Select(l => l.Id))
             .Concat(m.Diario.Select(d => d.Id)).Concat(m.Wiki.Select(w => w.Id)).Concat(m.Encontros.Select(e => e.Id))
-            .Concat(m.Jornada.Marcadores.Select(x => x.Id)).Max();
+            .Concat(m.Jornada.Todos().SelectMany(x => x.Marcadores).Select(x => x.Id)).Concat(m.Jornada.Lugares.Select(l => l.Id)).Max();
         m.ProximoId = Math.Max(m.ProximoId, maior + 1);
         MotorCombate.Registrar(m, "narracao", $"📦 Mesa \"{m.Nome}\" restaurada de um backup.");
         RegrasDnd.ConverterLegado(m); // backup antigo do Legado vira D&D

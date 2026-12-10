@@ -187,6 +187,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   useEffect(() => { if (papel === "mestre") setPainelAberto(true); }, [papel]);
   // todo mundo acompanha a cena que o mestre escolheu (dá para espiar a outra)
   useEffect(() => { if (mesa?.cena) setCena(mesa.cena); }, [mesa?.cena]);
+  // o mestre entrou ou saiu de um lugar da jornada: todo mundo vai junto, mesmo quem estava olhando o tabuleiro
+  useEffect(() => { if (mesa?.cena === "jornada") setCena("jornada"); }, [mesa?.jornada.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // som ambiente escolhido pelo mestre
   useEffect(() => { tocarAmbiente(somLigado ? mesa?.ambiente ?? "" : ""); }, [mesa?.ambiente, somLigado]);
   useEffect(() => () => tocarAmbiente(""), []);

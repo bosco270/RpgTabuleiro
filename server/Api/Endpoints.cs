@@ -24,6 +24,10 @@ public record ObjetosDto(List<Pos> Casas, string? Tipo);
 public record AtributoDto(Atributo Atributo);
 public record CenaDto(string Cena);
 public record JornadaDto(bool MostrarRastro);
+public record LugarDto(string? Nome, int? MarcadorId);
+public record EntrarLugarDto(int LugarId);
+public record VoltarDto(int Nivel);
+public record LigarDto(int? LugarId);
 public record MarcadorDto(string? Tipo, string? Nome);
 public record MoverMarcadorDto(double X, double Y, bool Final);
 
@@ -505,7 +509,7 @@ public static class Endpoints
         mesa.MapPut("/jornada", (string id, JornadaDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            m.Jornada.MostrarRastro = dto.MostrarRastro;
+            m.Jornada.Atual().MostrarRastro = dto.MostrarRastro;
         }));
 
         mesa.MapPost("/jornada/mapa", async (string id, HttpContext ctx, MesaStore store) =>
@@ -527,8 +531,9 @@ public static class Endpoints
             var url = $"/uploads/{id}/{nome}";
             await store.Mutar(id, mm =>
             {
-                mm.Jornada.ImagemMapa = url;
-                MotorCombate.Registrar(mm, "narracao", "🗺️ O mestre abriu um novo mapa.").Som = "pagina";
+                var atual = mm.Jornada.Atual();
+                atual.ImagemMapa = url;
+                MotorCombate.Registrar(mm, "narracao", atual == mm.Jornada ? "🗺️ O mestre abriu um novo mapa." : $"🗺️ O mestre desenhou {atual.Nome}.").Som = "pagina";
             });
             return Results.Ok(new { url });
         }).DisableAntiforgery();
@@ -543,13 +548,13 @@ public static class Endpoints
                 X = 0.5, Y = 0.5
             };
             mk.Rastro.Add(new PosMapa(mk.X, mk.Y));
-            m.Jornada.Marcadores.Add(mk);
+            m.Jornada.Atual().Marcadores.Add(mk);
         }));
 
         mesa.MapPut("/jornada/marcadores/{mid:int}", (string id, int mid, MarcadorDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            var mk = m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.");
             if (tiposMarcador.Contains(dto.Tipo)) mk.Tipo = dto.Tipo!;
             if (!string.IsNullOrWhiteSpace(dto.Nome)) mk.Nome = Limitar(dto.Nome.Trim(), 40);
         }));
@@ -557,14 +562,14 @@ public static class Endpoints
         mesa.MapDelete("/jornada/marcadores/{mid:int}", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            m.Jornada.Marcadores.RemoveAll(x => x.Id == mid);
+            foreach (var mapa in m.Jornada.Todos()) mapa.Marcadores.RemoveAll(x => x.Id == mid);
         }));
 
         // chamado várias vezes enquanto o mestre arrasta (Final = false) e uma vez ao soltar (Final = true)
         mesa.MapPost("/jornada/marcadores/{mid:int}/mover", (string id, int mid, MoverMarcadorDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            var mk = m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.");
             mk.X = Math.Clamp(dto.X, 0, 1);
             mk.Y = Math.Clamp(dto.Y, 0, 1);
             if (dto.Final)
@@ -576,10 +581,68 @@ public static class Endpoints
             }
         }));
 
+        // ---- lugares: mapas dentro do mapa
+        mesa.MapPost("/jornada/lugares", (string id, LugarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Jornada.Lugares.Count >= Jornada.MaxLugares) throw new RegraException($"Já tem {Jornada.MaxLugares} lugares. Apague algum antes.");
+            var mk = dto.MarcadorId is int mid ? m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.") : null;
+            var nome = Limitar(string.IsNullOrWhiteSpace(dto.Nome) ? mk?.Nome ?? "Novo lugar" : dto.Nome.Trim(), 40);
+            var l = new MapaJornada { Id = m.NovoId(), Nome = nome };
+            m.Jornada.Lugares.Add(l);
+            if (mk != null) mk.LevaA = l.Id;
+        }));
+        mesa.MapPut("/jornada/lugares/{lid:int}", (string id, int lid, LugarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var l = m.Jornada.Lugar(lid) ?? throw new RegraException("Lugar não encontrado.");
+            if (!string.IsNullOrWhiteSpace(dto.Nome)) l.Nome = Limitar(dto.Nome.Trim(), 40);
+        }));
+        mesa.MapDelete("/jornada/lugares/{lid:int}", (string id, int lid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var j = m.Jornada;
+            j.Lugares.RemoveAll(l => l.Id == lid);
+            foreach (var mk in j.Todos().SelectMany(x => x.Marcadores).Where(x => x.LevaA == lid)) mk.LevaA = null;
+            int i = j.Caminho.IndexOf(lid);
+            if (i >= 0) j.Caminho.RemoveRange(i, j.Caminho.Count - i);
+        }));
+        mesa.MapPut("/jornada/marcadores/{mid:int}/ligar", (string id, int mid, LigarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var mk = m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.");
+            if (dto.LugarId is int lid && m.Jornada.Lugar(lid) == null) throw new RegraException("Lugar não encontrado.");
+            mk.LevaA = dto.LugarId;
+        }));
+        // o mestre leva todo mundo para dentro de um lugar (a tela de todos vai junto)
+        mesa.MapPost("/jornada/entrar", (string id, EntrarLugarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var j = m.Jornada;
+            var l = j.Lugar(dto.LugarId) ?? throw new RegraException("Lugar não encontrado.");
+            int i = j.Caminho.IndexOf(l.Id);
+            if (i >= 0) j.Caminho.RemoveRange(i + 1, j.Caminho.Count - i - 1);   // já estava no caminho: sobe até ele
+            else j.Caminho.Add(l.Id);
+            if (j.Caminho.Count > 12) j.Caminho.RemoveAt(0);
+            m.Cena = "jornada";
+            MotorCombate.Registrar(m, "narracao", $"🚪 O grupo entrou em {l.Nome}.").Som = "pagina";
+        }));
+        // volta para um nível do caminho: 0 = mapa do mundo
+        mesa.MapPost("/jornada/voltar", (string id, VoltarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var j = m.Jornada;
+            int n = Math.Clamp(dto.Nivel, 0, j.Caminho.Count);
+            if (n == j.Caminho.Count) return;
+            j.Caminho.RemoveRange(n, j.Caminho.Count - n);
+            var onde = j.Atual();
+            MotorCombate.Registrar(m, "narracao", onde == j && string.IsNullOrWhiteSpace(j.Nome) ? "🗺️ De volta ao mapa do mundo." : $"🗺️ De volta a {onde.Nome}.").Som = "pagina";
+        }));
+
         mesa.MapPost("/jornada/marcadores/{mid:int}/limpar-rastro", (string id, int mid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            var mk = m.Jornada.Marcadores.FirstOrDefault(x => x.Id == mid) ?? throw new RegraException("Marcador não encontrado.");
+            var mk = m.Jornada.AcharMarcador(mid) ?? throw new RegraException("Marcador não encontrado.");
             mk.Rastro = new() { new PosMapa(mk.X, mk.Y) };
         }));
 
