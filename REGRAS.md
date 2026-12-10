@@ -60,9 +60,10 @@ O manual tem duas partes: [as regras do D&D](#parte-1-sistema-dd) e [o tabuleiro
   A tela avisa quando um buff é criado como truque.
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
-- **Alcance no tabuleiro**: 1 toque · 6 perto · 8 médio · 10 longe · 12 muito longe. No D&D original os truques chegam a
-  24 casas, o que cobre o mapa inteiro aqui; por isso os exemplos foram encurtados, e a ajuda de equilíbrio avisa
-  quando um truque passa de 10 ou uma magia passa de 12.
+- **Alcance no tabuleiro**: 1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 ·
+  arco curto 8. No D&D original os truques chegam a 24 casas, o que cobre o mapa inteiro aqui (o mínimo é 18×12); por
+  isso os exemplos são curtos: o mago precisa se posicionar para atirar, e o guerreiro consegue chegar nele. A ajuda de
+  equilíbrio só **avisa** (não trava) quando um truque passa de 6 ou uma magia passa de 10.
 - A mesa nova vem com **skills de exemplo** (magias clássicas, golpes de guerreiro e de monstro). Em mesas antigas,
   o botão "Trazer as skills de exemplo" em Preparar → Skills acrescenta as que faltam, sem dar a ninguém.
 - Os espaços livres aparecem na barra de ações (losango cheio = livre, vazio = gasto).

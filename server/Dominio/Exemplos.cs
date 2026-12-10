@@ -203,11 +203,11 @@ public static class Exemplos
         }
         Arma("Espada Longa", 1, 8, 1, Atributo.For);
         Arma("Machado de Guerra", 1, 12, 1, Atributo.For, "pesada", "duasMaos");
-        Arma("Arco Curto", 1, 6, 12, Atributo.Des, "duasMaos");
+        Arma("Arco Curto", 1, 6, 8, Atributo.Des, "duasMaos");
         Arma("Cajado de Freixo", 1, 6, 1, Atributo.For);
         Arma("Adaga Curva", 1, 4, 1, Atributo.Des, "acuidade", "leve");
         Arma("Maça Benta", 1, 6, 1, Atributo.For);
-        Arma("Funda", 1, 4, 6, Atributo.Des);
+        Arma("Funda", 1, 4, 5, Atributo.Des);
         Arma("Mordida", 1, 6, 1, Atributo.Des, "acuidade");
         void Armadura(string nome, string tipo, int ca)
         {
@@ -258,37 +258,38 @@ public static class Exemplos
         };
         const CategoriaSkill D = CategoriaSkill.Dano, C = CategoriaSkill.Cura, B = CategoriaSkill.Buff, T = CategoriaSkill.Teleporte;
         const FormatoArea A = FormatoArea.Alvo, R = FormatoArea.Raio, L = FormatoArea.Linha, Co = FormatoArea.Cone;
-        // alcances na escala do tabuleiro (o D&D original vai até 24+ casas, que cobre o mapa todo):
-        // 1 toque · 6 perto · 8 médio · 10 longe · 12 muito longe
+        // alcances na escala do tabuleiro (o D&D original vai até 24+ casas, que cobre o mapa todo; o mapa mínimo tem 18×12):
+        // truques 4 a 6 · magias de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8
+        // o mago precisa se posicionar (e se expor) para atirar, e o guerreiro consegue chegar nele
         var lista = new List<Skill>
         {
             // ---------- conjuradores
-            S("Raio de Fogo", "Um dardo de chamas atirado com a ponta dos dedos.", D, A, 10, 0, 1, 10, som: "fogo"),
-            S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 6, 0, 1, 8, cond: "lento", som: "gelo"),
-            S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo.", D, A, 10, 0, 3, 4, teste: "nenhum", nivel: 1, som: "luz"),
+            S("Raio de Fogo", "Um dardo de chamas atirado com a ponta dos dedos.", D, A, 6, 0, 1, 10, som: "fogo"),
+            S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 5, 0, 1, 8, cond: "lento", som: "gelo"),
+            S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo.", D, A, 8, 0, 3, 4, teste: "nenhum", nivel: 1, som: "luz"),
             S("Onda Trovejante", "Um estrondo à sua frente que empurra e machuca quem estiver perto.", D, Co, 3, 3, 2, 8,
                 teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, som: "impacto"),
             S("Passo Nebuloso", "Some numa névoa prateada e reaparece alguns metros adiante.", T, A, 6, 0, 1, 1, nivel: 2, uso: "bonus", som: "sombra"),
-            S("Bola de Fogo", "Uma conta de fogo voa até o ponto escolhido e explode. O fogo não escolhe lado.", D, R, 12, 3, 8, 6,
+            S("Bola de Fogo", "Uma conta de fogo voa até o ponto escolhido e explode. O fogo não escolhe lado.", D, R, 10, 3, 8, 6,
                 teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "fogo"),
-            S("Relâmpago", "Um raio em linha reta atravessa tudo que estiver no caminho.", D, L, 10, 1, 8, 6,
+            S("Relâmpago", "Um raio em linha reta atravessa tudo que estiver no caminho.", D, L, 8, 1, 8, 6,
                 teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "raio"),
-            S("Chama Sagrada", "Uma luz desce do céu sobre o alvo. Não adianta se esconder atrás do escudo.", D, A, 8, 0, 1, 8,
+            S("Chama Sagrada", "Uma luz desce do céu sobre o alvo. Não adianta se esconder atrás do escudo.", D, A, 6, 0, 1, 8,
                 at: Atributo.Sab, teste: "resistencia", metade: false, som: "luz"),
             S("Curar Ferimentos", "Um toque que fecha cortes e devolve o fôlego.", C, A, 1, 0, 1, 8, at: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Aliados, som: "luz"),
-            S("Palavra Curativa", "Uma palavra de ânimo dita de longe já faz diferença.", C, A, 8, 0, 1, 4, at: Atributo.Sab, nivel: 1, uso: "bonus", afeta: AlvoPermitido.Aliados, som: "luz"),
+            S("Palavra Curativa", "Uma palavra de ânimo dita de longe já faz diferença.", C, A, 6, 0, 1, 4, at: Atributo.Sab, nivel: 1, uso: "bonus", afeta: AlvoPermitido.Aliados, som: "luz"),
             // ---------- combatentes (usos por descanso)
             S("Golpe Poderoso", "Tudo que se tem, num golpe só.", D, A, 1, 0, 2, 8, at: Atributo.For, usos: 2, soma: true, som: "impacto"),
             S("Retomar o Fôlego", "Respira fundo no meio da luta e se recompõe.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, afeta: AlvoPermitido.Proprio),
             S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 2),
-            S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 12, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
-            S("Chuva de Flechas", "Várias flechas para o alto. Quem estiver embaixo que se esquive.", D, R, 10, 1, 2, 6,
+            S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 8, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
+            S("Chuva de Flechas", "Várias flechas para o alto. Quem estiver embaixo que se esquive.", D, R, 8, 1, 2, 6,
                 at: Atributo.Des, teste: "resistencia", usos: 1, soma: true, som: "flecha"),
             // ---------- monstros
             S("Fuga Ágil", "Goblin não luta limpo: some entre as pernas de todo mundo.", T, A, 3, 0, 1, 1, uso: "bonus", som: "sombra"),
-            S("Pedrada Atordoante", "Uma pedra bem no meio da testa.", D, A, 6, 0, 1, 4, at: Atributo.Des, usos: 1, soma: true, cond: "atordoado", som: "impacto"),
-            S("Cuspe do Pântano", "Um jato de lodo podre que queima a pele.", D, A, 6, 0, 1, 8, at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, metade: false, som: "veneno"),
-            S("Nuvem Venenosa", "Uma fumaça verde que gruda na garganta e no chão.", D, R, 8, 1, 3, 6,
+            S("Pedrada Atordoante", "Uma pedra bem no meio da testa.", D, A, 5, 0, 1, 4, at: Atributo.Des, usos: 1, soma: true, cond: "atordoado", som: "impacto"),
+            S("Cuspe do Pântano", "Um jato de lodo podre que queima a pele.", D, A, 5, 0, 1, 8, at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, metade: false, som: "veneno"),
+            S("Nuvem Venenosa", "Uma fumaça verde que gruda na garganta e no chão.", D, R, 6, 1, 3, 6,
                 at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, cond: "envenenado", sup: "veneno", som: "veneno"),
             S("Investida Brutal", "Abaixa a cabeça e passa por cima.", D, A, 1, 0, 2, 12, at: Atributo.For, usos: 1, soma: true, cond: "sangrando", som: "impacto"),
             S("Fúria Orc", "Os olhos ficam vermelhos e os braços, mais fortes (+2 FOR).", B, A, 0, 0, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio, dur: 3),

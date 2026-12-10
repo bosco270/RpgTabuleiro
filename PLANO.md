@@ -19,6 +19,50 @@ juntar o retorno da comunidade pelas issues do GitHub.
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
 
+**Próximo foco (09/12): o mestre.** O jogador já está bem servido (entra, ri, faz os combos e vai embora); quem
+carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros. Ideias anotadas, ainda sem ordem:
+
+*Cards de itens*
+- Card visual de cada item: arte, raridade na cor da borda, efeito em linguagem de jogo e texto de sabor.
+  Aparece na mochila, no saque e na crônica.
+- Revelar item: o mestre mostra o card para todos ou para um jogador, com animação de "você encontrou...".
+- Itens com história: efeito oculto ("??? — identifique para descobrir") até alguém usar ou identificar.
+- Prompt de arte do card, no mesmo esquema do bonequinho.
+
+*Narrativa*
+- Cenas preparadas: texto de abertura escrito antes e solto com um clique, para todos, com fundo e som.
+- Ganchos e segredos: notas presas a lugares, NPCs e itens, reveladas quando o mestre quiser e levadas ao Diário.
+- Resumo da sessão: a crônica vira um "da última vez em..." que o mestre edita e lê na sessão seguinte.
+
+*Construtor de skills*
+- Página própria para o construtor, com um **mini tabuleiro de teste** ao lado: um mapa genérico com um conjurador e
+  alguns alvos (aliado, inimigos, um grande), mostrando ao vivo o alcance, a área desenhada, quem seria atingido e a
+  superfície que fica. Dá para "lançar" de mentira e ver a crônica, sem mexer na mesa de verdade.
+- Skill **Fôlego** (Surto de Ação do D&D): nova categoria que devolve a ação, a ação bônus ou o movimento do turno;
+  exige usos por descanso e só uma vez por turno.
+
+*Co-mestre*
+- Hoje funciona compartilhando o link do mestre (acesso total, sem como retirar).
+- Botão "Trocar o link do mestre" (código novo corta o antigo) e nome/apelido de cada mestre na crônica.
+- Com contas: convidar co-mestre pela conta, com opção de retirar.
+
+*Assistência ao mestre*
+- Painel da sessão: próximos encontros, NPCs da cena, itens a entregar e notas num lugar só.
+- Encontro com um clique: monstros posicionados, terreno e saque já ligados ao encontro.
+- Gerador rápido: nome de NPC, taverna, gancho ou saque aleatório para quando o grupo foge do roteiro.
+- Checklist de preparação: herói sem skill, encontro sem saque, mapa sem fundo...
+
+**Abrir para o público (para depois, discutido em 09/12)**
+- Contas com login (JWT curto + renovação em cookie httpOnly), PostgreSQL com EF Core e migrations, mesas guardadas
+  em jsonb. O usuário instala os pacotes e cuida das connection strings; o código vem pronto para compilar.
+- No ar sem porta pública: Docker no servidor próprio com Cloudflare Tunnel (HTTPS e WebSocket sem abrir porta,
+  funciona com CGNAT) e um domínio. O Vercel não serve para o servidor (.NET e conexões de horas).
+- LGPD: página de privacidade e apagar a própria conta.
+- Monetização: cobrir custos (~R$ 185/mês, ~R$ 270 com MEI: 20 a 30 apoiadores a R$ 9-10). Começar grátis com
+  "Apoie o projeto" por Pix e meta visível; não limitar jogadores por mesa (Foundry e Owlbear não limitam).
+  Estimativa: contas e banco 4 a 6 sessões, deploy 1, pagamento automático 2 a 3.
+- O .exe do Windows continua sem login, como versão de teste.
+
 **Ideias que ficaram de fora (decidido em 08/12)**
 - Medidor de dificuldade do encontro: a mesa é entre amigos e o mestre conversa direto com o grupo.
 - Extras do construtor de skill (padrões prontos, centro cheio e bordas metade...): o desenho da hitbox já resolve.

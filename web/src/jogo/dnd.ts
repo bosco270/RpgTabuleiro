@@ -89,16 +89,18 @@ type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato
   & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "alcance">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
-export const ALCANCE_TABULEIRO = "1 toque · 6 perto · 8 médio · 10 longe · 12 muito longe";
+export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
 
 /** Avisos de equilíbrio de uma magia ou golpe, com o alcance junto. */
 export function avaliarMagia(s: MagiaAvaliada): Aviso | null {
   const r = avaliarSemAlcance(s);
   const alc = s.alcance ?? 0;
-  const teto = (s.nivelMagia ?? 0) === 0 && (s.usosPorDescanso ?? 0) === 0 ? 10 : 12;
+  // só aviso (o mestre decide): truque passando de 6, o resto passando de 10
+  const truque = (s.nivelMagia ?? 0) === 0 && (s.usosPorDescanso ?? 0) === 0;
+  const teto = truque ? 6 : 10;
   if (alc <= teto || s.categoria === "Teleporte") return r;
-  const txt = `Alcance ${alc} é muito no tabuleiro: ${alc >= 20 ? "pega quase o mapa todo" : "dá para atirar de muito longe"}. ` +
-    `Escala comum: ${ALCANCE_TABULEIRO}${teto === 10 ? " (truque: até 10)" : ""}.`;
+  const txt = `Alcance ${alc} é muito no tabuleiro: ${alc >= 16 ? "pega quase o mapa todo" : "dá para atirar de muito longe, sem precisar se expor"}. ` +
+    `Escala comum: ${ALCANCE_TABULEIRO}${truque ? " (truque: até 6)" : ""}.`;
   return { nivel: "alto", texto: r && r.nivel !== "ok" ? `${r.texto} ${txt}` : txt };
 }
 
