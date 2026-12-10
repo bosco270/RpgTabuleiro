@@ -7,6 +7,7 @@ import { Jornada } from "./componentes/Jornada";
 import { JanelaFicha } from "./componentes/JanelaFicha";
 import { Diario, MesaInfo, Wiki } from "./componentes/Lateral";
 import { FaixaPedidos, JanelaRevelacao, Relogio } from "./componentes/Avisos";
+import { Bau } from "./componentes/Bau";
 import { Inicio } from "./componentes/Inicio";
 import { Tabuleiro, type Modo } from "./componentes/Tabuleiro";
 import { Log } from "./componentes/Log";
@@ -76,6 +77,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [modo, setModo] = useState<Modo>({ tipo: "nada" });
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
+  const [bauAberto, setBauAberto] = useState(false);
   // mestre: Preparar (montar a aventura) × Jogar (sessão). Cada aparelho lembra o seu.
   const [modoMesa, setModoMesa] = useState<ModoMesa>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "preparar" : "jogar"));
   const [abaMestre, setAbaMestre] = useState<Aba>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "personagens" : "combate"));
@@ -371,6 +373,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     }
     // mestre
     if (mestre) {
+      c.push({ id: "bau", grupo: "Mestre", nome: "Abrir o baú", busca: "evento cena segredo revelar play", rodar: () => setBauAberto(true) });
       c.push({ id: "modo-preparar", grupo: "Mestre", nome: "Ir para Preparar", busca: "montar criar editar", rodar: () => usarModoMesa("preparar") });
       c.push({ id: "modo-jogar", grupo: "Mestre", nome: "Ir para Jogar", busca: "sessao", rodar: () => usarModoMesa("jogar") });
       if (!combate) c.push({ id: "iniciar", grupo: "Mestre", nome: "Iniciar combate", busca: "luta iniciativa", rodar: () => { usarModoMesa("jogar"); acao("POST", "/combate/iniciar"); } });
@@ -436,6 +439,15 @@ function MesaTela({ mesaId }: { mesaId: string }) {
               title="Conduzir a sessão">⚔️ Jogar{mesa.combate?.ativo && modoMesa === "preparar" ? " •" : ""}</button>
           </div>
         )}
+        {papel === "mestre" && (() => {
+          const guardados = (mesa.bau ?? []).filter((e) => e.revelacoes.length === 0).length;
+          return (
+            <button className={`botao-bau ${bauAberto ? "aberto" : ""}`} aria-expanded={bauAberto} onClick={() => setBauAberto((v) => !v)}
+              title="Cenas e segredos preparados, para revelar com um play">
+              🗝 Baú{guardados > 0 && <span className="contador" aria-label={`${guardados} por revelar`}>{guardados}</span>}
+            </button>
+          );
+        })()}
         <div className="topo-botoes">
           <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
@@ -497,6 +509,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <Relogio mesa={mesa} />
         </div>
         <JanelaRevelacao mesa={mesa} papel={papel} chamar={acao} />
+        {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (
           <Tabuleiro vista={vista} mesa={mesaNaTela!} modo={modo} ator={ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator)}

@@ -62,6 +62,8 @@ Inspirado no combate de *Divinity: Original Sin*.
   itens e monstros para outra mesa; **backup** da mesa inteira.
 - **Diário** de sessões com arquivo, **wiki** do mundo com segredos do mestre e **jornada**
   (o grupo andando num mapa do mundo).
+- **Baú do mestre**: cenas e segredos preparados antes, revelados com um play para todos ou só para alguns,
+  com teste secreto (só quem passa vê).
 - **Névoa de guerra**, clima, som ambiente, revelar cartas e imagens, falar como NPC, sussurros,
   rolagem secreta, testes de atributo, votação, tempo de turno e agenda da próxima sessão.
 

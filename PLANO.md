@@ -22,6 +22,21 @@ juntar o retorno da comunidade pelas issues do GitHub.
 **Próximo foco (09/12): o mestre.** O jogador já está bem servido (entra, ri, faz os combos e vai embora); quem
 carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros. Ideias anotadas, ainda sem ordem:
 
+*Baú do mestre (feito em 10/12: eventos, play para todos/heróis, teste secreto; falta o card de item raro)*
+- Botão **Baú** ao lado de Preparar e Jogar, com um número de eventos ainda não revelados. Abre uma gaveta lateral
+  por cima do jogo (não troca de modo), para o mestre usar no meio da conversa sem sair do tabuleiro.
+- O mestre cria eventos antes da sessão: título (só ele vê), texto e imagem opcional. Cena ou segredo é o mesmo evento.
+- Cada evento tem um **play**: o mestre escolhe para quem (todos ou um jogador) e o conteúdo aparece em destaque na
+  tela deles, sem precisar falar nada. Vai para a crônica (dá para destacar no Diário); no baú fica "revelado para X".
+- Não revelados no topo; os usados descem apagados. Sem ícone no mapa (decidido: o mestre não esquece o que preparou).
+- Teste secreto escolhido na hora do play (feito): o sistema rola por herói, só o mestre vê os dados e só quem passa vê.
+- Próximo: card de item raro (cai na mochila).
+
+*Mapas dentro do mapa (decidido em 10/12)*
+- Um marcador pode levar a outro mapa: reino → Argentis → taverna; Castelo Sombrio → masmorra (tabuleiro de combate).
+- "Voltar" para subir de nível. Proposta: o mestre leva todo mundo junto (controla o ritmo e a surpresa); talvez um
+  "espiar" liberado só nos lugares já visitados. Confirmar com o usuário antes de fazer.
+
 *Cards de itens (só para momentos especiais, decidido em 10/12)*
 - Nada de card no combate, nem para todo item, nem imagem obrigatória: o card é para o item raro, com lore.
 - Revelar item: o mestre mostra o card para todos ou para um jogador ("você encontrou..."), com raridade na cor

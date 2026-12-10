@@ -49,7 +49,7 @@ export function FaixaPedidos({ mesa, papel, jogadorId, meus, chamar }: {
           🎯 Teste de {t.atributo.toUpperCase()} (dificuldade {t.dificuldade}){t.motivo && ` — ${t.motivo}`}
           {ps.map((p) => (
             <button key={p.id} className="botao principal" onClick={() => chamar("POST", `/testes/${t.id}/rolar`, { personagemId: p.id })}>
-              {ps.length > 1 || papel === "mestre" ? `Rolar ${p.nome}` : `Rolar 2d6 + ${t.atributo.toUpperCase()}`}
+              {ps.length > 1 || papel === "mestre" ? `Rolar ${p.nome}` : `Rolar d20 + ${t.atributo.toUpperCase()}`}
             </button>
           ))}
         </span>

@@ -57,6 +57,7 @@ public static class Visao
             Wiki = mestre ? m.Wiki : m.Wiki.Where(w => w.Visivel).Select(w => new Verbete
                 { Id = w.Id, Tipo = w.Tipo, Nome = w.Nome, Imagem = w.Imagem, Texto = w.Texto, Visivel = true }).ToList(),
             Revelacao = veRevelacao ? rev : null,
+            Bau = mestre ? m.Bau : null,
             m.Ambiente,
             NotasMestre = mestre ? m.NotasMestre : null,
             MapasSalvos = mestre ? m.MapasSalvos : null,

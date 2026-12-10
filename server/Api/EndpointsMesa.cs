@@ -9,6 +9,8 @@ public record PaginaDto(string? Titulo, string? Texto, DateTime? Data);
 public record ArquivarDto(bool Arquivada);
 public record DestacarDto(int EntradaId);
 public record VerbeteDto(string? Tipo, string? Nome, string? Imagem, string? Texto, string? Segredo, bool Visivel);
+public record EventoBauDto(string? Titulo, string? Texto, string? Imagem);
+public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
 public record ValorTextoDto(string? Valor);
 public record ClimaDto(string? Clima);
@@ -140,14 +142,34 @@ public static class EndpointsMesa
         mesa.MapPost("/revelar", (string id, RevelarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            m.Revelacao = new Revelacao
-            {
-                Id = m.NovoId(), Titulo = Limitar(dto.Titulo ?? "", 80), Texto = Limitar(dto.Texto ?? "", 4000),
-                Imagem = dto.Imagem, Para = (dto.Para ?? new()).Where(j => m.Jogadores.Any(x => x.Id == j)).ToList()
-            };
-            var e = MotorCombate.Registrar(m, "narracao", $"🖼️ O mestre revelou: {(string.IsNullOrWhiteSpace(m.Revelacao.Titulo) ? "algo" : m.Revelacao.Titulo)}.");
-            e.Som = "pagina";
-            if (m.Revelacao.Para.Count > 0) { e.Privado = true; e.Jogadores = m.Revelacao.Para.ToList(); }
+            Bau.Mostrar(m, Limitar(dto.Titulo ?? "", 80), Limitar(dto.Texto ?? "", 4000), dto.Imagem,
+                (dto.Para ?? new()).Where(j => m.Jogadores.Any(x => x.Id == j)).ToList());
+        }));
+
+        // ================================================================ BAÚ DO MESTRE
+        mesa.MapPost("/bau", (string id, EventoBauDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Bau.Count >= Bau.Maximo) throw new RegraException($"O baú já tem {Bau.Maximo} eventos. Apague algum antes.");
+            var ev = new EventoBau { Id = m.NovoId() };
+            CopiarEvento(dto, ev);
+            m.Bau.Add(ev);
+        }));
+        mesa.MapPut("/bau/{eid:int}", (string id, int eid, EventoBauDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var ev = m.Bau.FirstOrDefault(x => x.Id == eid) ?? throw new RegraException("Esse evento não está mais no baú.");
+            CopiarEvento(dto, ev);
+        }));
+        mesa.MapDelete("/bau/{eid:int}", (string id, int eid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            m.Bau.RemoveAll(x => x.Id == eid);
+        }));
+        mesa.MapPost("/bau/{eid:int}/revelar", (string id, int eid, RevelarEventoDto dto, HttpContext ctx, MesaStore store, Dados dados) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            Bau.Revelar(m, dados, eid, dto.Todos, dto.PersonagemIds, dto.Teste, dto.Dificuldade ?? 13);
         }));
         mesa.MapDelete("/revelar", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -623,6 +645,13 @@ public static class EndpointsMesa
             for (int y = 0; y < m.Mapa.Altura; y++)
                 if (MotorCombate.CabeAli(m, new Pos(x, y), tam)) todas.Add(new Pos(x, y));
         return todas.OrderBy(p => Grade.Distancia(p, centro));
+    }
+
+    private static void CopiarEvento(EventoBauDto d, EventoBau ev)
+    {
+        ev.Titulo = Limitar(string.IsNullOrWhiteSpace(d.Titulo) ? "Evento sem título" : d.Titulo.Trim(), 80);
+        ev.Texto = Limitar(d.Texto ?? "", 4000);
+        ev.Imagem = string.IsNullOrWhiteSpace(d.Imagem) ? null : d.Imagem;
     }
 
     private static void CopiarVerbete(VerbeteDto d, Verbete v)

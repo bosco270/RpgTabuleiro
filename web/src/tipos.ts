@@ -206,6 +206,8 @@ export interface Mesa {
   diario: PaginaDiario[];
   wiki: Verbete[];
   revelacao: Revelacao | null;
+  /** Só o mestre: o baú de eventos preparados. */
+  bau?: EventoBau[] | null;
   ambiente: string;
   notasMestre: string | null;
   /** Só o mestre: mapas de batalha guardados. */
@@ -233,6 +235,8 @@ export interface Jornada { imagemMapa: string | null; mostrarRastro: boolean; ma
 export interface Comentario { autor: string; cor: string | null; texto: string; quando: string }
 export interface PaginaDiario { id: number; titulo: string; data: string; texto: string; destaques: string[]; comentarios: Comentario[]; arquivada: boolean }
 export interface Verbete { id: number; tipo: string; nome: string; imagem: string | null; texto: string; segredo: string; visivel: boolean }
+/** Evento do baú do mestre: preparado antes e revelado com um play. */
+export interface EventoBau { id: number; titulo: string; texto: string; imagem: string | null; criadoEm: string; revelacoes: { quando: string; para: string }[] }
 export interface Revelacao { id: number; titulo: string; texto: string; imagem: string | null; para: number[] }
 export interface Consumivel {
   id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro" | "Pergaminho";

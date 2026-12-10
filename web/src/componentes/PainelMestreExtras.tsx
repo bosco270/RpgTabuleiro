@@ -178,8 +178,8 @@ export function SecaoRevelar({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [enviando, setEnviando] = useState(false);
   return (
     <section className="secao">
-      <h3>Revelar para a mesa</h3>
-      <p className="sutil">Uma carta, o rosto de um NPC, um lugar... aparece em tela cheia.</p>
+      <h3>Revelar agora</h3>
+      <p className="sutil">Para improvisar: uma carta, um rosto, um lugar aparece em tela cheia. O que você preparou antes fica no 🗝 Baú, lá em cima.</p>
       <label>Título<input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="A carta do barão" maxLength={80} /></label>
       <label>Texto<textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} /></label>
       <label className="upload">

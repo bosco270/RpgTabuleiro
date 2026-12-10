@@ -62,6 +62,8 @@ public class Mesa
     public List<PaginaDiario> Diario { get; set; } = new();
     public List<Verbete> Wiki { get; set; } = new();
     public Revelacao? Revelacao { get; set; }
+    /// <summary>Baú do mestre: eventos preparados (cenas, segredos) para revelar com um play.</summary>
+    public List<EventoBau> Bau { get; set; } = new();
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
     public string NotasMestre { get; set; } = "";
@@ -596,6 +598,28 @@ public class Revelacao
     public string? Imagem { get; set; }
     /// <summary>Vazio = todos os jogadores.</summary>
     public List<int> Para { get; set; } = new();
+}
+
+/// <summary>
+/// Evento do baú: preparado antes da sessão e revelado na hora com um play. Para quem e o teste (ex.: Percepção)
+/// são escolhidos só no play. Só o mestre vê o baú.
+/// </summary>
+public class EventoBau
+{
+    public int Id { get; set; }
+    public string Titulo { get; set; } = "";
+    public string Texto { get; set; } = "";
+    public string? Imagem { get; set; }
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
+    /// <summary>Cada play: quando e para quem foi (vazio = ainda não revelado).</summary>
+    public List<UsoBau> Revelacoes { get; set; } = new();
+}
+
+public class UsoBau
+{
+    public DateTime Quando { get; set; } = DateTime.UtcNow;
+    /// <summary>"todos", os nomes de quem viu, ou "ninguém" quando o teste não passou para ninguém.</summary>
+    public string Para { get; set; } = "";
 }
 
 // ------------------------- MECÂNICAS -------------------------
