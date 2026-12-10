@@ -10,7 +10,7 @@ public record ArquivarDto(bool Arquivada);
 public record DestacarDto(int EntradaId);
 public record VerbeteDto(string? Tipo, string? Nome, string? Imagem, string? Texto, string? Segredo, bool Visivel);
 public record EventoBauDto(string? Titulo, string? Texto, string? Imagem, List<string>? Opcoes);
-public record ResponderDto(int Opcao);
+public record ResponderDto(int RevelacaoId, int Opcao);
 public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
 public record ValorTextoDto(string? Valor);
@@ -175,12 +175,17 @@ public static class EndpointsMesa
         mesa.MapPost("/revelar/responder", (string id, ResponderDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             var j = q.Jogador ?? throw new RegraException("Só quem está jogando pode escolher.");
-            Bau.Responder(m, j, dto.Opcao);
+            Bau.Responder(m, j, dto.RevelacaoId, dto.Opcao);
         }));
         mesa.MapDelete("/revelar", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
-            m.Revelacao = null;
+            Bau.Fechar(m, null);
+        }));
+        mesa.MapDelete("/revelar/{rid:int}", (string id, int rid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            Bau.Fechar(m, rid);
         }));
 
         // ================================================================ AMBIENTE, CLIMA, NÉVOA, SUPERFÍCIES

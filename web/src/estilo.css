@@ -1828,3 +1828,9 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .faixa-revelacao .resposta-bau { display: inline; }
 .escolhas-revelacao { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .revelacao .escolhido { font-family: var(--fonte-ui); font-size: 1rem; }
+.revelacao-aberta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.faixa-revelacao { row-gap: 4px; }
+.cron-revelacao { text-align: left; width: 100%; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 0; }
+.cron-revelacao pre { flex: 1; margin: 0; }
+.cron-rever { font-size: .75rem; color: var(--latao); text-decoration: underline; white-space: nowrap; }
+.cron-revelacao:hover .cron-rever, .cron-revelacao:focus-visible .cron-rever { color: var(--latao-claro); }

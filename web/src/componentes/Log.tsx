@@ -1,3 +1,4 @@
+import { abrirRevelacao } from "./Avisos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EntradaLog, Mesa, Papel } from "../tipos";
 import { DadosNoLog } from "./Dados";
@@ -191,7 +192,12 @@ function LinhaCronica({ l, aberta, alternar, mestre, aoDestacar }: {
       {mestre && e.tipo !== "turno" && e.tipo !== "movimento" && (
         <button className="destacar" title="Mandar para o diário" onClick={() => aoDestacar(e.id)}>📌</button>
       )}
-      {conversa ? <pre>{e.texto}</pre>
+      {e.revelacaoId != null ? (
+          <button type="button" className="cron-linha cron-revelacao" title="Ver de novo" onClick={() => abrirRevelacao(e.revelacaoId!)}>
+            <pre>{e.texto}</pre><span className="cron-rever">rever</span>
+          </button>
+        )
+        : conversa ? <pre>{e.texto}</pre>
         : l.temDetalhe ? (
           <button type="button" className="cron-linha" aria-expanded={aberta} onClick={() => alternar(e.id)}>
             {corpo}<span className="cron-seta" aria-hidden>{aberta ? "▾" : "▸"}</span>

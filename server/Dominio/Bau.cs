@@ -9,16 +9,21 @@ public static class Bau
 {
     public const int Maximo = 200;
     public const int MaxOpcoes = 3;
+    public const int MaxGuardadas = 40;
 
     /// <summary>Mostra uma revelação (carta, imagem, texto) na tela. Para vazio = todos.</summary>
     public static Revelacao Mostrar(Mesa m, string titulo, string texto, string? imagem, List<int> para, EventoBau? ev = null)
     {
-        m.Revelacao = new Revelacao { Id = m.NovoId(), Titulo = titulo, Texto = texto, Imagem = imagem, Para = para,
+        var r = new Revelacao { Id = m.NovoId(), Titulo = titulo, Texto = texto, Imagem = imagem, Para = para,
             EventoId = ev?.Id, Opcoes = ev?.Opcoes.ToList() ?? new() };
+        m.Revelacoes.Add(r);
+        // guarda as recentes para reler; as abertas ficam sempre
+        while (m.Revelacoes.Count(x => !x.Aberta) > MaxGuardadas) m.Revelacoes.Remove(m.Revelacoes.First(x => !x.Aberta));
         var e = MotorCombate.Registrar(m, "narracao", $"🖼️ O mestre revelou: {(string.IsNullOrWhiteSpace(titulo) ? "algo" : titulo)}.");
         e.Som = "pagina";
+        e.RevelacaoId = r.Id;
         if (para.Count > 0) { e.Privado = true; e.Jogadores = para.ToList(); }
-        return m.Revelacao;
+        return r;
     }
 
     /// <summary>
@@ -88,9 +93,10 @@ public static class Bau
     /// O jogador clica num dos botões do evento. Uma resposta por jogador; o mestre recebe o aviso
     /// (e o próprio jogador vê na crônica dele). O que acontece depois é com o mestre.
     /// </summary>
-    public static string Responder(Mesa m, Jogador j, int opcao)
+    public static string Responder(Mesa m, Jogador j, int revelacaoId, int opcao)
     {
-        var r = m.Revelacao ?? throw new RegraException("Não tem nada sendo revelado agora.");
+        var r = m.Revelacoes.FirstOrDefault(x => x.Id == revelacaoId) ?? throw new RegraException("Essa revelação não existe mais.");
+        if (!r.Aberta) throw new RegraException("O mestre já encerrou esta escolha.");
         if (r.Para.Count > 0 && !r.Para.Contains(j.Id)) throw new RegraException("Isso não foi mostrado para você.");
         if (opcao < 0 || opcao >= r.Opcoes.Count) throw new RegraException("Essa escolha não existe.");
         if (r.Respostas.ContainsKey(j.Id)) throw new RegraException("Você já escolheu.");
@@ -106,4 +112,15 @@ public static class Bau
         e.Som = "pagina";
         return linha;
     }
+
+    /// <summary>"Fechar para todos": some da tela e as escolhas acabam. Sem id, fecha todas as abertas.</summary>
+    public static void Fechar(Mesa m, int? revelacaoId)
+    {
+        foreach (var r in m.Revelacoes.Where(x => x.Aberta && (revelacaoId == null || x.Id == revelacaoId)))
+            r.Aberta = false;
+    }
+
+    /// <summary>Quem pode ver esta revelação (o mestre vê todas).</summary>
+    public static bool Ve(Revelacao r, bool mestre, int? jogadorId) =>
+        mestre || r.Para.Count == 0 || (jogadorId is int j && r.Para.Contains(j));
 }

@@ -206,7 +206,7 @@ export function SecaoRevelar({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <button className="botao principal" disabled={!titulo && !texto && !imagem} onClick={async () => {
           if (await chamar("POST", "/revelar", { titulo, texto, imagem, para }, "Revelado")) { setTitulo(""); setTexto(""); setImagem(null); setPara([]); }
         }}>Revelar</button>
-        {mesa.revelacao && <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar a atual</button>}
+        {mesa.revelacoes?.some((r) => r.aberta) && <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar todas as abertas</button>}
       </div>
     </section>
   );

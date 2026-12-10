@@ -3,43 +3,89 @@ import type { Mesa, Papel, Personagem } from "../tipos";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
-/** Carta, imagem ou bilhete que o mestre revela na tela de todos (ou de um jogador). */
+const EVENTO_REVELACAO = "rpg:abrir-revelacao";
+
+/** A crônica chama isto quando alguém clica em "rever" numa linha de revelação. */
+export function abrirRevelacao(id: number) {
+  window.dispatchEvent(new CustomEvent(EVENTO_REVELACAO, { detail: id }));
+}
+
+/**
+ * Carta, imagem ou bilhete que o mestre revela na tela de todos (ou de alguns).
+ * A aberta mais nova aparece sozinha; qualquer uma reabre pela crônica. Enquanto aberta, os botões de escolha valem;
+ * o mestre encerra com "Fechar para todos".
+ */
 export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa; papel: Papel; jogadorId: number | null; chamar: Chamar }) {
-  const r = mesa.revelacao;
-  const [fechada, setFechada] = useState<number | null>(null);
-  if (!r) return null;
-  const opcoes = r.opcoes ?? [];
+  const chaveVistas = `rpg-tabuleiro:${mesa.id}:revelacoes-vistas`;
+  const [vistas, setVistas] = useState<number[]>(() => {
+    try { return JSON.parse(sessionStorage.getItem(chaveVistas) ?? "[]"); } catch { return []; }
+  });
+  const [aberta, setAberta] = useState<number | null>(null);
+  const revs = mesa.revelacoes ?? [];
+
+  useEffect(() => {
+    const ouvir = (e: Event) => setAberta((e as CustomEvent<number>).detail);
+    window.addEventListener(EVENTO_REVELACAO, ouvir);
+    return () => window.removeEventListener(EVENTO_REVELACAO, ouvir);
+  }, []);
+
+  const marcarVista = (id: number) => setVistas((v) => {
+    const n = v.includes(id) ? v : [...v, id].slice(-60);
+    try { sessionStorage.setItem(chaveVistas, JSON.stringify(n)); } catch { /* sem storage */ }
+    return n;
+  });
+
   const nomeJogador = (id: string | number) => mesa.jogadores.find((j) => j.id === Number(id))?.nome ?? "?";
-  if (papel === "mestre") {
-    const resp = Object.entries(r.respostas ?? {});
-    return (
-      <div className="faixa-revelacao">
-        🖼️ Revelando: <strong>{r.titulo || "imagem"}</strong>
-        {r.para.length > 0 && <span className="sutil"> (só para {r.para.map(nomeJogador).join(", ")})</span>}
-        {opcoes.length > 0 && (resp.length === 0
-          ? <span className="sutil">esperando a escolha…</span>
-          : resp.map(([j, i]) => <span key={j} className="resposta-bau">👉 {nomeJogador(j)}: <strong>{opcoes[i]}</strong></span>))}
-        <button className="botao" onClick={() => chamar("DELETE", "/revelar")}>Fechar para todos</button>
-      </div>
-    );
-  }
-  if (fechada === r.id) return null;
-  const minha = jogadorId !== null ? r.respostas?.[String(jogadorId)] : undefined;
-  const podeEscolher = papel === "jogador" && opcoes.length > 0;
-  return (
-    <div className="modal-fundo revelacao-fundo" role="dialog" aria-modal="true" onClick={() => setFechada(r.id)}>
-      <div className="revelacao" onClick={(e) => e.stopPropagation()}>
-        {r.titulo && <h2>{r.titulo}</h2>}
-        {r.imagem && <img src={r.imagem} alt={r.titulo} />}
-        {r.texto && <p>{r.texto}</p>}
-        {podeEscolher && (minha === undefined ? (
-          <div className="escolhas-revelacao" role="group" aria-label="O que você faz?">
-            {opcoes.map((o, i) => <button key={i} className="botao principal" onClick={() => chamar("POST", "/revelar/responder", { opcao: i })}>{o}</button>)}
-          </div>
-        ) : <p className="escolhido">Você escolheu: <strong>{opcoes[minha]}</strong>. O mestre já sabe.</p>)}
-        <button className="botao" onClick={() => setFechada(r.id)}>{podeEscolher && minha === undefined ? "Fechar sem escolher" : "Fechar"}</button>
-      </div>
+  // a aberta mais nova que eu ainda não vi aparece sozinha (o mestre não recebe a janela, só a faixa)
+  const nova = papel === "mestre" ? undefined : [...revs].reverse().find((r) => r.aberta && !vistas.includes(r.id));
+  const r = (aberta !== null ? revs.find((x) => x.id === aberta) : undefined) ?? nova;
+  const fechar = () => { if (r) marcarVista(r.id); setAberta(null); };
+
+  const faixa = papel === "mestre" && revs.some((x) => x.aberta) && (
+    <div className="faixa-revelacao">
+      {revs.filter((x) => x.aberta).map((x) => {
+        const opcoes = x.opcoes ?? [];
+        const resp = Object.entries(x.respostas ?? {});
+        return (
+          <span key={x.id} className="revelacao-aberta">
+            🖼️ <strong>{x.titulo || "imagem"}</strong>
+            <span className="sutil">{x.para.length > 0 ? ` só para ${x.para.map(nomeJogador).join(", ")}` : " para todos"}</span>
+            {opcoes.length > 0 && (resp.length === 0
+              ? <span className="sutil">· esperando a escolha…</span>
+              : resp.map(([j, i]) => <span key={j} className="resposta-bau">👉 {nomeJogador(j)}: <strong>{opcoes[i]}</strong></span>))}
+            <button className="botao" onClick={() => chamar("DELETE", `/revelar/${x.id}`)}>Fechar para todos</button>
+          </span>
+        );
+      })}
     </div>
+  );
+
+  if (!r) return faixa || null;
+  const opcoes = r.opcoes ?? [];
+  const minha = jogadorId !== null ? r.respostas?.[String(jogadorId)] : undefined;
+  const escolhe = papel === "jogador" && opcoes.length > 0;
+  return (
+    <>
+      {faixa}
+      <div className="modal-fundo revelacao-fundo" role="dialog" aria-modal="true" aria-label={r.titulo || "Revelação"} onClick={fechar}>
+        <div className="revelacao" onClick={(e) => e.stopPropagation()}>
+          {r.titulo && <h2>{r.titulo}</h2>}
+          {r.imagem && <img src={r.imagem} alt={r.titulo} />}
+          {r.texto && <p>{r.texto}</p>}
+          {escolhe && (minha !== undefined
+            ? <p className="escolhido">Você escolheu: <strong>{opcoes[minha]}</strong>. O mestre já sabe.</p>
+            : r.aberta ? (
+              <div className="escolhas-revelacao" role="group" aria-label="O que você faz?">
+                {opcoes.map((o, i) => <button key={i} className="botao principal" onClick={() => chamar("POST", "/revelar/responder", { revelacaoId: r.id, opcao: i })}>{o}</button>)}
+              </div>
+            ) : <p className="escolhido sutil">O mestre encerrou a escolha.</p>)}
+          {papel === "mestre" && opcoes.length > 0 && (
+            <p className="escolhido sutil">Botões: {opcoes.join(" · ")}</p>
+          )}
+          <button className="botao" onClick={fechar}>{escolhe && r.aberta && minha === undefined ? "Fechar (dá para voltar pela crônica)" : "Fechar"}</button>
+        </div>
+      </div>
+    </>
   );
 }
 

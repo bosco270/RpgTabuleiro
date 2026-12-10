@@ -86,7 +86,7 @@ public class MesaStore
         m.Combate = null;
         m.Votacao = null;
         m.Testes.Clear();
-        m.Revelacao = null;
+        m.Revelacoes.Clear();
         if (m.ProximoId < 1) m.ProximoId = 1;
         int maior = new[] { 0 }
             .Concat(m.Personagens.Select(p => p.Id)).Concat(m.Skills.Select(s => s.Id)).Concat(m.Equipamentos.Select(e => e.Id))

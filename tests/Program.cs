@@ -510,7 +510,8 @@ Teste("baú: play para todos mostra para a mesa inteira e marca o evento", () =>
 {
     var (m, d) = MesaDoBau();
     Bau.Revelar(m, d, 50, true, null, null, 13);
-    Verdade(m.Revelacao is { Para.Count: 0 } && m.Revelacao.Titulo == "O taverneiro mente", "não revelou para todos");
+    Verdade(m.Revelacoes.Single() is { Para.Count: 0, Aberta: true, Titulo: "O taverneiro mente" }, "não revelou para todos");
+    Verdade(m.Log.Last(l => l.RevelacaoId != null).RevelacaoId == m.Revelacoes[0].Id, "a linha da crônica não aponta para a revelação");
     Verdade(m.Bau[0].Revelacoes.Single().Para == "todos", "não marcou o evento");
     Verdade(!m.Log.Last().Privado, "o aviso para todos não pode ser privado");
 });
@@ -518,7 +519,7 @@ Teste("baú: play para um herói só aparece para o jogador dele", () =>
 {
     var (m, d) = MesaDoBau();
     Bau.Revelar(m, d, 50, false, new() { 11 }, null, 13);
-    Verdade(m.Revelacao!.Para.SequenceEqual(new[] { 2 }), "deveria ir só para o Beto");
+    Verdade(m.Revelacoes.Last().Para.SequenceEqual(new[] { 2 }), "deveria ir só para o Beto");
     Verdade(m.Log.Last().Privado && m.Log.Last().Jogadores.SequenceEqual(new[] { 2 }), "o aviso deveria ser só do Beto");
     try { Bau.Revelar(m, d, 50, false, new() { 12 }, null, 13); throw new Exception("revelou para um NPC"); } catch (RegraException) { }
 });
@@ -534,8 +535,8 @@ Teste("baú: teste secreto mostra só para quem passa e os dados ficam com o mes
         var passaram = new[] { ("Lira", 1), ("Bram", 2) }.Where(x => teste.Texto.Contains($"{x.Item1}: d20") &&
             teste.Texto.Split('\n').First(l => l.Contains(x.Item1 + ":")).Contains("✅")).ToList();
         Verdade(viram.SequenceEqual(passaram.Select(x => x.Item1)), $"seed {seed}: viram {string.Join(",", viram)}");
-        if (passaram.Count == 0) Verdade(m.Revelacao == null && m.Bau[0].Revelacoes.Single().Para == "ninguém", "ninguém passou e mesmo assim revelou");
-        else Verdade(m.Revelacao!.Para.SequenceEqual(passaram.Select(x => x.Item2)), "revelou para quem não passou");
+        if (passaram.Count == 0) Verdade(m.Revelacoes.Count == 0 && m.Bau[0].Revelacoes.Single().Para == "ninguém", "ninguém passou e mesmo assim revelou");
+        else Verdade(m.Revelacoes.Single().Para.SequenceEqual(passaram.Select(x => x.Item2)), "revelou para quem não passou");
     }
 });
 Teste("baú: botões de escolha, uma resposta por jogador, aviso só para o mestre e quem escolheu", () =>
@@ -543,14 +544,26 @@ Teste("baú: botões de escolha, uma resposta por jogador, aviso só para o mest
     var (m, d) = MesaDoBau();
     m.Bau[0].Opcoes = new() { "Pegar a chave", "Ignorar", "Chutar a chave" };
     Bau.Revelar(m, d, 50, false, new() { 10 }, null, 13);   // só a Lira (Ana)
-    Verdade(m.Revelacao!.Opcoes.Count == 3, "os botões não foram junto");
+    var r = m.Revelacoes.Single();
+    Verdade(r.Opcoes.Count == 3, "os botões não foram junto");
     var ana = m.Jogadores[0]; var beto = m.Jogadores[1];
-    try { Bau.Responder(m, beto, 0); throw new Exception("Beto respondeu algo que não viu"); } catch (RegraException) { }
-    Bau.Responder(m, ana, 0);
-    try { Bau.Responder(m, ana, 1); throw new Exception("respondeu duas vezes"); } catch (RegraException) { }
+    // uma cena nova para todos não apaga o segredo da Ana: os dois ficam abertos
+    m.Bau.Add(new EventoBau { Id = 51, Titulo = "Cena" });
+    Bau.Revelar(m, d, 51, true, null, null, 13);
+    Verdade(m.Revelacoes.Count(x => x.Aberta) == 2, "a cena nova fechou o segredo");
+    try { Bau.Responder(m, beto, r.Id, 0); throw new Exception("Beto respondeu algo que não viu"); } catch (RegraException) { }
+    Bau.Responder(m, ana, r.Id, 0);
+    try { Bau.Responder(m, ana, r.Id, 1); throw new Exception("respondeu duas vezes"); } catch (RegraException) { }
     var e = m.Log.Last();
     Verdade(e.Privado && e.Jogadores.SequenceEqual(new[] { 1 }) && e.Texto.Contains("Ana (Lira) escolheu: Pegar a chave"), e.Texto);
     Verdade(m.Bau[0].Revelacoes.Last().Respostas.Single() == "Ana (Lira): Pegar a chave", "o baú não guardou a resposta");
+    // fechar para todos encerra a escolha, mas a revelação continua lá para reler
+    m.Bau[0].Opcoes = new() { "A", "B" };
+    Bau.Revelar(m, d, 50, true, null, null, 13);
+    var r2 = m.Revelacoes.Last();
+    Bau.Fechar(m, r2.Id);
+    Verdade(!r2.Aberta && m.Revelacoes.Contains(r2), "fechar apagou em vez de encerrar");
+    try { Bau.Responder(m, beto, r2.Id, 0); throw new Exception("respondeu depois de fechado"); } catch (RegraException) { }
 });
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {

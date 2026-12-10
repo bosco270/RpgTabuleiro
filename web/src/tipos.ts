@@ -176,6 +176,8 @@ export interface Rolagem {
 export interface EntradaLog {
   id: number; rodada: number; tipo: string; texto: string; autor: string | null; cor: string | null;
   rolagens: Rolagem[]; som: string; quando: string; privado?: boolean; personagemId?: number | null;
+  /** Linha de uma revelação: clicar reabre o que foi mostrado. */
+  revelacaoId?: number | null;
   /** Movimento: casas por onde passou (o boneco anda por elas). */
   caminho?: Pos[] | null;
   /** Roteiro para a tela animar a ação (bote, pose, efeito nas casas, números). */
@@ -205,7 +207,8 @@ export interface Mesa {
   jornada: Jornada;
   diario: PaginaDiario[];
   wiki: Verbete[];
-  revelacao: Revelacao | null;
+  /** Revelações recentes que eu posso ver (abertas e fechadas). A aberta mais nova aparece na tela. */
+  revelacoes: Revelacao[];
   /** Só o mestre: o baú de eventos preparados. */
   bau?: EventoBau[] | null;
   ambiente: string;
@@ -241,6 +244,8 @@ export interface Revelacao {
   id: number; titulo: string; texto: string; imagem: string | null; para: number[];
   /** Botões de escolha do evento e quem já escolheu (jogador → botão). O jogador só recebe a própria resposta. */
   eventoId?: number | null; opcoes?: string[]; respostas?: Record<string, number>;
+  /** Aberta = ainda vale escolher; o mestre fecha com "Fechar para todos". */
+  aberta: boolean; quando: string;
 }
 export interface Consumivel {
   id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro" | "Pergaminho";

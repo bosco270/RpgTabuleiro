@@ -61,7 +61,8 @@ public class Mesa
     // história
     public List<PaginaDiario> Diario { get; set; } = new();
     public List<Verbete> Wiki { get; set; } = new();
-    public Revelacao? Revelacao { get; set; }
+    /// <summary>Revelações recentes (as abertas e as já fechadas, para reler pela crônica). A mais nova aparece na tela.</summary>
+    public List<Revelacao> Revelacoes { get; set; } = new();
     /// <summary>Baú do mestre: eventos preparados (cenas, segredos) para revelar com um play.</summary>
     public List<EventoBau> Bau { get; set; } = new();
     /// <summary>Vida ganha ao subir de nível durante a ação atual (não entra no "+X" da crônica). Não é salvo.</summary>
@@ -521,6 +522,8 @@ public class EntradaLog
     public bool Privado { get; set; }
     public List<int> Jogadores { get; set; } = new();
     public int? PersonagemId { get; set; }
+    /// <summary>Linha de uma revelação: clicar nela reabre o que foi mostrado.</summary>
+    public int? RevelacaoId { get; set; }
     /// <summary>Qual som a tela toca para esta entrada (vazio = nenhum especial).</summary>
     public string Som { get; set; } = "";
     /// <summary>Movimento: as casas por onde o personagem passou (a tela anima o boneco andando).</summary>
@@ -606,6 +609,9 @@ public class Revelacao
     public List<string> Opcoes { get; set; } = new();
     /// <summary>Quem já escolheu: id do jogador → índice do botão.</summary>
     public Dictionary<int, int> Respostas { get; set; } = new();
+    /// <summary>Aberta = ainda vale escolher. O mestre fecha com "Fechar para todos"; dá para reler depois.</summary>
+    public bool Aberta { get; set; } = true;
+    public DateTime Quando { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>

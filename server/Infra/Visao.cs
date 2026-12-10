@@ -20,8 +20,6 @@ public static class Visao
         bool Ve(EntradaLog e) => mestre || !e.Privado || (jogadorId is int j && e.Jogadores.Contains(j));
         // na névoa, o jogador não enxerga NPCs fora das casas reveladas
         bool Enxerga(Personagem p) => mestre || !p.Npc || !p.NoTabuleiro || m.Mapa.Revelada(p.X!.Value, p.Y!.Value);
-        var rev = m.Revelacao;
-        bool veRevelacao = rev != null && (mestre || rev.Para.Count == 0 || (jogadorId is int jr && rev.Para.Contains(jr)));
 
         return new
         {
@@ -56,12 +54,13 @@ public static class Visao
             m.Diario,
             Wiki = mestre ? m.Wiki : m.Wiki.Where(w => w.Visivel).Select(w => new Verbete
                 { Id = w.Id, Tipo = w.Tipo, Nome = w.Nome, Imagem = w.Imagem, Texto = w.Texto, Visivel = true }).ToList(),
-            // o jogador só fica sabendo da própria escolha
-            Revelacao = !veRevelacao ? null : mestre ? rev : new Revelacao
+            // cada um recebe só as que foram para ele, e só a própria escolha
+            Revelacoes = m.Revelacoes.Where(r => Bau.Ve(r, mestre, jogadorId)).Select(r => mestre ? r : new Revelacao
             {
-                Id = rev!.Id, Titulo = rev.Titulo, Texto = rev.Texto, Imagem = rev.Imagem, Para = rev.Para, EventoId = rev.EventoId, Opcoes = rev.Opcoes,
-                Respostas = rev.Respostas.Where(kv => kv.Key == jogadorId).ToDictionary(kv => kv.Key, kv => kv.Value)
-            },
+                Id = r.Id, Titulo = r.Titulo, Texto = r.Texto, Imagem = r.Imagem, Para = r.Para, EventoId = r.EventoId, Opcoes = r.Opcoes,
+                Aberta = r.Aberta, Quando = r.Quando,
+                Respostas = r.Respostas.Where(kv => kv.Key == jogadorId).ToDictionary(kv => kv.Key, kv => kv.Value)
+            }),
             Bau = mestre ? m.Bau : null,
             m.Ambiente,
             NotasMestre = mestre ? m.NotasMestre : null,
@@ -125,6 +124,6 @@ public static class Visao
     private static EntradaLog Sem(EntradaLog e) => new()
     {
         Id = e.Id, Rodada = e.Rodada, Tipo = e.Tipo, Texto = e.Texto, Autor = e.Autor, Cor = e.Cor, Rolagens = e.Rolagens,
-        Privado = e.Privado, Jogadores = e.Jogadores, PersonagemId = e.PersonagemId, Som = e.Som, Quando = e.Quando
+        Privado = e.Privado, Jogadores = e.Jogadores, PersonagemId = e.PersonagemId, RevelacaoId = e.RevelacaoId, Som = e.Som, Quando = e.Quando
     };
 }

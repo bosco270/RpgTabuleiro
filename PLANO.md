@@ -32,6 +32,8 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Teste secreto escolhido na hora do play (feito): o sistema rola por herói, só o mestre vê os dados e só quem passa vê.
 - Botões de escolha (feito): até 3 por evento, texto livre do mestre ("Pegar a chave", "Ignorar"...). O jogador clica,
   o mestre recebe "Joana (Bram): Pegar a chave" e dá o item na mão pela mochila (decidido: manual, mais simples).
+- Sem prazo (decidido): a revelação fica aberta até o mestre clicar em "Fechar para todos"; várias podem ficar abertas.
+  O "rever" na linha da crônica reabre (com os botões enquanto aberta). Fechada, ainda dá para reler.
 - Talvez depois: prender um item a um botão para cair sozinho na mochila.
 
 *Mapas dentro do mapa (decidido em 10/12)*
