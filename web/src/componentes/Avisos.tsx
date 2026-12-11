@@ -105,7 +105,10 @@ export function FaixaPedidos({ mesa, papel, jogadorId, meus, chamar }: {
     <div className="faixa-pedidos">
       {testes.map(({ t, ps }) => (
         <span key={t.id} className="pedido-teste">
-          🎯 Teste de {t.atributo.toUpperCase()} (dificuldade {t.dificuldade}){t.motivo && ` — ${t.motivo}`}
+          🎯 Teste de {t.atributo.toUpperCase()} (dificuldade {t.dificuldade}){t.motivo && ` — ${t.motivo}`}{t.condicaoFalha && mesa.efeitos.condicoes[t.condicaoFalha] && (() => {
+            const c = mesa.efeitos.condicoes[t.condicaoFalha!]; const n = t.turnosCondicao || c.turnos;
+            return <span className="sutil"> · se falhar: {c.emoji} {c.nome.toLowerCase()} por {n} turno{n === 1 ? "" : "s"}</span>;
+          })()}
           {ps.map((p) => (
             <button key={p.id} className="botao principal" onClick={() => chamar("POST", `/testes/${t.id}/rolar`, { personagemId: p.id })}>
               {ps.length > 1 || papel === "mestre" ? `Rolar ${p.nome}` : `Rolar d20 + ${t.atributo.toUpperCase()}`}

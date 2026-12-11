@@ -277,7 +277,11 @@ export interface Consumivel {
   // D&D
   bonusFixo?: number; uso?: "acao" | "bonus"; cd?: number; resistencia?: AtributoDnd; metadeSePassar?: boolean;
 }
-export interface PedidoTeste { id: number; atributo: Atributo; dificuldade: number; motivo: string; pendentes: number[] }
+export interface PedidoTeste {
+  id: number; atributo: Atributo; dificuldade: number; motivo: string; pendentes: number[];
+  /** Condição que pega em quem falha, e por quantos turnos (0 = a duração de sempre). */
+  condicaoFalha?: string | null; turnosCondicao?: number;
+}
 export interface Votacao { id: number; pergunta: string; opcoes: string[]; votos: Record<string, number>; aberta: boolean }
 export interface Agenda { quando: string | null; observacao: string; presencas: Record<string, string> }
 

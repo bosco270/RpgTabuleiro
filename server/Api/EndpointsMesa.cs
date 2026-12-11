@@ -18,7 +18,7 @@ public record ClimaDto(string? Clima);
 public record NevoaDto(bool Ativa);
 public record RevelarCasasDto(List<CelulaDto> Casas, bool Revelar);
 public record SuperficieDto(int X, int Y, string? Tipo);
-public record TesteDto(Atributo Atributo, int Dificuldade, string? Motivo, List<int>? PersonagemIds);
+public record TesteDto(Atributo Atributo, int Dificuldade, string? Motivo, List<int>? PersonagemIds, string? Condicao, int? Turnos);
 public record RolarTesteDto(int PersonagemId);
 public record DarItemDto(string Tipo, int RefId, int Quantidade);
 public record QuantidadeDto(int Quantidade);
@@ -260,13 +260,24 @@ public static class EndpointsMesa
             var alvos = (dto.PersonagemIds is { Count: > 0 } ids ? ids : m.Personagens.Where(p => !p.Npc).Select(p => p.Id).ToList())
                 .Where(pid => m.Personagem(pid) != null).Distinct().ToList();
             if (alvos.Count == 0) throw new RegraException("Escolha quem faz o teste.");
-            var t = new PedidoTeste { Id = m.NovoId(), Atributo = dto.Atributo, Dificuldade = Math.Clamp(dto.Dificuldade, 2, 30), Motivo = Limitar(dto.Motivo ?? "", 120), Pendentes = alvos };
+            string? cond = string.IsNullOrWhiteSpace(dto.Condicao) ? null : dto.Condicao;
+            if (cond != null && !Efeitos.Condicoes.ContainsKey(cond)) throw new RegraException("Condição desconhecida.");
+            if (cond != null && m.Combate?.Ativo != true) throw new RegraException("Condição no teste só vale durante o combate. Inicie o combate ou peça o teste sem condição.");
+            var t = new PedidoTeste { Id = m.NovoId(), Atributo = dto.Atributo, Dificuldade = Math.Clamp(dto.Dificuldade, 2, 30), Motivo = Limitar(dto.Motivo ?? "", 120), Pendentes = alvos,
+                CondicaoFalha = cond, TurnosCondicao = cond == null ? 0 : Math.Clamp(dto.Turnos ?? 0, 0, 10) };
             m.Testes.Add(t);
+            string falha = "";
+            if (cond != null)
+            {
+                var def = Efeitos.Condicoes[cond];
+                int turnos = t.TurnosCondicao > 0 ? t.TurnosCondicao : def.Turnos;
+                falha = $"\n   Se falhar: {def.Emoji} {def.Nome.ToLowerInvariant()} por {turnos} turno{(turnos == 1 ? "" : "s")}";
+            }
             MotorCombate.Registrar(m, "narracao",
                 $"🎯 Teste de {Regras.Sigla(t.Atributo)} (dificuldade {t.Dificuldade}){(t.Motivo != "" ? $": {t.Motivo}" : "")}\n" +
-                $"   Para: {string.Join(", ", alvos.Select(a => m.Personagem(a)!.Nome))}").Som = "pagina";
+                $"   Para: {string.Join(", ", alvos.Select(a => m.Personagem(a)!.Nome))}" + falha).Som = "pagina";
         }));
-        mesa.MapPost("/testes/{tid:int}/rolar", (string id, int tid, RolarTesteDto dto, HttpContext ctx, MesaStore store, Dados dados) => Mutacao(store, id, ctx, (m, q) =>
+        mesa.MapPost("/testes/{tid:int}/rolar", (string id, int tid, RolarTesteDto dto, HttpContext ctx, MesaStore store, Dados dados, MotorCombate motor) => Mutacao(store, id, ctx, (m, q) =>
         {
             var t = m.Testes.FirstOrDefault(x => x.Id == tid) ?? throw new RegraException("Esse teste já acabou.");
             var p = m.Personagem(dto.PersonagemId) ?? throw new RegraException("Personagem não encontrado.");
@@ -283,6 +294,10 @@ public static class EndpointsMesa
                     $"╰─ d20 [{nat}] {RegrasDnd.Sinal(md)} = {d.Total} contra CD {t.Dificuldade} → " +
                     (ok ? (nat == 20 ? "✅ 20 natural!" : "✅ Passou!") : (nat == 1 ? "❌ 1 natural!" : "❌ Falhou.")), new() { d }, p);
                 ed.Som = ok ? "buff" : "maldicao";
+                // falhou: a condição que o mestre escolheu pega, pelo tempo que ele escolheu
+                if (!ok && t.CondicaoFalha != null && p.NoTabuleiro
+                    && motor.AplicarCondicao(m, p, t.CondicaoFalha, t.TurnosCondicao > 0 ? t.TurnosCondicao : null) is { } lc)
+                    ed.Texto += $"\n   {lc}";
                 t.Pendentes.Remove(p.Id);
                 if (t.Pendentes.Count == 0) m.Testes.Remove(t);
             }

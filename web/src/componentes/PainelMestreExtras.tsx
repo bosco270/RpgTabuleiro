@@ -24,6 +24,9 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [quem, setQuem] = useState<number[]>([]);
   const [condAlvo, setCondAlvo] = useState<number | "">("");
   const [cond, setCond] = useState("envenenado");
+  const [turnosCond, setTurnosCond] = useState(0);          // 0 = a duração de sempre da condição
+  const [condFalha, setCondFalha] = useState("");            // teste: condição em quem falha
+  const [turnosFalha, setTurnosFalha] = useState(0);
   const lutando = mesa.combate?.ativo ? mesa.combate.ordem.map((id) => mesa.personagens.find((p) => p.id === id)).filter(Boolean) : [];
 
   return (
@@ -78,8 +81,21 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
             onChange={(e) => setQuem(e.target.checked ? [...quem, h.id] : quem.filter((x) => x !== h.id))} />{h.nome}</label>
         ))}
       </fieldset>
+      {ativo ? (
+        <div className="linha">
+          <label>Se falhar
+            <select value={condFalha} onChange={(e) => { setCondFalha(e.target.value); setTurnosFalha(0); }}>
+              <option value="">Nada acontece</option>
+              {Object.entries(mesa.efeitos.condicoes).filter(([, c]) => c.ruim).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
+            </select>
+          </label>
+          {condFalha && <TurnosCondicao valor={turnosFalha} padrao={mesa.efeitos.condicoes[condFalha]?.turnos ?? 1} aoMudar={setTurnosFalha} />}
+        </div>
+      ) : <p className="sutil">Durante o combate dá para escolher uma condição para quem falhar (atordoado, envenenado...).</p>}
       <button className="botao principal" onClick={async () => {
-        if (await chamar("POST", "/testes", { atributo: atr, dificuldade: dif, motivo, personagemIds: quem }, "Teste pedido")) { setMotivo(""); setQuem([]); }
+        if (await chamar("POST", "/testes", { atributo: atr, dificuldade: dif, motivo, personagemIds: quem, condicao: ativo && condFalha ? condFalha : null, turnos: turnosFalha }, "Teste pedido")) {
+          setMotivo(""); setQuem([]);
+        }
       }}>Pedir teste</button>
 
       {ativo && (
@@ -90,15 +106,28 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
               <option value="">Em quem…</option>
               {lutando.map((p) => <option key={p!.id} value={p!.id}>{p!.nome}</option>)}
             </select>
-            <select value={cond} onChange={(e) => setCond(e.target.value)} aria-label="Condição">
+            <select value={cond} onChange={(e) => { setCond(e.target.value); setTurnosCond(0); }} aria-label="Condição">
               {Object.entries(mesa.efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
               <option value="nenhuma">🌿 Tirar todas</option>
             </select>
-            <button className="botao" disabled={condAlvo === ""} onClick={() => chamar("POST", `/personagens/${condAlvo}/condicao`, { tipo: cond })}>Aplicar</button>
+            {cond !== "nenhuma" && <TurnosCondicao valor={turnosCond} padrao={mesa.efeitos.condicoes[cond]?.turnos ?? 1} aoMudar={setTurnosCond} />}
+            <button className="botao" disabled={condAlvo === ""} onClick={() => chamar("POST", `/personagens/${condAlvo}/condicao`, { tipo: cond, turnos: turnosCond > 0 ? turnosCond : null })}>Aplicar</button>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+/** Por quantos turnos a condição dura; "padrão" usa a duração de sempre dela. */
+function TurnosCondicao({ valor, padrao, aoMudar }: { valor: number; padrao: number; aoMudar: (v: number) => void }) {
+  return (
+    <label>Por quanto tempo
+      <select value={valor} onChange={(e) => aoMudar(Number(e.target.value))}>
+        <option value={0}>Padrão ({padrao} turno{padrao === 1 ? "" : "s"})</option>
+        {[1, 2, 3, 4, 5, 6, 8, 10].map((t) => <option key={t} value={t}>{t} turno{t === 1 ? "" : "s"}</option>)}
+      </select>
+    </label>
   );
 }
 

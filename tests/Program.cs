@@ -588,6 +588,19 @@ Teste("jogador cria o próprio herói: arquétipo, matriz padrão na ordem dele,
     m.JogadoresCriam = false;
     try { CriacaoHeroi.Criar(m, m.Jogadores[1], "Do Beto", null, null, null, null); throw new Exception("criou com a criação fechada"); } catch (RegraException) { }
 });
+Teste("herói que cai na própria vez não trava o combate", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var h = m.Personagem(10)!;
+    h.VidaAtual = 0;                                   // caiu no meio do turno (oportunidade, a própria área...)
+    motor.ConferirVez(m);
+    Verdade(m.Combate!.AtualId == 11, "a vez deveria ter passado para o vilão");
+    Verdade(m.Log.Any(l => l.Texto.Contains("caiu na própria vez")), "faltou o aviso na crônica");
+    // e passar a vez de quem está caído também funciona (mesa que ficou travada antes da correção)
+    Ordem(m, motor, 10, 11); h.VidaAtual = 0;
+    motor.Passar(m, 10);
+    Verdade(m.Combate.AtualId == 11, "Passar com o herói caído não andou");
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

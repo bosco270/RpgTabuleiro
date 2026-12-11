@@ -766,6 +766,10 @@ public class PedidoTeste
     public int Dificuldade { get; set; } = 12;
     public string Motivo { get; set; } = "";
     public List<int> Pendentes { get; set; } = new();
+    /// <summary>Condição que pega em quem falha (ex.: atordoado). Só no combate.</summary>
+    public string? CondicaoFalha { get; set; }
+    /// <summary>Por quantos turnos a condição dura (0 = a duração de sempre dela).</summary>
+    public int TurnosCondicao { get; set; }
 }
 
 // ------------------------- MESTRE E MESA -------------------------

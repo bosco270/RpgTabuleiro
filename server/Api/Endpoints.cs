@@ -878,7 +878,13 @@ public static class Endpoints
     internal static Task<IResult> Mutacao(MesaStore store, string id, HttpContext ctx, bool desfazivel, Action<Mesa, Quem> acao) =>
         Tratar(async () =>
         {
-            await store.Mutar(id, m => { acao(m, Identificar(m, ctx)); return true; }, desfazivel);
+            await store.Mutar(id, m =>
+            {
+                acao(m, Identificar(m, ctx));
+                // quem estava na vez caiu ou saiu do tabuleiro durante a ação: a vez passa sozinha
+                if (m.Combate?.Ativo == true) ctx.RequestServices.GetService<MotorCombate>()?.ConferirVez(m);
+                return true;
+            }, desfazivel);
             return Results.Ok(new { ok = true });
         });
 

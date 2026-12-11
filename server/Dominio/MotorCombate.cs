@@ -129,7 +129,7 @@ public partial class MotorCombate(Dados dados)
 
     public void Passar(Mesa m, int personagemId)
     {
-        var (p, est) = VezDe(m, personagemId);
+        var (p, est) = VezDe(m, personagemId, passando: true);
         var c = m.Combate!;
 
         var expirados = TerminarTurno(est);
@@ -140,6 +140,24 @@ public partial class MotorCombate(Dados dados)
             Registrar(m, "efeito", $"💨 O tempo de {p.Nome} acabou: some numa nuvem de fumaça.", autor: p).Som = "teleporte";
         }
 
+        AvancarTurno(m);
+    }
+
+    /// <summary>
+    /// Quem está na vez caiu (ataque de oportunidade, a própria área, uma superfície, o mestre zerou a vida)
+    /// ou saiu do tabuleiro: a vez passa sozinha, para o combate não travar. Roda depois de toda ação na mesa.
+    /// </summary>
+    public void ConferirVez(Mesa m)
+    {
+        var c = m.Combate;
+        if (c?.Ativo != true || c.Ordem.Count == 0) return;
+        var p = m.Personagem(c.AtualId ?? 0);
+        if (p is { Vivo: true, NoTabuleiro: true }) return;
+        if (p != null)
+        {
+            TerminarTurno(c.Estado(p.Id));
+            Registrar(m, "turno", p.NoTabuleiro ? $"⏭️ {p.Nome} caiu na própria vez. A vez passa." : $"⏭️ {p.Nome} saiu do tabuleiro. A vez passa.", autor: p);
+        }
         AvancarTurno(m);
     }
 
@@ -319,14 +337,15 @@ public partial class MotorCombate(Dados dados)
         LimparInvocacoes(m);
     }
 
-    private (Personagem p, EstadoCombatente est) VezDe(Mesa m, int personagemId)
+    /// <param name="passando">Passar a vez vale mesmo caído ou fora do tabuleiro (senão o turno trava).</param>
+    private (Personagem p, EstadoCombatente est) VezDe(Mesa m, int personagemId, bool passando = false)
     {
         var c = m.Combate;
         if (c?.Ativo != true) throw new RegraException("Não há combate em andamento.");
         var p = m.Personagem(personagemId) ?? throw new RegraException("Personagem não encontrado.");
         if (c.AtualId != p.Id) throw new RegraException($"Não é a vez de {p.Nome}.");
-        if (!p.Vivo) throw new RegraException($"{p.Nome} está caído.");
-        if (!p.NoTabuleiro) throw new RegraException($"{p.Nome} não está no tabuleiro.");
+        if (!passando && !p.Vivo) throw new RegraException($"{p.Nome} está caído.");
+        if (!passando && !p.NoTabuleiro) throw new RegraException($"{p.Nome} não está no tabuleiro.");
         return (p, c.Estado(p.Id));
     }
 
