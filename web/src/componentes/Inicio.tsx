@@ -43,8 +43,8 @@ export function Inicio() {
         </section>
         <form className="inicio-opcao inicio-form" onSubmit={(e) => { e.preventDefault(); criar("limpa"); }}>
           <h2>Mesa limpa</h2>
-          <p>Para montar o seu mundo do zero: heróis, monstros, skills e mapas, do seu jeito. Vem só com as armas e armaduras básicas
-            e os arquétipos que ajudam a criar personagens.</p>
+          <p>Para contar a sua própria história: sem heróis, lugares nem mapa montado. Já vem com o básico para jogar:
+            armas, armaduras, itens, poções, skills, monstros e arquétipos, que você muda ou apaga à vontade.</p>
           <label htmlFor="nome-mesa">Nome da mesa</label>
           <input id="nome-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="As Ruínas de Valdren" maxLength={60} />
           <button className="botao" disabled={!!criando}>{criando === "limpa" ? "Criando…" : "Criar mesa limpa"}</button>

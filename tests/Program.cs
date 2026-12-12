@@ -619,7 +619,10 @@ Teste("aventura de apresentação: lugares, lutas e baú ligados entre si", () =
     Verdade(m.Skills.Any(s => s.Nome == "Badalada Fúnebre") && m.Equipamentos.Any(e => e.Nome == "Medalhão do Sino"), "faltou o chefe ou o item");
     // mesa limpa
     var l2 = new Mesa(); Exemplos.Preencher(l2); Exemplos.ParaDnd(l2); Exemplos.Limpar(l2);
-    Verdade(l2.Personagens.Count == 0 && l2.Skills.Count == 0 && l2.Arquetipos.Count == 4 && l2.Mapa.Obstaculos.Count == 0, "mesa limpa veio com conteúdo");
+    Verdade(l2.Personagens.Count == 0 && l2.Wiki.Count == 0 && l2.Encontros.Count == 0 && l2.Mapa.Obstaculos.Count == 0, "mesa limpa veio com história");
+    Verdade(l2.Skills.Count > 20 && l2.Modelos.Count >= 7 && l2.Consumiveis.Count > 0 && l2.Arquetipos.Count == 4, "mesa limpa veio pelada demais");
+    Verdade(l2.Skills.All(s => s.Nome != "Badalada Fúnebre") && l2.Modelos.All(x => x.Nome != "O Sineiro"), "mesa limpa trouxe coisa da aventura");
+    Verdade(l2.Skills.Any(s => s.NaCriacao) && l2.Modelos.All(x => x.ArmaId == null || l2.Equipamentos.Any(e => e.Id == x.ArmaId)), "catálogo da mesa limpa quebrado");
     Verdade(l2.Arquetipos.All(a => a.ArmaId == null || l2.Equipamentos.Any(e => e.Id == a.ArmaId)), "arquétipo aponta para arma apagada");
 });
 Teste("criação: equipamento e skills só do que está liberado; estilo próprio espera o mestre aprovar", () =>

@@ -25,7 +25,7 @@ importa. Sem classes fechadas: cada personagem é montado com arquétipos e skil
   botões de escolha para o jogador), a **jornada** por mapas com lugares dentro de lugares
   (reino → cidade → taverna) e um tabuleiro preparado para cada lugar.
 - **Para começar rápido**: a tela inicial oferece **O Sino de Pedravelha**, uma aventura curta pronta para mestrar
-  (heróis, mapas da jornada, baú de cenas e segredos, duas lutas e o roteiro do mestre nas notas), ou uma **mesa limpa**
+  (heróis, mapas da jornada, baú de cenas e segredos, duas lutas e o roteiro do mestre nas notas), ou uma **mesa limpa** (sem história, mas com armas, itens, skills, monstros e arquétipos genéricos)
   para montar o seu mundo do zero.
 
 ## Como é jogar

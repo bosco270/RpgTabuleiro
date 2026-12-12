@@ -429,12 +429,13 @@ public static class Exemplos
     /// Mesa limpa: tira personagens, monstros, skills, itens, mapa e história. Ficam só as armas e armaduras
     /// básicas e os arquétipos (a criação de personagem pelo convite usa os dois).
     /// </summary>
+    /// <summary>
+    /// Mesa limpa: sem heróis, história, lugares nem mapa montado. O catálogo genérico fica
+    /// (armas, armaduras, itens mágicos, consumíveis, skills, bestiário e arquétipos), para não começar pelado.
+    /// </summary>
     public static void Limpar(Mesa m)
     {
-        var basicos = new HashSet<string> { "Espada Longa", "Machado de Guerra", "Arco Curto", "Cajado de Freixo", "Adaga Curva", "Maça Benta",
-            "Funda", "Gibão de Couro", "Cota de Malha", "Placas Antigas", "Escudo de Carvalho" };
-        m.Personagens.Clear(); m.Modelos.Clear(); m.Skills.Clear(); m.Consumiveis.Clear();
-        m.Equipamentos.RemoveAll(e => !basicos.Contains(e.Nome));
+        m.Personagens.Clear();
         m.Diario.Clear(); m.Wiki.Clear(); m.Encontros.Clear();
         m.Jornada = new Jornada();
         m.Mapa = new Mapa { Largura = RegrasDnd.MapaLarguraBoa, Altura = RegrasDnd.MapaAlturaBoa, ImagemFundo = "preset:campo" };

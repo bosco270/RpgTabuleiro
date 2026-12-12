@@ -60,7 +60,7 @@ public class MesaStore
     public Mesa? Obter(string id) => _mesas.TryGetValue(id, out var m) ? m : null;
 
     /// <param name="tipo">"apresentacao" (padrão): a aventura O Sino de Pedravelha pronta para jogar.
-    /// "limpa": sem personagens, monstros, skills nem mapa; só as armas e armaduras básicas e os arquétipos.</param>
+    /// "limpa": sem heróis, história nem mapa; com o catálogo genérico (itens, skills, bestiário, arquétipos).</param>
     public async Task<Mesa> Criar(string nome, string? tipo = null)
     {
         bool limpa = tipo == "limpa";
