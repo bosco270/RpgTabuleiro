@@ -133,6 +133,8 @@ export interface Skill {
   somaModificador?: boolean;
   /** Bate com a arma equipada: dado, atributo, bônus mágico e (num alvo só) alcance vêm da arma. */
   usaArma?: boolean;
+  /** Jogadores podem escolher na criação do herói. */
+  naCriacao?: boolean;
   /** Proposta de um jogador esperando o mestre (ninguém usa nem aprende até ele aprovar). */
   proposta?: boolean; propostaPor?: number | null; propostaPara?: number | null;
   /** D&D: usos por descanso (0 = sem esse limite). */
@@ -150,6 +152,8 @@ export interface Equipamento {
   propriedades?: PropriedadeArma[]; bonusMagico?: number;
   tipoArmadura?: "" | "leve" | "media" | "pesada"; caBase?: number;
   raridade?: Raridade; sintonizacao?: boolean; bonusCa?: number; bonusResistencia?: number;
+  /** Jogadores podem escolher na criação do herói. */
+  naCriacao?: boolean;
 }
 
 export interface Buff { nome: string; atributo: Atributo; valor: number; turnosRestantes: number; aplicadoPor: string }
@@ -292,6 +296,8 @@ export type Papel = "mestre" | "jogador" | "visitante";
 /** Arquétipo do D&D: referência opcional para montar personagens. Aplicar preenche a ficha uma vez; nada fica preso. */
 export interface Arquetipo {
   id: number; nome: string; descricao: string; dadoVida: number;
+  /** Estilo montado por um jogador, esperando o mestre aprovar. */
+  proposta?: boolean; propostaPor?: number | null; propostaPara?: number | null;
   resistencias: AtributoDnd[];
   /** Os seis atributos do mais importante para o menos (a matriz padrão vai nessa ordem). */
   prioridade: AtributoDnd[];

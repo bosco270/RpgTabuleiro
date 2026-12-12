@@ -332,6 +332,8 @@ public class Equipamento
     public int BonusMagico { get; set; }
     /// <summary>Armadura: "leve" (CA base + DES), "media" (CA base + DES até +2), "pesada" (só a CA base). Vazio = só soma o valor de Armadura na CA da ficha.</summary>
     public string TipoArmadura { get; set; } = "";
+    /// <summary>Jogadores podem escolher este item (arma, armadura, escudo) ao criar o próprio herói.</summary>
+    public bool NaCriacao { get; set; }
     /// <summary>CA da armadura (leve 11–12, média 12–15, pesada 14–18).</summary>
     public int CaBase { get; set; }
     /// <summary>comum, incomum, raro, muitoRaro, lendario.</summary>
@@ -401,6 +403,8 @@ public class Skill
     public int? PropostaPara { get; set; }
     /// <summary>Usos por descanso (golpes de guerreiro e afins). 0 = sem esse limite.</summary>
     public int UsosPorDescanso { get; set; }
+    /// <summary>Jogadores podem escolher esta skill ao criar o próprio herói pelo convite.</summary>
+    public bool NaCriacao { get; set; }
     /// <summary>Em qual descanso os usos voltam: "curto" (volta nos dois) ou "longo".</summary>
     public string VoltaNoDescanso { get; set; } = "curto";
 }
@@ -822,4 +826,9 @@ public class Arquetipo
     public int? ArmaId { get; set; }
     public int? ArmaduraId { get; set; }
     public int? SecundariaId { get; set; }
+    /// <summary>Estilo montado por um jogador na criação do herói, esperando o mestre aprovar.</summary>
+    public bool Proposta { get; set; }
+    public int? PropostaPor { get; set; }
+    /// <summary>Herói que recebe o estilo quando o mestre aprovar.</summary>
+    public int? PropostaPara { get; set; }
 }

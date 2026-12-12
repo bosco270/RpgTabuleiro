@@ -36,7 +36,7 @@ public static class Visao
                 s.Atributo, s.Afeta, s.DuracaoBuff, s.Som, s.Condicao, s.Superficie,
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
                 s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador, s.UsaArma,
-                s.UsosPorDescanso, s.VoltaNoDescanso,
+                s.UsosPorDescanso, s.VoltaNoDescanso, s.NaCriacao,
                 s.Proposta, s.PropostaPor, s.PropostaPara
             }),
             m.Equipamentos,
@@ -72,7 +72,8 @@ public static class Visao
             m.JogadoresCriam,
             // o jogador vê os arquétipos para montar o próprio herói (só o que precisa para escolher)
             Arquetipos = mestre ? (object)m.Arquetipos : m.JogadoresCriam
-                ? m.Arquetipos.Select(a => new { a.Id, a.Nome, a.Descricao, a.DadoVida, a.Conjurador, a.AtaquesExtras, a.Prioridade, a.Resistencias, a.AtributoMagia, a.Deslocamento })
+                ? m.Arquetipos.Where(a => !a.Proposta || a.PropostaPor == jogadorId)
+                    .Select(a => new { a.Id, a.Nome, a.Descricao, a.DadoVida, a.Conjurador, a.AtaquesExtras, a.Prioridade, a.Resistencias, a.AtributoMagia, a.Deslocamento, a.ArmaId, a.ArmaduraId, a.SecundariaId, a.Proposta, a.PropostaPor })
                 : null,
             Desfazer = mestre ? desfazer : null,
             m.Testes,

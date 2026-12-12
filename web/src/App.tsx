@@ -651,7 +651,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         <CriarPersonagem mesa={mesa} cor={mesa.jogadores.find((j) => j.id === jogadorId)?.cor ?? "#3fa34d"}
           aoFechar={() => setCriando(false)}
           aoCriar={async (d) => {
-            const ok = await acao("POST", "/personagens/meu", d, `${d.nome} criado!`);
+            const ok = await acao("POST", "/personagens/meu", d, d.estilo ? `${d.nome} criado! O estilo foi para o mestre aprovar.` : `${d.nome} criado!`);
             if (ok) setFichaDoNovo(d.nome);
             return ok;
           }} />

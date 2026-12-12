@@ -622,6 +622,32 @@ Teste("aventura de apresentação: lugares, lutas e baú ligados entre si", () =
     Verdade(l2.Personagens.Count == 0 && l2.Skills.Count == 0 && l2.Arquetipos.Count == 4 && l2.Mapa.Obstaculos.Count == 0, "mesa limpa veio com conteúdo");
     Verdade(l2.Arquetipos.All(a => a.ArmaId == null || l2.Equipamentos.Any(e => e.Id == a.ArmaId)), "arquétipo aponta para arma apagada");
 });
+Teste("criação: equipamento e skills só do que está liberado; estilo próprio espera o mestre aprovar", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    m.Jogadores.Add(new Jogador { Id = 900, Nome = "Joana" });
+    var j = m.Jogadores.Last();
+    int Eq(string n) => m.Equipamentos.First(e => e.Nome == n).Id;
+    int Sk(string n) => m.Skills.First(s => s.Nome == n).Id;
+    // guerreiro com cajado, duas habilidades; arma de duas mãos derruba o escudo
+    var p = CriacaoHeroi.Criar(m, j, "Brutus", null, "guerreiro", m.Arquetipos.First(a => a.Nome == "Combatente").Id, null,
+        new CriacaoHeroi.Escolhas(Eq("Cajado de Freixo"), Eq("Cota de Malha"), Eq("Escudo de Carvalho"), new() { Sk("Golpe Poderoso"), Sk("Ímpeto") }));
+    Verdade(p.ArmaId == Eq("Cajado de Freixo") && p.SecundariaId == Eq("Escudo de Carvalho") && p.SkillIds.Count == 2, "não guardou as escolhas");
+    // magia de espaço não vai para quem não conjura; skill de monstro não está liberada
+    try { CriacaoHeroi.Criar(m, j, "Teste", null, null, m.Arquetipos.First(a => a.Nome == "Combatente").Id, null, new(null, null, null, new() { Sk("Mísseis Mágicos") })); throw new Exception("combatente pegou magia de espaço"); } catch (RegraException) { }
+    try { CriacaoHeroi.Criar(m, j, "Teste", null, null, null, null, new(null, null, null, new() { Sk("Fuga Ágil") })); throw new Exception("pegou skill de monstro"); } catch (RegraException) { }
+    try { CriacaoHeroi.Criar(m, j, "Teste", null, null, null, null, new(Eq("Mordida"), null, null, null)); throw new Exception("pegou a mordida do lobo"); } catch (RegraException) { }
+    // estilo próprio: nasce básico, o mestre aprova e o herói passa a usar
+    m.Personagens.RemoveAll(x => x.CriadoPor == 900);
+    var estilo = new Arquetipo { Nome = "Bardo da Lâmina", DadoVida = 10, Conjurador = "completo", AtributoMagia = Atributo.Car, Resistencias = new() { Atributo.Des, Atributo.Car },
+        Prioridade = new() { Atributo.Car, Atributo.Des, Atributo.Con, Atributo.Sab, Atributo.Int, Atributo.For } };
+    var b = CriacaoHeroi.Criar(m, j, "Lírio", null, "ladino", null, null, null, estilo);
+    Verdade(b.Dnd.DadoVida == 8 && b.Dnd.Conjurador == "nenhum" && b.Dnd.Car == 15, "antes da aprovação devia ser o básico, com a ordem do estilo");
+    var prop = m.Arquetipos.Single(a => a.Proposta);
+    Verdade(prop.PropostaPor == 900 && prop.PropostaPara == b.Id, "proposta sem dono");
+    CriacaoHeroi.AprovarEstilo(m, prop);
+    Verdade(!prop.Proposta && b.Dnd.DadoVida == 10 && b.Dnd.Conjurador == "completo" && b.Dnd.Espacos[0] == 2 && b.VidaAtual == 10 + 1, $"não aplicou: d{b.Dnd.DadoVida} vida {b.VidaAtual}");
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

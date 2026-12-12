@@ -179,6 +179,12 @@ function FormItemDnd({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial:
         </div>
       )}
 
+      {(e.tipo === "Arma" || e.tipo === "Armadura" || e.tipo === "Escudo") && (
+        <label className="check" title="Aparece na lista de equipamento inicial quando um jogador cria o próprio herói pelo convite">
+          <input type="checkbox" checked={!!e.naCriacao} onChange={(ev) => muda("naCriacao", ev.target.checked)} />Jogadores podem escolher na criação do personagem
+        </label>
+      )}
+
       {e.tipo === "Amuleto" && (
         <>
           <div className="linha">

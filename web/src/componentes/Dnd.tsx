@@ -334,6 +334,9 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
           <input type="checkbox" checked={!!s.usaArma} onChange={(e) => { muda("usaArma", e.target.checked); if (e.target.checked) muda("somaModificador", true); }} />Usar a arma equipada (dado, atributo e alcance da arma)
         </label>
       )}
+      <label className="check" title="Aparece na lista de skills iniciais quando um jogador cria o próprio herói pelo convite">
+        <input type="checkbox" checked={!!s.naCriacao} onChange={(e) => muda("naCriacao", e.target.checked)} />Jogadores podem escolher na criação do personagem
+      </label>
       {dano && !s.usaArma && (
         <label className="check" title="Como num ataque com arma: soma o modificador do atributo escolhido no dano">
           <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Golpe: usa o atributo acima no acerto, na CD e no dano (como uma arma)

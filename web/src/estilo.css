@@ -1923,3 +1923,20 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .notas-grande textarea:focus-visible { outline: 2px solid var(--latao); outline-offset: -2px; }
 html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a42; }
 .revelacao .revelacao-previa { font-family: var(--fonte-ui); font-size: .9rem; opacity: .75; margin: 0; }
+.criar-equipamento { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; }
+.criar-equipamento label { display: flex; flex-direction: column; gap: 4px; }
+.criar-skills { display: flex; flex-direction: column; gap: 10px; }
+.criar-grupo-skills { display: flex; flex-direction: column; gap: 4px; }
+.criar-grupo-skills h4 { margin: 0 0 2px; font-size: .95rem; }
+.criar-personagem .criar-skill { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; padding: 5px 8px; border-radius: var(--raio-pequeno); border: 1px solid transparent; cursor: pointer; }
+.criar-skill.ativo { border-color: var(--latao); background: rgba(201,162,74,.1); }
+.criar-skill.cheio { opacity: .5; cursor: default; }
+.criar-skill input { margin-top: 4px; flex: none; }
+.criar-skill em { display: block; font-size: .82rem; opacity: .8; }
+.criar-estilo { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 4px 26px; padding: 10px; border-left: 2px solid var(--latao); background: rgba(201,162,74,.06); }
+.criar-estilo .linha { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.criar-estilo label { display: flex; flex-direction: column; gap: 4px; }
+.criar-resist { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.criar-resist .check { flex-direction: row; }
+.lista-arquetipos .proposta-arq { border-color: var(--latao); background: rgba(201,162,74,.08); }
+.selo-proposta { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 9px; background: var(--latao); color: #1c140c; margin-left: 6px; vertical-align: middle; }

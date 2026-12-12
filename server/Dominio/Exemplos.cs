@@ -236,6 +236,7 @@ public static class Exemplos
 
         if (m.Arquetipos.Count == 0) m.Arquetipos.AddRange(ArquetiposPadrao(m));
         ConteudoDnd(m);
+        LiberarNaCriacao(m);
     }
 
     // =====================================================================
@@ -454,8 +455,22 @@ public static class Exemplos
     };
     private static readonly Dictionary<string, int> AlcanceArmas = new() { ["Arco Curto"] = 8, ["Funda"] = 5 };
 
+    /// <summary>O que vem liberado para os jogadores escolherem ao criar o herói.</summary>
+    private static readonly HashSet<string> ItensNaCriacao = new() { "Espada Longa", "Machado de Guerra", "Arco Curto", "Cajado de Freixo",
+        "Adaga Curva", "Maça Benta", "Funda", "Gibão de Couro", "Cota de Malha", "Placas Antigas", "Escudo de Carvalho" };
+    private static readonly HashSet<string> SkillsNaCriacao = new() { "Raio de Fogo", "Raio de Gelo", "Chama Sagrada", "Mísseis Mágicos",
+        "Onda Trovejante", "Curar Ferimentos", "Palavra Curativa", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra", "Ímpeto",
+        "Tiro Certeiro", "Chuva de Flechas" };
+
+    /// <summary>Marca o básico (armas, armaduras, escudo e as skills de herói) como liberado na criação. Monstros e itens raros, não.</summary>
+    public static void LiberarNaCriacao(Mesa m)
+    {
+        foreach (var e in m.Equipamentos.Where(e => ItensNaCriacao.Contains(e.Nome))) e.NaCriacao = true;
+        foreach (var s in m.Skills.Where(s => SkillsNaCriacao.Contains(s.Nome) && !s.Proposta)) s.NaCriacao = true;
+    }
+
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 1;
+    public const int AjustesAtuais = 2;
 
     /// <summary>
     /// Ajustes automáticos de dados, cada um uma vez só por mesa, quando o servidor carrega a mesa (ou um backup).
@@ -476,6 +491,8 @@ public static class Exemplos
                 MotorCombate.Registrar(m, "sistema", "🎯 Alcance rebalanceado nas skills e armas de exemplo (o mago precisa se posicionar para atirar): " +
                     string.Join(", ", mudou) + ".");
         }
+        // 2 (12/12/2026): criação de personagem com equipamento e skills iniciais: libera o básico
+        if (m.AjustesFeitos < 2) LiberarNaCriacao(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

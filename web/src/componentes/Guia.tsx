@@ -72,7 +72,7 @@ function Jogador() {
         <li>Abra o link de convite que o mestre mandou.</li>
         <li>Clique em <B>Entrar na mesa</B>, escolha seu nome, sua cor e o visual dos seus dados.</li>
         <li>Em "Seu personagem", escolha um herói que o mestre preparou ou clique em <B>+ Criar meu personagem</B>: nome, aparência,
-          estilo de jogo e atributos. Ele começa no nível 1, e o mestre põe no tabuleiro e dá as skills.</li>
+          estilo de jogo (ou um estilo seu, que o mestre aprova), atributos, equipamento e skills iniciais. Ele começa no nível 1, e o mestre põe no tabuleiro.</li>
       </ol>
       <p className="sutil">Para voltar depois, basta abrir o mesmo link no mesmo navegador. Para trocar de nome, cor ou personagem, use <B>Meu lugar</B>.</p>
 

@@ -349,8 +349,14 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           <input type="checkbox" checked={mesa.jogadoresCriam !== false} onChange={(e) => chamar("PUT", "/criacao", { ligado: e.target.checked })} />
           Jogadores podem criar o próprio herói pelo convite
         </label>
-        <p className="sutil">Nome, aparência, arquétipo e atributos pela matriz padrão (15, 14, 13, 12, 10, 8), no nível 1. Cada jogador cria até 2.
-          O herói nasce fora do tabuleiro e sem skills: você posiciona, dá as skills e ajusta a ficha como quiser.</p>
+        <p className="sutil">Nome, aparência, arquétipo, atributos pela matriz padrão (15, 14, 13, 12, 10, 8), equipamento e até 2 truques e 2 habilidades,
+          no nível 1. Cada jogador cria até 2. O herói nasce fora do tabuleiro: você posiciona e ajusta a ficha como quiser.</p>
+        <p className="sutil">O jogador só escolhe o que estiver liberado. Cada arma, armadura, escudo e skill tem a caixinha
+          "Jogadores podem escolher na criação" ({mesa.equipamentos.filter((e) => e.naCriacao).length} itens e {mesa.skills.filter((s) => s.naCriacao && !s.proposta).length} skills liberados agora).</p>
+        <div className="linha">
+          <button className="botao" onClick={() => chamar("PUT", "/criacao/tudo", { ligado: true }, "Tudo liberado na criação")}>Liberar tudo</button>
+          <button className="botao" onClick={() => confirm("Tirar todos os itens e skills da criação de personagem?") && chamar("PUT", "/criacao/tudo", { ligado: false }, "Nada liberado na criação")}>Tirar tudo</button>
+        </div>
       </section>
       <section className="secao-propostas">
         <h3>Skills dos jogadores</h3>

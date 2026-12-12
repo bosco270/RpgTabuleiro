@@ -82,7 +82,8 @@ export function AbaArquetipos({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
   const [editando, setEditando] = useState<Arquetipo | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
   const [busca, setBusca] = useState("");
-  const todos = mesa.arquetipos ?? [];
+  const propostas = (mesa.arquetipos ?? []).filter((a) => a.proposta);
+  const todos = (mesa.arquetipos ?? []).filter((a) => !a.proposta);
   const lista = todos.filter((a) => casaBusca(busca, a.nome, a.descricao, resumoArquetipo(a)));
   if (editando) return <FormArquetipo mesa={mesa} inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
   const faltaPadrao = ["Combatente", "Conjurador", "Especialista", "Híbrido"].some((n) => !todos.some((a) => a.nome === n));
@@ -93,6 +94,31 @@ export function AbaArquetipos({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
         ataque extra e equipamento sugerido. São opcionais: ninguém precisa ter um, e eles não decidem as skills de ninguém.
         Para usar, abra um personagem em Personagens → Editar e escolha "Começar por um arquétipo".
       </p>
+      {propostas.length > 0 && (
+        <>
+          <h3>Estilos dos jogadores para aprovar</h3>
+          <ul className="lista-itens lista-arquetipos">
+            {propostas.map((a) => {
+              const quem = mesa.jogadores.find((j) => j.id === a.propostaPor)?.nome ?? "um jogador";
+              const heroi = mesa.personagens.find((p) => p.id === a.propostaPara)?.nome;
+              return (
+                <li key={a.id} className="proposta-arq">
+                  <div>
+                    <strong>{a.nome}<span className="selo-proposta">de {quem}{heroi ? ` · ${heroi}` : ""}</span></strong>
+                    <span className="sutil">{resumoArquetipo(a)}</span>
+                    {a.descricao && <small>{a.descricao}</small>}
+                  </div>
+                  <div className="botoes">
+                    <button className="botao mini principal" onClick={() => chamar("POST", `/arquetipos/${a.id}/aprovar`, undefined, "Estilo aprovado")}>Aprovar</button>
+                    <button className="botao mini" onClick={() => setEditando(a)} title="Ajuste antes de aprovar">Editar</button>
+                    <button className="botao mini perigo" onClick={() => confirm(`Não aprovar o estilo "${a.nome}"?`) && chamar("POST", `/arquetipos/${a.id}/recusar`, undefined, "Estilo recusado")}>Recusar</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       <div className="linha">
         <button className="botao principal" onClick={() => setEditando(novoArquetipo())}>Novo arquétipo</button>
         {faltaPadrao && <button className="botao" onClick={() => chamar("POST", "/arquetipos/padrao", undefined, "Arquétipos prontos de volta")}>Trazer os 4 prontos</button>}

@@ -28,7 +28,8 @@ public record LugarDto(string? Nome, int? MarcadorId);
 public record EntrarLugarDto(int LugarId);
 public record VoltarDto(int Nivel);
 public record LigarDto(int? LugarId);
-public record CriarHeroiDto(string? Nome, string? Historia, string? Visual, int? ArquetipoId, List<Atributo>? Ordem);
+public record CriarHeroiDto(string? Nome, string? Historia, string? Visual, int? ArquetipoId, List<Atributo>? Ordem,
+    int? ArmaId = null, int? ArmaduraId = null, int? EscudoId = null, List<int>? SkillIds = null, Arquetipo? Estilo = null);
 public record TabuleiroLugarDto(string? Tipo, int? RefId);
 public record FixarDto(bool Fixo);
 public record MarcadorDto(string? Tipo, string? Nome);
@@ -141,7 +142,22 @@ public static class Endpoints
         mesa.MapPost("/personagens/meu", (string id, CriarHeroiDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             var j = q.Jogador ?? throw new UnauthorizedAccessException("Entre na mesa primeiro.");
-            CriacaoHeroi.Criar(m, j, dto.Nome ?? "", dto.Historia, dto.Visual, dto.ArquetipoId, dto.Ordem);
+            Arquetipo? estilo = null;
+            if (dto.Estilo != null)
+            {
+                if (m.Arquetipos.Count(x => x.Proposta && x.PropostaPor == j.Id) >= 2) throw new RegraException("Você já tem estilos esperando o mestre aprovar.");
+                estilo = new Arquetipo();
+                CopiarArquetipo(dto.Estilo, estilo, m);
+            }
+            CriacaoHeroi.Criar(m, j, dto.Nome ?? "", dto.Historia, dto.Visual, dto.ArquetipoId, dto.Ordem,
+                new CriacaoHeroi.Escolhas(dto.ArmaId, dto.ArmaduraId, dto.EscudoId, dto.SkillIds), estilo);
+        }));
+        // libera (ou tira) de uma vez todas as armas, armaduras, escudos e skills para a criação de personagem
+        mesa.MapPut("/criacao/tudo", (string id, PropostasDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            foreach (var e in m.Equipamentos.Where(e => e.Tipo is TipoEquipamento.Arma or TipoEquipamento.Armadura or TipoEquipamento.Escudo)) e.NaCriacao = dto.Ligado;
+            foreach (var s in m.Skills.Where(s => !s.Proposta && s.Sistema == Sistemas.Dnd)) s.NaCriacao = dto.Ligado;
         }));
         mesa.MapPut("/criacao", (string id, PropostasDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -752,6 +768,21 @@ public static class Endpoints
             q.ExigirMestre();
             m.Arquetipos.RemoveAll(x => x.Id == aid);
         }));
+        // estilo montado por um jogador: o mestre aprova (o herói passa a usar) ou recusa
+        mesa.MapPost("/arquetipos/{aid:int}/aprovar", (string id, int aid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            CriacaoHeroi.AprovarEstilo(m, m.Arquetipos.FirstOrDefault(x => x.Id == aid) ?? throw new RegraException("Arquétipo não encontrado."));
+        }));
+        mesa.MapPost("/arquetipos/{aid:int}/recusar", (string id, int aid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var a = m.Arquetipos.FirstOrDefault(x => x.Id == aid && x.Proposta) ?? throw new RegraException("Proposta não encontrada.");
+            m.Arquetipos.Remove(a);
+            var quem = m.Jogadores.FirstOrDefault(x => x.Id == a.PropostaPor)?.Nome ?? "o jogador";
+            var heroi = m.Personagem(a.PropostaPara ?? 0)?.Nome;
+            MotorCombate.Registrar(m, "sistema", $"↩️ O mestre não aprovou o estilo \"{a.Nome}\" de {quem}." + (heroi != null ? $" {heroi} segue com o básico; conversem para ajustar." : ""));
+        }));
         // traz de volta os quatro prontos (os que já existem com o mesmo nome ficam como estão)
         mesa.MapPost("/arquetipos/padrao", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -1004,6 +1035,7 @@ public static class Endpoints
         s.MetadeSePassar = d.MetadeSePassar;
         s.SomaModificador = d.SomaModificador;
         s.UsaArma = d.UsaArma && s.Categoria == CategoriaSkill.Dano;
+        s.NaCriacao = d.NaCriacao;
         s.UsosPorDescanso = Math.Clamp(d.UsosPorDescanso, 0, RegrasDnd.UsosPorDescansoMax);
         s.VoltaNoDescanso = d.VoltaNoDescanso == "longo" ? "longo" : "curto";
         if (s.UsosPorDescanso > 0) s.NivelMagia = 0; // ou gasta espaço, ou tem usos: um limite só
@@ -1039,6 +1071,7 @@ public static class Endpoints
         e.CaBase = e.TipoArmadura != "" ? Math.Clamp(d.CaBase, 10, 20) : 0;
         e.Raridade = d.Raridade is "comum" or "incomum" or "raro" or "muitoRaro" or "lendario" ? d.Raridade : "comum";
         e.Sintonizacao = e.Tipo == TipoEquipamento.Amuleto && d.Sintonizacao;
+        e.NaCriacao = d.NaCriacao && e.Tipo is TipoEquipamento.Arma or TipoEquipamento.Armadura or TipoEquipamento.Escudo;
         e.BonusCa = e.Tipo == TipoEquipamento.Amuleto ? Math.Clamp(d.BonusCa, 0, 3) : 0;
         e.BonusResistencia = e.Tipo == TipoEquipamento.Amuleto ? Math.Clamp(d.BonusResistencia, 0, 3) : 0;
         int b = Regras.ItemBonusMax;
