@@ -6,20 +6,20 @@ import { Guia } from "./Guia";
 export function Inicio() {
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState<string | null>(null);
-  const [criando, setCriando] = useState(false);
+  const [criando, setCriando] = useState<"apresentacao" | "limpa" | null>(null);
   const conhecidas = mesasConhecidas();
   const [guia, setGuia] = useState(false);
 
-  const criar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCriando(true);
+  const criar = async (tipo: "apresentacao" | "limpa") => {
+    setCriando(tipo);
     setErro(null);
     try {
-      const r = await chamar<{ id: string; codigoMestre: string }>(null, "POST", "/mesas", { nome });
+      const nomeMesa = tipo === "limpa" ? nome : "";
+      const r = await chamar<{ id: string; codigoMestre: string }>(null, "POST", "/mesas", { nome: nomeMesa, tipo });
       salvarIdentidade(r.id, { mestre: r.codigoMestre });
-      lembrarMesa(r.id, nome || "Mesa sem nome", true);
+      lembrarMesa(r.id, tipo === "apresentacao" ? "O Sino de Pedravelha" : nome || "Mesa sem nome", true);
       location.href = `/mesa/${r.id}`;
-    } catch (ex) { setErro((ex as Error).message); setCriando(false); }
+    } catch (ex) { setErro((ex as Error).message); setCriando(null); }
   };
 
   return (
@@ -28,19 +28,29 @@ export function Inicio() {
         {[20, 12, 8, 6, 4].map((f, i) => <Dado key={f} faces={f} valor={f} skin={SKINS[i]} tamanho={58 - i * 4} />)}
       </div>
       <h1>RPG Tabuleiro</h1>
-      <p className="inicio-sub">Combate por turnos num tabuleiro, para jogar com os amigos. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
+      <p className="inicio-sub">Um jogo de RPG tático de mesa, para jogar com os amigos pelo navegador. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
       <button className="botao inicio-guia" onClick={() => setGuia(true)}>📖 Como funciona? Abrir o guia</button>
       {guia && <Guia aoFechar={() => setGuia(false)} />}
 
-      <form className="inicio-form" onSubmit={criar}>
-        <label htmlFor="nome-mesa">Nome da mesa</label>
-        <div className="linha">
-          <input id="nome-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="A Cripta de Valdren" maxLength={60} />
-          <button className="botao principal" disabled={criando}>{criando ? "Criando…" : "Criar mesa como mestre"}</button>
-        </div>
-        <p className="sutil">A mesa já vem com heróis, inimigos, magias, itens e um mapa de exemplo. Apague e crie os seus quando quiser.</p>
-        {erro && <p className="erro">{erro}</p>}
-      </form>
+      <div className="inicio-opcoes">
+        <section className="inicio-opcao inicio-aventura">
+          <h2>🔔 O Sino de Pedravelha</h2>
+          <p>Uma aventura curta, pronta para jogar, que mostra o jogo na prática: viagem pelo mapa, segredos revelados na hora,
+            escolhas dos jogadores e duas lutas. Os heróis já estão prontos, e o roteiro do mestre vem nas notas.</p>
+          <p className="sutil">Uns 60 a 90 minutos, de 2 a 4 jogadores.</p>
+          <button className="botao principal" disabled={!!criando} onClick={() => criar("apresentacao")}>
+            {criando === "apresentacao" ? "Preparando a aventura…" : "Mestrar a aventura de apresentação"}</button>
+        </section>
+        <form className="inicio-opcao inicio-form" onSubmit={(e) => { e.preventDefault(); criar("limpa"); }}>
+          <h2>Mesa limpa</h2>
+          <p>Para montar o seu mundo do zero: heróis, monstros, skills e mapas, do seu jeito. Vem só com as armas e armaduras básicas
+            e os arquétipos que ajudam a criar personagens.</p>
+          <label htmlFor="nome-mesa">Nome da mesa</label>
+          <input id="nome-mesa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="As Ruínas de Valdren" maxLength={60} />
+          <button className="botao" disabled={!!criando}>{criando === "limpa" ? "Criando…" : "Criar mesa limpa"}</button>
+        </form>
+      </div>
+      {erro && <p className="erro">{erro}</p>}
 
       <label className="upload inicio-restaurar">
         Restaurar backup de uma mesa (arquivo .json baixado na aba Mesa do mestre)

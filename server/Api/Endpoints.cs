@@ -3,7 +3,7 @@ using RpgTabuleiro.Infra;
 
 namespace RpgTabuleiro.Api;
 
-public record CriarMesaDto(string Nome);
+public record CriarMesaDto(string Nome, string? Tipo = null);
 public record EntrarDto(string Nome, string? Cor, string? Skin);
 public record EuDto(string? Nome, string? Cor, string? Skin);
 public record PosicaoDto(int? X, int? Y);
@@ -50,7 +50,7 @@ public static class Endpoints
         // ----------------------------------------------------------------- mesas
         api.MapPost("/mesas", async (CriarMesaDto dto, MesaStore store) =>
         {
-            var m = await store.Criar(dto.Nome);
+            var m = await store.Criar(dto.Nome, dto.Tipo);
             return Results.Ok(new { m.Id, m.CodigoMestre });
         });
 
@@ -653,7 +653,7 @@ public static class Endpoints
             }
             else throw new RegraException($"{l.Nome} não tem tabuleiro preparado.");
             m.Cena = "tabuleiro";
-            MotorCombate.Registrar(m, "narracao", $"⚔️ {l.Nome}: o grupo chega a {nome}").Som = "pagina";
+            MotorCombate.Registrar(m, "narracao", nome.StartsWith(l.Nome) ? $"⚔️ O grupo chega a {nome}." : $"⚔️ {l.Nome}: o grupo chega a {nome}.").Som = "pagina";
         }));
 
         // o mestre leva todo mundo para dentro de um lugar (a tela de todos vai junto)

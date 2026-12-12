@@ -424,6 +424,21 @@ public static class Exemplos
         });
     }
 
+    /// <summary>
+    /// Mesa limpa: tira personagens, monstros, skills, itens, mapa e história. Ficam só as armas e armaduras
+    /// básicas e os arquétipos (a criação de personagem pelo convite usa os dois).
+    /// </summary>
+    public static void Limpar(Mesa m)
+    {
+        var basicos = new HashSet<string> { "Espada Longa", "Machado de Guerra", "Arco Curto", "Cajado de Freixo", "Adaga Curva", "Maça Benta",
+            "Funda", "Gibão de Couro", "Cota de Malha", "Placas Antigas", "Escudo de Carvalho" };
+        m.Personagens.Clear(); m.Modelos.Clear(); m.Skills.Clear(); m.Consumiveis.Clear();
+        m.Equipamentos.RemoveAll(e => !basicos.Contains(e.Nome));
+        m.Diario.Clear(); m.Wiki.Clear(); m.Encontros.Clear();
+        m.Jornada = new Jornada();
+        m.Mapa = new Mapa { Largura = RegrasDnd.MapaLarguraBoa, Altura = RegrasDnd.MapaAlturaBoa, ImagemFundo = "preset:campo" };
+    }
+
     // ------------------------------------------------ rebalanceamento de alcance (10/12/2026)
 
     /// <summary>

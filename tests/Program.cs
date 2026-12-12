@@ -601,6 +601,27 @@ Teste("herói que cai na própria vez não trava o combate", () =>
     motor.Passar(m, 10);
     Verdade(m.Combate.AtualId == 11, "Passar com o herói caído não andou");
 });
+Teste("aventura de apresentação: lugares, lutas e baú ligados entre si", () =>
+{
+    var m = new Mesa();
+    Exemplos.Preencher(m); Exemplos.ParaDnd(m); Apresentacao.Montar(m);
+    Verdade(m.Personagens.All(p => !p.Npc) && m.Personagens.Count == 4, "a mesa começa só com os 4 heróis");
+    var j = m.Jornada;
+    Verdade(j.Todos().SelectMany(x => x.Marcadores).Where(x => x.LevaA != null).All(x => j.Lugar(x.LevaA!.Value) != null), "marcador leva a um lugar que não existe");
+    foreach (var l in j.Lugares.Where(l => l.TabuleiroTipo == "encontro"))
+    {
+        var e = m.Encontros.FirstOrDefault(x => x.Id == l.TabuleiroId);
+        Verdade(e != null && e.Inimigos.Count > 0, $"{l.Nome} sem luta");
+        Verdade(e!.Inimigos.All(i => e.Mapa.Dentro(i.X!.Value, i.Y!.Value) && !e.Mapa.Bloqueado(i.X.Value, i.Y.Value)), $"inimigo em cima de parede em {e.Nome}");
+        Verdade(m.Personagens.All(h => !e.Mapa.Bloqueado(h.X!.Value, h.Y!.Value)), $"herói nasceria em cima de algo em {e.Nome}");
+    }
+    Verdade(m.Bau.Count == 8 && m.Bau.Any(b => b.Opcoes.Count == 3), "baú incompleto");
+    Verdade(m.Skills.Any(s => s.Nome == "Badalada Fúnebre") && m.Equipamentos.Any(e => e.Nome == "Medalhão do Sino"), "faltou o chefe ou o item");
+    // mesa limpa
+    var l2 = new Mesa(); Exemplos.Preencher(l2); Exemplos.ParaDnd(l2); Exemplos.Limpar(l2);
+    Verdade(l2.Personagens.Count == 0 && l2.Skills.Count == 0 && l2.Arquetipos.Count == 4 && l2.Mapa.Obstaculos.Count == 0, "mesa limpa veio com conteúdo");
+    Verdade(l2.Arquetipos.All(a => a.ArmaId == null || l2.Equipamentos.Any(e => e.Id == a.ArmaId)), "arquétipo aponta para arma apagada");
+});
 Teste("Ímpeto: golpe extra com a arma equipada, na ação bônus, e acompanha a troca de arma", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

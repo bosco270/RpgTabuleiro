@@ -155,7 +155,8 @@ function Mestre() {
     <>
       <h3>Antes de tudo</h3>
       <ol>
-        <li>Na tela inicial, dê um nome e clique em <B>Criar mesa como mestre</B>. A mesa já vem com heróis, inimigos, magias e golpes, itens e um mapa de exemplo.</li>
+        <li>Na tela inicial, escolha <B>Mestrar a aventura de apresentação</B> (O Sino de Pedravelha, pronta para jogar, com o roteiro nas notas do mestre)
+          ou <B>Criar mesa limpa</B>, para montar o seu mundo do zero.</li>
         <li>Clique em <B>Link do mestre</B> e guarde esse link num lugar seguro: é ele que abre a mesa como mestre em outro aparelho. <strong>Nunca mande para os jogadores.</strong></li>
         <li>No topo, alterne entre <B>🛠 Preparar</B> (montar a aventura) e <B>⚔️ Jogar</B> (conduzir a sessão).</li>
       </ol>

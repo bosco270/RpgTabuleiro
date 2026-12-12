@@ -137,6 +137,7 @@ public static class Visao
             atual.ImagemMapa, atual.MostrarRastro,
             Marcadores = atual.Marcadores.Select(x => new { x.Id, x.Tipo, x.Nome, x.X, x.Y, x.Rastro, x.Fixo, LevaA = mestre ? x.LevaA : null }),
             Caminho = j.Caminho.Select(id => j.Lugar(id)).Where(l => l != null).Select(l => new { l!.Id, l.Nome }),
+            Mundo = string.IsNullOrWhiteSpace(j.Nome) ? "Mapa do mundo" : j.Nome,
             Lugares = mestre ? j.Lugares.Select(l => new { l.Id, l.Nome, Tem = l.ImagemMapa != null }) : null,
             // só o mestre: o tabuleiro preparado para o lugar onde o grupo está
             Tabuleiro = mestre && atual != j && atual.TabuleiroTipo != null && atual.TabuleiroId is int tid

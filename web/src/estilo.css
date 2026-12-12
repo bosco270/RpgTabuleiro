@@ -1893,3 +1893,14 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .criar-resumo { margin: 0; font-weight: 600; }
 .aviso-campo { color: #d9534f; font-size: .85rem; }
 @media (max-width: 560px) { .criar-atr { grid-template-columns: 64px 1fr; } .criar-atr > .sutil { grid-column: 1 / -1; } }
+
+/* ===================================================================== INÍCIO: AVENTURA OU MESA LIMPA */
+.inicio-opcoes { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; width: min(920px, 100%); margin: 8px 0 4px; }
+.inicio-opcao { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: var(--raio); border: 1px solid var(--latao-escuro); background: rgba(0,0,0,.18); text-align: left; }
+.inicio-opcao h2 { margin: 0; font-size: 1.35rem; }
+.inicio-opcao p { margin: 0; line-height: 1.5; }
+.inicio-opcao .botao { align-self: flex-start; margin-top: auto; }
+.inicio-aventura { border-color: var(--latao); box-shadow: inset 0 0 0 1px rgba(201,162,74,.25); }
+.inicio-opcao input { flex: none; padding: 8px 10px; }
+.inicio-opcao label { margin: 4px 0 -4px; }
+@media (max-width: 760px) { .inicio-opcoes { grid-template-columns: 1fr; } }

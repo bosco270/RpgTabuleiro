@@ -24,7 +24,9 @@ importa. Sem classes fechadas: cada personagem é montado com arquétipos e skil
 - **Ferramentas de jogo para o mestre**: o **baú** de cenas e segredos revelados com um play (com teste secreto e
   botões de escolha para o jogador), a **jornada** por mapas com lugares dentro de lugares
   (reino → cidade → taverna) e um tabuleiro preparado para cada lugar.
-- **Para começar rápido**: toda mesa nova já vem com heróis, monstros, itens, skills e um mapa de exemplo.
+- **Para começar rápido**: a tela inicial oferece **O Sino de Pedravelha**, uma aventura curta pronta para mestrar
+  (heróis, mapas da jornada, baú de cenas e segredos, duas lutas e o roteiro do mestre nas notas), ou uma **mesa limpa**
+  para montar o seu mundo do zero.
 
 ## Como é jogar
 
@@ -151,8 +153,8 @@ sudo ufw allow 8090/tcp
 
 ### 3. Começar a jogar
 
-1. Na página inicial, dê um nome e clique em **Criar mesa como mestre**. Toda mesa nova já vem
-   com heróis, inimigos, itens e skills de exemplo e um mapa de 24×16.
+1. Na página inicial, escolha a aventura de
+   apresentação (pronta para jogar) ou uma mesa limpa.
 2. Guarde o **link do mestre** (botão "Link do mestre"). É ele que dá acesso de mestre.
 3. Mande para os jogadores o **convite** (botão "Copiar convite").
 
@@ -249,7 +251,7 @@ cd tests
 dotnet run
 ```
 
-São 94 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
+São 96 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
 condições, superfícies (lama e quem atravessa), invocação, saque, resumo, baú, a conversão das mesas antigas e as regras de combate (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
 descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de

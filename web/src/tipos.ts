@@ -251,6 +251,8 @@ export interface Jornada {
   id: number; nome: string; imagemMapa: string | null; mostrarRastro: boolean; marcadores: Marcador[];
   /** Lugares abertos a partir do mundo, em ordem (vazio = no mapa do mundo). */
   caminho: { id: number; nome: string }[];
+  /** Nome do mapa do mundo (o primeiro do caminho). */
+  mundo?: string;
   /** Só o mestre: todos os lugares preparados. */
   lugares?: { id: number; nome: string; tem: boolean }[] | null;
   /** Só o mestre, dentro de um lugar: o tabuleiro preparado para ele (mapa salvo ou encontro). */

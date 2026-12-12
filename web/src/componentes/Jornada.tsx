@@ -99,7 +99,7 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
   const voltar = async (nivel: number) => { if (await chamar("POST", "/jornada/voltar", { nivel })) setSelecionado(null); };
   const caminho = j.caminho ?? [];
   const dentro = caminho.length > 0;
-  const nomeMundo = dentro ? "Mapa do mundo" : j.nome;
+  const nomeMundo = j.mundo ?? (dentro ? "Mapa do mundo" : j.nome);
 
   return (
     <div className="jornada" ref={caixa}>

@@ -59,16 +59,21 @@ public class MesaStore
 
     public Mesa? Obter(string id) => _mesas.TryGetValue(id, out var m) ? m : null;
 
-    public async Task<Mesa> Criar(string nome)
+    /// <param name="tipo">"apresentacao" (padrão): a aventura O Sino de Pedravelha pronta para jogar.
+    /// "limpa": sem personagens, monstros, skills nem mapa; só as armas e armaduras básicas e os arquétipos.</param>
+    public async Task<Mesa> Criar(string nome, string? tipo = null)
     {
+        bool limpa = tipo == "limpa";
         var m = new Mesa
         {
             Id = Convert.ToHexString(Guid.NewGuid().ToByteArray())[..8].ToLowerInvariant(),
-            Nome = string.IsNullOrWhiteSpace(nome) ? "Mesa sem nome" : nome.Trim(),
+            Nome = !string.IsNullOrWhiteSpace(nome) ? nome.Trim() : limpa ? "Mesa sem nome" : Apresentacao.NomePadrao,
             CodigoMestre = Guid.NewGuid().ToString("N")
         };
         Exemplos.Preencher(m);
-        Exemplos.ParaDnd(m); // toda mesa joga no D&D
+        Exemplos.ParaDnd(m);
+        if (limpa) Exemplos.Limpar(m);
+        else Apresentacao.Montar(m);
         m.AjustesFeitos = Exemplos.AjustesAtuais; // já nasce em dia
         MotorCombate.Registrar(m, "narracao", $"📜 A mesa \"{m.Nome}\" foi criada. Que comecem as histórias.");
         _mesas[m.Id] = m;
