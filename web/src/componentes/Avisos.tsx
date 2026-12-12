@@ -36,8 +36,8 @@ export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa
   });
 
   const nomeJogador = (id: string | number) => mesa.jogadores.find((j) => j.id === Number(id))?.nome ?? "?";
-  // a aberta mais nova que eu ainda não vi aparece sozinha (o mestre não recebe a janela, só a faixa)
-  const nova = papel === "mestre" ? undefined : [...revs].reverse().find((r) => r.aberta && !vistas.includes(r.id));
+  // a aberta mais nova que eu ainda não vi aparece sozinha (para o mestre também: ele vê o que mostrou)
+  const nova = [...revs].reverse().find((r) => r.aberta && !vistas.includes(r.id));
   const r = (aberta !== null ? revs.find((x) => x.id === aberta) : undefined) ?? nova;
   const fechar = () => { if (r) marcarVista(r.id); setAberta(null); };
 
@@ -80,7 +80,12 @@ export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa
               </div>
             ) : <p className="escolhido sutil">O mestre encerrou a escolha.</p>)}
           {papel === "mestre" && opcoes.length > 0 && (
-            <p className="escolhido sutil">Botões: {opcoes.join(" · ")}</p>
+            <div className="escolhas-revelacao" aria-label="Botões que o jogador vê">
+              {opcoes.map((o, i) => <button key={i} className="botao principal" disabled>{o}</button>)}
+            </div>
+          )}
+          {papel === "mestre" && (
+            <p className="revelacao-previa">👁 Você está vendo o que {r.para.length === 0 ? "todos" : r.para.map(nomeJogador).join(", ")} {r.para.length === 1 ? "recebeu" : "receberam"}.</p>
           )}
           <button className="botao" onClick={fechar}>{escolhe && r.aberta && minha === undefined ? "Fechar (dá para voltar pela crônica)" : "Fechar"}</button>
         </div>

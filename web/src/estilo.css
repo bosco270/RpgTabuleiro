@@ -1922,3 +1922,4 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 }
 .notas-grande textarea:focus-visible { outline: 2px solid var(--latao); outline-offset: -2px; }
 html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a42; }
+.revelacao .revelacao-previa { font-family: var(--fonte-ui); font-size: .9rem; opacity: .75; margin: 0; }
