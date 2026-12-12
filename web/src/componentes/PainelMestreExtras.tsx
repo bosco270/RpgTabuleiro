@@ -264,11 +264,34 @@ export function SecaoNotas({ mesa, chamar, linhas = 10 }: { mesa: Mesa; chamar: 
     const t = setTimeout(() => { salvo.current = notas; chamar("PUT", "/notas", { valor: notas }); }, 900);
     return () => clearTimeout(t);
   }, [notas, chamar]);
+  const [grande, setGrande] = useState(false);
+  useEffect(() => {
+    if (!grande) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setGrande(false); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [grande]);
+  const dica = "Segredos, ganchos, o roteiro da sessão... Só você vê. Salva sozinho.";
   return (
     <section className="secao">
-      <h3>Minhas anotações</h3>
-      <textarea className="notas" rows={linhas} value={notas} onChange={(e) => setNotas(e.target.value)}
-        placeholder="Segredos, ganchos, o roteiro da sessão... Só você vê. Salva sozinho." />
+      <div className="secao-titulo">
+        <h3>Minhas anotações</h3>
+        <button type="button" className="link" onClick={() => setGrande(true)} title="Abrir grande, no meio da tela">⤢ Expandir</button>
+      </div>
+      {grande ? <p className="sutil">Aberto no meio da tela.</p> : (
+        <textarea className="notas" rows={linhas} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder={dica} />
+      )}
+      {grande && (
+        // janela solta, sem escurecer o resto: dá para ler o roteiro e continuar mexendo no baú e no tabuleiro
+        <div className="notas-grande" role="dialog" aria-label="Minhas anotações">
+          <header>
+            <h2>Minhas anotações</h2>
+            <span className="sutil">Salva sozinho · Esc fecha</span>
+            <button type="button" className="botao" onClick={() => setGrande(false)}>⤡ Encolher</button>
+          </header>
+          <textarea autoFocus value={notas} onChange={(e) => setNotas(e.target.value)} placeholder={dica} />
+        </div>
+      )}
     </section>
   );
 }

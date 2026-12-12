@@ -179,7 +179,7 @@ public static class Apresentacao
 
         // ------------------------------------------------ roteiro do mestre (notas)
         m.NotasMestre = Roteiro;
-        MotorCombate.Registrar(m, "narracao", "📜 Aventura de apresentação: O Sino de Pedravelha. Mestre: o roteiro está em Preparar → Ao vivo → Notas.");
+        MotorCombate.Registrar(m, "narracao", "📜 Aventura de apresentação: O Sino de Pedravelha. Mestre: o roteiro está em Jogar → 🎭 Ao vivo → Minhas anotações (⤢ Expandir abre grande).");
     }
 
     private const string Roteiro = """
