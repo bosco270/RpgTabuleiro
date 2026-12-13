@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from "../tipos";
 import type { Cena } from "../jogo/efeitos";
+import { chanceArma, chanceSkill } from "../jogo/chance";
 import type { Ping } from "../estado";
 import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
 import { fundoCss, fundoProprio } from "../jogo/fundos";
@@ -206,7 +207,9 @@ export function useMiolo(props: Props, tamanho: number) {
           const par = melhorPar(mapa, posAtor, tAtor, { x: alvo.x!, y: alvo.y! }, tamanhoDe(alvo));
           const d = par.dist;
           const caido = alvo.vidaAtual <= 0 ? (d <= 1 ? " (caído: vantagem, e acertar de perto é crítico)" : " (caído: vantagem)") : "";
-          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !par.visao ? "Sem visão" : `Atacar ${alvo.nome}${caido}`;
+          const chance = chanceArma(mesa, ator, alvo);
+          dica = d > alc ? `Fora de alcance (${d}/${alc})` : !par.visao ? "Sem visão"
+            : `Atacar ${alvo.nome}${chance ? ` · 🎯 ${chance}` : ""}${caido}`;
         }
       }
     }
@@ -231,7 +234,9 @@ export function useMiolo(props: Props, tamanho: number) {
           // teleporte de criatura grande: mostra o corpo inteiro onde ela reaparece
           const casasArea = s.categoria === "Teleporte" && tAtor > 1 ? corpo(hover, tAtor) : area(mapa, forma, de(hover), hover);
           for (const c of casasArea) casas.set(chave(c.x, c.y), COR_SKILL[s.categoria]);
-          dica = s.nome;
+          const atingidos = [...new Map(casasArea.map((c) => porCasa.get(chave(c.x, c.y))).filter((p): p is Personagem => !!p).map((p) => [p.id, p])).values()];
+          const chance = chanceSkill(mesa, ator, s, atingidos);
+          dica = chance ? `${s.nome} · 🎯 ${chance}` : s.nome;
         }
       }
     }
