@@ -33,22 +33,47 @@ type Retangulo = { id: number; x: number; y: number; w: number; h: number; z: nu
 const texturas = new Map<string, Texture | "carregando">();
 let avisarTextura: (() => void) | null = null;
 
-function texturaSvg(chaveTex: string, fazerSvg: () => string): Texture | null {
+function texturaSvg(chaveTex: string, fazerSvg: () => string | Promise<string>): Texture | null {
   const t = texturas.get(chaveTex);
   if (t && t !== "carregando") return t;
   if (!t) {
     texturas.set(chaveTex, "carregando");
-    const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fazerSvg())}`;
-    img.decode().then(() => {
-      texturas.set(chaveTex, Texture.from(img));
-      avisarTextura?.();
+    Promise.resolve(fazerSvg()).then((svg) => {
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      return img.decode().then(() => {
+        texturas.set(chaveTex, Texture.from(img));
+        avisarTextura?.();
+      });
     }).catch(() => texturas.delete(chaveTex));
   }
   return null;
 }
 
-function svgBoneco(p: Personagem, cor: string, ativo: boolean, selecionado: boolean, imagem: string | null | undefined, caido: boolean) {
+/**
+ * Um SVG virado imagem não pode buscar nada de fora (regra do navegador), então a foto do boneco
+ * entra dentro dele já como data URL.
+ */
+const fotos = new Map<string, Promise<string>>();
+function fotoEmbutida(url: string): Promise<string> {
+  if (url.startsWith("data:")) return Promise.resolve(url);
+  if (!fotos.has(url)) {
+    fotos.set(url, fetch(url).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.blob();
+    }).then((b) => new Promise<string>((ok, erro) => {
+      const fr = new FileReader();
+      fr.onload = () => ok(String(fr.result));
+      fr.onerror = () => erro(fr.error);
+      fr.readAsDataURL(b);
+    })).catch((e) => { fotos.delete(url); throw e; }));
+  }
+  return fotos.get(url)!;
+}
+
+async function svgBoneco(p: Personagem, cor: string, ativo: boolean, selecionado: boolean, imagemUrl: string | null | undefined, caido: boolean) {
+  // sem conseguir a foto, cai no bonequinho desenhado (melhor que sumir)
+  const imagem = imagemUrl ? await fotoEmbutida(imagemUrl).catch(() => null) : null;
   return renderToStaticMarkup(
     <svg xmlns="http://www.w3.org/2000/svg" width={100 * RES} height={120 * RES} viewBox="0 0 100 120" overflow="visible">
       <Miniatura classe={p.classe} cor={cor} id={`px${p.id}`} ativo={ativo} selecionado={selecionado} imagem={imagem} caido={caido} />
