@@ -168,6 +168,8 @@ export default function TabuleiroPixi(props: Props) {
   const [cam, setCam] = useState<Camera>({ zoom: 1, panX: 0, panY: 0 });
   const projecao = useRef<{ centroCasa: (x: number, y: number) => { X: number; Y: number }; casaPx: number }>({ centroCasa: () => ({ X: 0, Y: 0 }), casaPx: 1 });
   const particulas = useRef<Particula[]>([]);
+  /** Último giro visto: girar troca as casas de todo mundo de uma vez, e aí ninguém desliza (a câmera é que gira). */
+  const ultimoGiro = useRef<string>("");
   const calmo = useMemo(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
 
   // ------------------------------------------------------------ Pixi: cria uma vez
@@ -392,7 +394,8 @@ export default function TabuleiroPixi(props: Props) {
   const objetosEmPe = useMemo(() => mapa.obstaculos.filter((o) => !OBJETOS_NO_CHAO.has(o.tipo ?? "pedra"))
     .map((o) => ({ o, viz: vizinhos(mapa, o) })), [mapa]);
 
-  useEffect(() => {
+  // antes de pintar a tela: o quadro seguinte do Pixi já sai com o estado novo (sem um quadro "pulado" no giro)
+  useLayoutEffect(() => {
     const cam_ = camadas.current;
     if (!pronto || !cam_) return;
     const usados = new Set<string>();
@@ -433,6 +436,15 @@ export default function TabuleiroPixi(props: Props) {
 
     // bonecos: aqui só o que muda com o estado; o movimento de cada quadro fica no "quadro" lá embaixo
     const agora = performance.now();
+    const giroAgora = `${mapa.giro ?? 0}|${giroAnim?.chave ?? ""}|${vista}`;
+    const girou = giroAgora !== ultimoGiro.current;
+    ultimoGiro.current = giroAgora;
+    if (girou) {
+      for (const no of nos.current.values()) if (no instanceof NoBoneco) no.pos = null;
+      // faíscas que estavam no ar ficariam na casa errada: some com elas
+      for (const pt of particulas.current) pt.g.destroy();
+      particulas.current = [];
+    }
     for (const p of m.vivos) {
       const k = `p${p.id}`;
       let no = nos.current.get(k) as NoBoneco | undefined;
