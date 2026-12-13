@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from "../tipos";
 import type { Cena } from "../jogo/efeitos";
 import type { Ping } from "../estado";
@@ -63,7 +63,9 @@ const COR_SKILL: Record<string, string> = { Dano: "area-dano", Cura: "area-cura"
  */
 export function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
   const [ang, setAng] = useState(0);
-  useEffect(() => {
+  // useLayoutEffect: o ângulo inicial (-90°) entra antes de a tela ser pintada. Com useEffect, saía um quadro
+  // com o mapa já na posição final e só depois ele voltava para começar a girar (a "piscada" antes do giro).
+  useLayoutEffect(() => {
     if (!anim) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const de = -90 * anim.lado, inicio = performance.now(), dur = 520;

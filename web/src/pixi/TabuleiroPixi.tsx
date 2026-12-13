@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RadialBlurFilter } from "pixi-filters/radial-blur";
 import { Application, ColorMatrixFilter, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import type { ObjetoMapa, Personagem, Pos } from "../tipos";
 import { type Props, useAnguloGiro, useMiolo } from "../componentes/Tabuleiro";
@@ -148,6 +149,8 @@ function interp(pontos: number[][], f: number) {
   return pontos[pontos.length - 1][1];
 }
 
+const filtroGiro = new RadialBlurFilter({ angle: 0, kernelSize: 9, radius: -1 });
+
 const filtroCaido = (() => { const f = new ColorMatrixFilter(); f.desaturate(); return f; })();
 
 export default function TabuleiroPixi(props: Props) {
@@ -238,6 +241,9 @@ export default function TabuleiroPixi(props: Props) {
     return x >= 0 && y >= 0 && x < mapa.largura && y < mapa.altura ? { x, y } : null;
   };
   const casaPx = T * s; // lado de uma casa na tela (de cima)
+  // borrão do giro: mais forte no meio da volta, quando gira mais rápido; zero parado
+  const progressoGiro = 1 - Math.min(1, Math.abs(angGiro) / 90);
+  const borrao = angGiro === 0 ? 0 : 4 * progressoGiro * (1 - progressoGiro);
   const matrizChao = (() => {
     const a = s * M.a, b = s * M.b, c = s * M.c, d = s * M.d;
     const cx = W / 2, cy = H / 2;
@@ -436,6 +442,13 @@ export default function TabuleiroPixi(props: Props) {
 
     // bonecos: aqui só o que muda com o estado; o movimento de cada quadro fica no "quadro" lá embaixo
     const agora = performance.now();
+    // borrão em giro (em volta do centro do mapa) para o que o Pixi desenha
+    const palco = app.current!.stage;
+    if (borrao > 0.05 && !calmo) {
+      filtroGiro.angle = borrao * 14 * (giroAnim?.lado ?? 1);
+      filtroGiro.center = { x: C.x, y: C.y };
+      palco.filters = [filtroGiro];
+    } else if (palco.filters && (palco.filters as unknown[]).length) palco.filters = [];
     const giroAgora = `${mapa.giro ?? 0}|${giroAnim?.chave ?? ""}|${vista}`;
     const girou = giroAgora !== ultimoGiro.current;
     ultimoGiro.current = giroAgora;
