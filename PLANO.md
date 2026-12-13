@@ -22,7 +22,7 @@ juntar o retorno da comunidade pelas issues do GitHub.
 **Próximo foco (09/12): o mestre.** O jogador já está bem servido (entra, ri, faz os combos e vai embora); quem
 carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros. Ideias anotadas, ainda sem ordem:
 
-*Baú do mestre (feito em 10/12: eventos, play para todos/heróis, teste secreto; falta o card de item raro)*
+*Baú do mestre (feito em 10/12: eventos, play para todos/heróis, teste secreto; card de item raro em 13/12)*
 - Botão **Baú** ao lado de Preparar e Jogar, com um número de eventos ainda não revelados. Abre uma gaveta lateral
   por cima do jogo (não troca de modo), para o mestre usar no meio da conversa sem sair do tabuleiro.
 - O mestre cria eventos antes da sessão: título (só ele vê), texto e imagem opcional. Cena ou segredo é o mesmo evento.
@@ -34,7 +34,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   o mestre recebe "Joana (Bram): Pegar a chave" e dá o item na mão pela mochila (decidido: manual, mais simples).
 - Sem prazo (decidido): a revelação fica aberta até o mestre clicar em "Fechar para todos"; várias podem ficar abertas.
   O "rever" na linha da crônica reabre (com os botões enquanto aberta). Fechada, ainda dá para reler.
-- Talvez depois: prender um item a um botão para cair sozinho na mochila.
+- Card de item (feito em 13/12): o evento pode levar um item do catálogo, que aparece como card (borda na cor da
+  raridade, efeito em linguagem de jogo, descrição como lore, a imagem do evento como arte). Um dos botões pode
+  entregar: o primeiro que clicar leva para a mochila. Sem botão, o mestre entrega pela janela da revelação.
 
 *Mapas dentro do mapa (feito em 10/12)*
 - Um marcador da jornada pode levar a um lugar (outro mapa): reino → Argentis → taverna, sem limite de níveis.
@@ -44,11 +46,18 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   "⚔️ Ir para o tabuleiro" carrega e leva todos para o Tabuleiro. Decidido: carrega sempre como foi preparado
   (voltar ao lugar = monstros descansados também); tirar um ou outro é manual. Bloqueado com combate ativo; Ctrl+Z desfaz.
 
-*Cards de itens (só para momentos especiais, decidido em 10/12)*
+*Cards de itens (só para momentos especiais, decidido em 10/12; feito no baú em 13/12)*
 - Nada de card no combate, nem para todo item, nem imagem obrigatória: o card é para o item raro, com lore.
 - Revelar item: o mestre mostra o card para todos ou para um jogador ("você encontrou..."), com raridade na cor
   da borda, efeito em linguagem de jogo, texto de sabor e arte opcional. Fazer junto com a narrativa (cenas, segredos).
 - Talvez: itens com efeito oculto ("??? — identifique para descobrir").
+
+*Ordem combinada em 13/12*
+1. Assistência ao mestre: resumo da sessão, gerador rápido e checklist de preparação.
+2. Estudo rápido de viabilidade e porte do tabuleiro para o **PixiJS** (vista de cima e isométrica num renderizador só).
+3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.
+4. Sons por último, com uma ferramentinha para recortar áudio de fontes abertas (sem direitos autorais) e trazer para o jogo.
+- Para mais adiante: regras do SRD 5.2.1.
 
 *Narrativa*
 - Cenas preparadas: texto de abertura escrito antes e solto com um clique, para todos, com fundo e som.
@@ -83,6 +92,8 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - O .exe do Windows continua sem login, como versão de teste.
 
 **Ideias que ficaram de fora (decidido em 08/12)**
+- Modo "dados na mesa" (digitar o resultado do dado físico): descartado em 13/12, não dá para confiar no número digitado.
+- Jogador sugerir skills para o mestre aprovar: descartado em 12/12; o editor de skills do mestre já resolve.
 - Medidor de dificuldade do encontro: a mesa é entre amigos e o mestre conversa direto com o grupo.
 - Extras do construtor de skill (padrões prontos, centro cheio e bordas metade...): o desenho da hitbox já resolve.
 - Preparar em lista e detalhe: o que existe já funciona.
@@ -103,7 +114,7 @@ O que mudou por causa disso:
 - Público-alvo: quem está começando e quem curte RPG tático de computador. Mestre veterano que quer 5e completo
   não é o alvo (Foundry e Roll20 já atendem bem).
 - Ideias anotadas (nada decidido): maestria de armas do SRD 5.2.1 (combina com o construtor);
-  um modo "dados na mesa", em que cada um rola o dado físico e digita o resultado, para quem gosta de rolar.
+  um modo "dados na mesa" (descartado em 13/12).
 
 ## Decisões
 

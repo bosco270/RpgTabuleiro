@@ -9,7 +9,8 @@ public record PaginaDto(string? Titulo, string? Texto, DateTime? Data);
 public record ArquivarDto(bool Arquivada);
 public record DestacarDto(int EntradaId);
 public record VerbeteDto(string? Tipo, string? Nome, string? Imagem, string? Texto, string? Segredo, bool Visivel);
-public record EventoBauDto(string? Titulo, string? Texto, string? Imagem, List<string>? Opcoes);
+public record EventoBauDto(string? Titulo, string? Texto, string? Imagem, List<string>? Opcoes, string? ItemTipo = null, int? ItemId = null, int? BotaoItem = null);
+public record EntregarItemDto(int PersonagemId);
 public record ResponderDto(int RevelacaoId, int Opcao);
 public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
@@ -153,14 +154,14 @@ public static class EndpointsMesa
             q.ExigirMestre();
             if (m.Bau.Count >= Bau.Maximo) throw new RegraException($"O baú já tem {Bau.Maximo} eventos. Apague algum antes.");
             var ev = new EventoBau { Id = m.NovoId() };
-            CopiarEvento(dto, ev);
+            CopiarEvento(m, dto, ev);
             m.Bau.Add(ev);
         }));
         mesa.MapPut("/bau/{eid:int}", (string id, int eid, EventoBauDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
             var ev = m.Bau.FirstOrDefault(x => x.Id == eid) ?? throw new RegraException("Esse evento não está mais no baú.");
-            CopiarEvento(dto, ev);
+            CopiarEvento(m, dto, ev);
         }));
         mesa.MapDelete("/bau/{eid:int}", (string id, int eid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -176,6 +177,11 @@ public static class EndpointsMesa
         {
             var j = q.Jogador ?? throw new RegraException("Só quem está jogando pode escolher.");
             Bau.Responder(m, j, dto.RevelacaoId, dto.Opcao);
+        }));
+        mesa.MapPost("/revelar/{rid:int}/entregar", (string id, int rid, EntregarItemDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            Bau.EntregarPeloMestre(m, rid, dto.PersonagemId);
         }));
         mesa.MapDelete("/revelar", (string id, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -679,12 +685,23 @@ public static class EndpointsMesa
         return todas.OrderBy(p => Grade.Distancia(p, centro));
     }
 
-    private static void CopiarEvento(EventoBauDto d, EventoBau ev)
+    private static void CopiarEvento(Mesa m, EventoBauDto d, EventoBau ev)
     {
         ev.Titulo = Limitar(string.IsNullOrWhiteSpace(d.Titulo) ? "Evento sem título" : d.Titulo.Trim(), 80);
         ev.Texto = Limitar(d.Texto ?? "", 4000);
         ev.Imagem = string.IsNullOrWhiteSpace(d.Imagem) ? null : d.Imagem;
-        ev.Opcoes = (d.Opcoes ?? new()).Select(o => Limitar((o ?? "").Trim(), 40)).Where(o => o != "").Take(Bau.MaxOpcoes).ToList();
+        // índice do botão do item conta só entre os preenchidos
+        var brutas = (d.Opcoes ?? new()).Select(o => Limitar((o ?? "").Trim(), 40)).ToList();
+        int? botao = d.BotaoItem is int b && b >= 0 && b < brutas.Count && brutas[b] != "" ? brutas.Take(b).Count(o => o != "") : null;
+        ev.Opcoes = brutas.Where(o => o != "").Take(Bau.MaxOpcoes).ToList();
+        if (d.ItemId is int iid && d.ItemTipo is "equipamento" or "consumivel")
+        {
+            bool existe = d.ItemTipo == "equipamento" ? m.Equipamento(iid) != null : m.Consumiveis.Any(c => c.Id == iid);
+            if (!existe) throw new RegraException("Esse item não existe na mesa.");
+            ev.ItemTipo = d.ItemTipo; ev.ItemId = iid;
+            ev.BotaoItem = botao is int x && x < ev.Opcoes.Count ? x : null;
+        }
+        else { ev.ItemTipo = null; ev.ItemId = null; ev.BotaoItem = null; }
     }
 
     private static void CopiarVerbete(VerbeteDto d, Verbete v)

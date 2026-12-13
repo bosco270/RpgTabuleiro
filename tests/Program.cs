@@ -565,6 +565,28 @@ Teste("baú: botões de escolha, uma resposta por jogador, aviso só para o mest
     Verdade(!r2.Aberta && m.Revelacoes.Contains(r2), "fechar apagou em vez de encerrar");
     try { Bau.Responder(m, beto, r2.Id, 0); throw new Exception("respondeu depois de fechado"); } catch (RegraException) { }
 });
+Teste("baú: card de item raro vai para a mochila de quem clicar primeiro, ou o mestre entrega", () =>
+{
+    var (m, d) = MesaDoBau();
+    m.Equipamentos.Add(new Equipamento { Id = 70, Nome = "Medalhão", Tipo = TipoEquipamento.Amuleto, Raridade = "raro" });
+    m.Bau[0].Opcoes = new() { "Pegar o medalhão", "Deixar" };
+    m.Bau[0].ItemTipo = "equipamento"; m.Bau[0].ItemId = 70; m.Bau[0].BotaoItem = 0;
+    Bau.Revelar(m, d, 50, true, null, null, 13);
+    var r = m.Revelacoes.Single();
+    Verdade(r.ItemId == 70 && r.BotaoItem == 0, "o item não foi junto com a revelação");
+    Bau.Responder(m, m.Jogadores[1], r.Id, 0);                     // Beto (Bram) pega
+    Verdade(m.Personagem(11)!.Inventario.Any(i => i.Tipo == "equipamento" && i.RefId == 70) && r.ItemCom == "Bram", "o item não caiu na mochila do Bram");
+    try { Bau.Responder(m, m.Jogadores[0], r.Id, 0); throw new Exception("dois pegaram o mesmo item"); } catch (RegraException) { }
+    Bau.Responder(m, m.Jogadores[0], r.Id, 1);                     // a Ana ainda pode escolher outra coisa
+    Verdade(m.Personagem(10)!.Inventario.Count == 0, "a Ana levou o item sem pegar");
+    try { Bau.EntregarPeloMestre(m, r.Id, 10); throw new Exception("o mestre entregou de novo"); } catch (RegraException) { }
+    // sem botão: o mestre entrega
+    m.Bau.Add(new EventoBau { Id = 51, Titulo = "Poção", ItemTipo = "equipamento", ItemId = 70 });
+    Bau.Revelar(m, d, 51, true, null, null, 13);
+    var r2 = m.Revelacoes.Last();
+    Bau.EntregarPeloMestre(m, r2.Id, 10);
+    Verdade(m.Personagem(10)!.Inventario.Single().RefId == 70 && m.Log.Last().Texto.Contains("Medalhão foi para a mochila de Lira"), m.Log.Last().Texto);
+});
 Teste("barreira invisível bloqueia passo e visão como um muro", () =>
 {
     var d = ObjetosMapa.De("barreira");
@@ -617,6 +639,7 @@ Teste("aventura de apresentação: lugares, lutas e baú ligados entre si", () =
     }
     Verdade(m.Bau.Count == 8 && m.Bau.Any(b => b.Opcoes.Count == 3), "baú incompleto");
     Verdade(m.Skills.Any(s => s.Nome == "Badalada Fúnebre") && m.Equipamentos.Any(e => e.Nome == "Medalhão do Sino"), "faltou o chefe ou o item");
+    Verdade(m.Bau.Single(b => b.ItemId != null) is { BotaoItem: 0 } ev7 && m.Equipamento(ev7.ItemId!.Value)!.Nome == "Medalhão do Sino", "o medalhão não virou card no baú");
     // mesa limpa
     var l2 = new Mesa(); Exemplos.Preencher(l2); Exemplos.ParaDnd(l2); Exemplos.Limpar(l2);
     Verdade(l2.Personagens.Count == 0 && l2.Wiki.Count == 0 && l2.Encontros.Count == 0 && l2.Mapa.Obstaculos.Count == 0, "mesa limpa veio com história");

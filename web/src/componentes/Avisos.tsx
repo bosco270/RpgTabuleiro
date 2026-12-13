@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Mesa, Papel, Personagem } from "../tipos";
+import { CartaItem } from "./CartaItem";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -62,6 +63,8 @@ export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa
 
   if (!r) return faixa || null;
   const opcoes = r.opcoes ?? [];
+  const temItem = r.itemId != null && (r.itemTipo === "equipamento"
+    ? mesa.equipamentos.some((e) => e.id === r.itemId) : mesa.consumiveis.some((c) => c.id === r.itemId));
   const minha = jogadorId !== null ? r.respostas?.[String(jogadorId)] : undefined;
   const escolhe = papel === "jogador" && opcoes.length > 0;
   return (
@@ -70,20 +73,30 @@ export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa
       <div className="modal-fundo revelacao-fundo" role="dialog" aria-modal="true" aria-label={r.titulo || "Revelação"} onClick={fechar}>
         <div className="revelacao" onClick={(e) => e.stopPropagation()}>
           {r.titulo && <h2>{r.titulo}</h2>}
-          {r.imagem && <img src={r.imagem} alt={r.titulo} />}
+          {r.imagem && !temItem && <img src={r.imagem} alt={r.titulo} />}
           {r.texto && <p>{r.texto}</p>}
+          {temItem && <CartaItem mesa={mesa} tipo={r.itemTipo} id={r.itemId} imagem={r.imagem} com={r.itemCom} />}
           {escolhe && (minha !== undefined
             ? <p className="escolhido">Você escolheu: <strong>{opcoes[minha]}</strong>. O mestre já sabe.</p>
             : r.aberta ? (
               <div className="escolhas-revelacao" role="group" aria-label="O que você faz?">
-                {opcoes.map((o, i) => <button key={i} className="botao principal" onClick={() => chamar("POST", "/revelar/responder", { revelacaoId: r.id, opcao: i })}>{o}</button>)}
+                {opcoes.map((o, i) => {
+                  const pego = temItem && i === r.botaoItem && !!r.itemCom;
+                  return (
+                    <button key={i} className="botao principal" disabled={pego} title={pego ? `${r.itemCom} já pegou` : undefined}
+                      onClick={() => chamar("POST", "/revelar/responder", { revelacaoId: r.id, opcao: i })}>
+                      {o}{temItem && i === r.botaoItem ? " 🎁" : ""}
+                    </button>
+                  );
+                })}
               </div>
             ) : <p className="escolhido sutil">O mestre encerrou a escolha.</p>)}
           {papel === "mestre" && opcoes.length > 0 && (
             <div className="escolhas-revelacao" aria-label="Botões que o jogador vê">
-              {opcoes.map((o, i) => <button key={i} className="botao principal" disabled>{o}</button>)}
+              {opcoes.map((o, i) => <button key={i} className="botao principal" disabled>{o}{temItem && i === r.botaoItem ? " 🎁" : ""}</button>)}
             </div>
           )}
+          {papel === "mestre" && temItem && !r.itemCom && <EntregarItem mesa={mesa} revelacaoId={r.id} chamar={chamar} />}
           {papel === "mestre" && (
             <p className="revelacao-previa">👁 Você está vendo o que {r.para.length === 0 ? "todos" : r.para.map(nomeJogador).join(", ")} {r.para.length === 1 ? "recebeu" : "receberam"}.</p>
           )}
@@ -91,6 +104,23 @@ export function JanelaRevelacao({ mesa, papel, jogadorId, chamar }: { mesa: Mesa
         </div>
       </div>
     </>
+  );
+}
+
+/** O mestre põe o item do card na mochila de um herói. */
+function EntregarItem({ mesa, revelacaoId, chamar }: { mesa: Mesa; revelacaoId: number; chamar: Chamar }) {
+  const herois = mesa.personagens.filter((p) => !p.npc && !p.invocadoPor);
+  const [para, setPara] = useState<number | "">(herois[0]?.id ?? "");
+  if (herois.length === 0) return null;
+  return (
+    <div className="entregar-item form">
+      <label>Entregar a
+        <select value={para} onChange={(e) => setPara(Number(e.target.value))}>
+          {herois.map((h) => <option key={h.id} value={h.id}>{h.nome}</option>)}
+        </select>
+      </label>
+      <button className="botao principal" disabled={para === ""} onClick={() => chamar("POST", `/revelar/${revelacaoId}/entregar`, { personagemId: para }, "Item entregue")}>🎁 Entregar</button>
+    </div>
   );
 }
 

@@ -1940,3 +1940,36 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .criar-resist .check { flex-direction: row; }
 .lista-arquetipos .proposta-arq { border-color: var(--latao); background: rgba(201,162,74,.08); }
 .selo-proposta { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 9px; background: var(--latao); color: #1c140c; margin-left: 6px; vertical-align: middle; }
+
+/* card de item raro (baú) */
+.carta-item {
+  --cor-rar: #8d8a82;
+  width: min(300px, 86vw); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 14px 16px 16px; border-radius: 12px; border: 3px solid var(--cor-rar);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--cor-rar) 22%, #1b1611) 0%, #15110d 70%);
+  color: #efe6d2; box-shadow: 0 0 0 1px #0008, 0 0 26px color-mix(in srgb, var(--cor-rar) 45%, transparent), 0 14px 30px #0009;
+}
+.carta-item.raridade-incomum { --cor-rar: #4fae5c; }
+.carta-item.raridade-raro { --cor-rar: #4b8fe0; }
+.carta-item.raridade-muitoRaro { --cor-rar: #9b62e0; }
+.carta-item.raridade-lendario { --cor-rar: #e39133; }
+.carta-item.raridade-consumivel { --cor-rar: #b9a16a; }
+.carta-item img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--cor-rar) 60%, #000); box-shadow: none; }
+.carta-icone { font-size: 2.6rem; line-height: 1.2; }
+.carta-item h3 { margin: 0; font-family: var(--fonte-titulo); font-size: 1.35rem; color: color-mix(in srgb, var(--cor-rar) 45%, #fff3d6); }
+.revelacao .carta-item p { font-size: .92rem; max-width: none; }
+.carta-item p { margin: 0; }
+.carta-tipo { font-size: .82rem; color: var(--cor-rar); font-family: var(--fonte-ui); }
+.carta-item .carta-efeito { font-family: var(--fonte-ui); font-weight: 600; padding: 6px 8px; border-top: 1px solid #ffffff1f; border-bottom: 1px solid #ffffff1f; width: 100%; }
+.carta-item .carta-lore { font-style: italic; color: #d8ccb3; font-family: var(--fonte-titulo); }
+.carta-item .carta-com { font-family: var(--fonte-ui); font-size: .85rem; color: var(--latao-claro); }
+.form-bau .carta-item { align-self: center; transform: scale(.9); }
+.opcao-bau { display: flex; gap: 8px; align-items: center; }
+.opcao-bau input:not([type="radio"]) { flex: 1; }
+.item-previa { font-size: .8rem; color: var(--latao-claro); }
+.entregar-item { display: flex; gap: 8px; align-items: flex-end; justify-content: center; }
+.entregar-item label { display: flex; flex-direction: column; gap: 2px; font-family: var(--fonte-ui); font-size: .85rem; text-align: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .revelacao .carta-item { animation: carta-surge .5s ease-out; }
+  @keyframes carta-surge { from { transform: rotateY(70deg) scale(.9); opacity: 0; } }
+}

@@ -106,11 +106,12 @@ public static class Apresentacao
         m.Encontros.Add(cripta);
 
         // ------------------------------------------------ itens da aventura (o mestre entrega na hora)
-        m.Equipamentos.Add(new Equipamento
+        var medalhao = new Equipamento
         {
             Id = m.NovoId(), Nome = "Medalhão do Sino", Tipo = TipoEquipamento.Amuleto, BonusCon = 1, Raridade = "raro", Sintonizacao = true,
             Descricao = "Um sino de bronze do tamanho de uma noz. Não toca mais, mas quem o usa sente o coração mais firme (+1 CON).",
-        });
+        };
+        m.Equipamentos.Add(medalhao);
 
         // ------------------------------------------------ jornada: vale → Pedravelha → cripta, e o bosque no caminho
         var j = m.Jornada;
@@ -159,6 +160,8 @@ public static class Apresentacao
             "No pescoço do Sineiro, caído, brilha um sino de bronze do tamanho de uma noz. É o badalo que faltava no sino da capela. " +
             "Desde que ele saiu da cripta, a vila está em silêncio. Um silêncio bom.",
             "Ficar com o medalhão", "Devolver para a capela");
+        var evMedalhao = m.Bau[^1];
+        evMedalhao.ItemTipo = "equipamento"; evMedalhao.ItemId = medalhao.Id; evMedalhao.BotaoItem = 0;
         Ev("8. Epílogo",
             "Na manhã seguinte, as portas de Pedravelha se abrem. O prefeito paga o combinado e o Otávio, envergonhado, conta a verdade: " +
             "ele cavava a cripta atrás do tesouro do Sineiro. Ninguém mais some. E o sino, enfim, fica quieto.");
@@ -213,8 +216,8 @@ Antes: mande o convite (botão Copiar convite). Cada jogador pega um herói pron
    - O Sineiro tem a Badalada Fúnebre (uma vez): quem estiver perto testa CON ou fica atordoado.
 
 5) FECHAMENTO
-   - "7. O Medalhão do Sino" para quem derrubou o Sineiro. Se escolher ficar com ele, entregue o item
-     (ficha do herói → Mochila → dar o Medalhão do Sino, que já está no catálogo).
+   - "7. O Medalhão do Sino" para quem derrubou o Sineiro. Aparece o card do item; quem clicar em
+     "Ficar com o medalhão" leva ele direto para a mochila.
    - "8. Epílogo", para todos. Abra o 📊 resumo do combate e anote no Diário.
 
 Quer mudar alguma coisa? Tudo aqui é editável: eventos no Baú, lutas em Bestiário → Encontros,

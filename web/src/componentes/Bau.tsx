@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { AtributoDnd, EventoBau, Mesa } from "../tipos";
 import { chamar as chamarApi } from "../api";
 import { NOME_ATR, SEIS } from "../jogo/dnd";
+import { CartaItem, itemDoCard } from "./CartaItem";
+import { NOME_RARIDADE } from "../jogo/itens";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -35,7 +37,8 @@ export function Bau({ mesa, chamar, aoFechar }: { mesa: Mesa; chamar: Chamar; ao
           <div className="evento-corpo">
             <strong>{ev.titulo}</strong>
             {ev.texto && <p>{ev.texto}</p>}
-            {ev.opcoes?.length > 0 && <div className="opcoes-previa">{ev.opcoes.map((o, i) => <span key={i}>{o}</span>)}</div>}
+            {ev.itemId != null && <span className="item-previa">🎁 {itemDoCard(mesa, ev.itemTipo, ev.itemId)?.nome ?? "item apagado"}</span>}
+            {ev.opcoes?.length > 0 && <div className="opcoes-previa">{ev.opcoes.map((o, i) => <span key={i}>{o}{i === ev.botaoItem ? " 🎁" : ""}</span>)}</div>}
             {ev.revelacoes.map((r, i) => (
               <small key={i} className="sutil">
                 Revelado {r.para === "todos" ? "para todos" : r.para === "ninguém" ? "para ninguém (ninguém passou)" : `para ${r.para}`} às {hora(r.quando)}
@@ -80,18 +83,27 @@ export function Bau({ mesa, chamar, aoFechar }: { mesa: Mesa; chamar: Chamar; ao
   );
 }
 
+const ORDEM_RAR = ["comum", "incomum", "raro", "muitoRaro", "lendario"];
+
 function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: Chamar; evento?: EventoBau; aoTerminar: () => void }) {
   const [titulo, setTitulo] = useState(evento?.titulo ?? "");
   const [texto, setTexto] = useState(evento?.texto ?? "");
   const [imagem, setImagem] = useState<string | null>(evento?.imagem ?? null);
   const [enviando, setEnviando] = useState(false);
   const [opcoes, setOpcoes] = useState<string[]>(() => [0, 1, 2].map((i) => evento?.opcoes?.[i] ?? ""));
+  // card de item: "equipamento:12" ou "consumivel:5"
+  const [item, setItem] = useState(evento?.itemId != null ? `${evento.itemTipo}:${evento.itemId}` : "");
+  const [botaoItem, setBotaoItem] = useState<number | null>(evento?.botaoItem ?? null);
+  const [itemTipo, itemId] = item ? [item.split(":")[0], Number(item.split(":")[1])] : [null, null];
+  const raros = [...mesa.equipamentos].filter((e) => e.tipo !== "Arma" || !(mesa.modelos ?? []).some((m) => m.armaId === e.id))
+    .sort((a, b) => ORDEM_RAR.indexOf(b.raridade ?? "comum") - ORDEM_RAR.indexOf(a.raridade ?? "comum") || a.nome.localeCompare(b.nome));
+  const corpo = () => ({ titulo, texto, imagem, opcoes, itemTipo, itemId, botaoItem: item && botaoItem !== null && opcoes[botaoItem]?.trim() ? botaoItem : null });
   return (
     <form className="form-bau" onSubmit={async (e) => {
       e.preventDefault();
       const ok = evento
-        ? await chamar("PUT", `/bau/${evento.id}`, { titulo, texto, imagem, opcoes }, "Evento salvo")
-        : await chamar("POST", "/bau", { titulo, texto, imagem, opcoes }, "Guardado no baú");
+        ? await chamar("PUT", `/bau/${evento.id}`, corpo(), "Evento salvo")
+        : await chamar("POST", "/bau", corpo(), "Guardado no baú");
       if (ok) aoTerminar();
     }}>
       <label>Título <span className="sutil">(só você vê)</span>
@@ -115,14 +127,40 @@ function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: 
           <button type="button" className="link" onClick={() => setImagem(null)}>Tirar imagem</button>
         </div>
       )}
+      <label>Item <span className="sutil">(opcional: aparece como card)</span>
+        <select value={item} onChange={(e) => setItem(e.target.value)}>
+          <option value="">Sem item</option>
+          <optgroup label="Equipamentos">
+            {raros.map((e) => <option key={e.id} value={`equipamento:${e.id}`}>{e.nome} · {NOME_RARIDADE[e.raridade ?? "comum"]}</option>)}
+          </optgroup>
+          <optgroup label="Consumíveis">
+            {mesa.consumiveis.map((c) => <option key={c.id} value={`consumivel:${c.id}`}>{c.nome}</option>)}
+          </optgroup>
+        </select>
+      </label>
+      {item && <CartaItem mesa={mesa} tipo={itemTipo} id={itemId} imagem={imagem} />}
       <fieldset className="opcoes-bau">
         <legend>Botões de escolha <span className="sutil">(opcional)</span></legend>
         <p className="sutil">Quem recebe clica num deles e você fica sabendo o que escolheu. Deixe em branco para só narrar.</p>
         {opcoes.map((o, i) => (
-          <input key={i} value={o} maxLength={40} aria-label={`Botão ${i + 1}`}
-            placeholder={["Pegar a chave", "Ignorar", "Chutar a chave"][i]}
-            onChange={(e) => setOpcoes(opcoes.map((x, k) => (k === i ? e.target.value : x)))} />
+          <div key={i} className="opcao-bau">
+            <input value={o} maxLength={40} aria-label={`Botão ${i + 1}`}
+              placeholder={item ? ["Pegar o item", "Deixar onde está", "Examinar"][i] : ["Pegar a chave", "Ignorar", "Chutar a chave"][i]}
+              onChange={(e) => setOpcoes(opcoes.map((x, k) => (k === i ? e.target.value : x)))} />
+            {item && (
+              <label className="check" title="O primeiro que clicar neste botão leva o item para a mochila">
+                <input type="radio" name="botao-item" checked={botaoItem === i} disabled={!o.trim()} onChange={() => setBotaoItem(i)} />🎁 entrega
+              </label>
+            )}
+          </div>
         ))}
+        {item && (
+          <p className="sutil">
+            {botaoItem !== null && opcoes[botaoItem]?.trim()
+              ? <>O primeiro que clicar em <strong>{opcoes[botaoItem]}</strong> leva o item. <button type="button" className="link" onClick={() => setBotaoItem(null)}>Prefiro entregar eu</button></>
+              : "Nenhum botão entrega o item: você entrega na mão, pela janela da revelação."}
+          </p>
+        )}
       </fieldset>
       <div className="linha">
         <button className="botao principal" disabled={enviando || !titulo.trim()}>{evento ? "Salvar" : "Guardar no baú"}</button>

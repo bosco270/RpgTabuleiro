@@ -15,7 +15,8 @@ public static class Bau
     public static Revelacao Mostrar(Mesa m, string titulo, string texto, string? imagem, List<int> para, EventoBau? ev = null)
     {
         var r = new Revelacao { Id = m.NovoId(), Titulo = titulo, Texto = texto, Imagem = imagem, Para = para,
-            EventoId = ev?.Id, Opcoes = ev?.Opcoes.ToList() ?? new() };
+            EventoId = ev?.Id, Opcoes = ev?.Opcoes.ToList() ?? new(),
+            ItemTipo = ev?.ItemTipo, ItemId = ev?.ItemId, BotaoItem = ev?.BotaoItem };
         m.Revelacoes.Add(r);
         // guarda as recentes para reler; as abertas ficam sempre
         while (m.Revelacoes.Count(x => !x.Aberta) > MaxGuardadas) m.Revelacoes.Remove(m.Revelacoes.First(x => !x.Aberta));
@@ -100,10 +101,19 @@ public static class Bau
         if (r.Para.Count > 0 && !r.Para.Contains(j.Id)) throw new RegraException("Isso não foi mostrado para você.");
         if (opcao < 0 || opcao >= r.Opcoes.Count) throw new RegraException("Essa escolha não existe.");
         if (r.Respostas.ContainsKey(j.Id)) throw new RegraException("Você já escolheu.");
+        var meus = m.Personagens.Where(p => p.JogadorId == j.Id && !p.Npc && p.InvocadoPor == null).ToList();
+        bool pegaItem = opcao == r.BotaoItem && r.ItemId != null;
+        if (pegaItem)
+        {
+            if (r.ItemCom != null) throw new RegraException($"{r.ItemCom} já pegou o item. Escolha outra opção.");
+            if (meus.Count == 0) throw new RegraException("Você precisa de um herói para pegar o item.");
+            if (!ItemExiste(m, r.ItemTipo, r.ItemId!.Value)) throw new RegraException("Esse item não existe mais na mesa.");
+        }
         r.Respostas[j.Id] = opcao;
-        var herois = m.Personagens.Where(p => p.JogadorId == j.Id && !p.Npc && p.InvocadoPor == null).Select(p => p.Nome).ToList();
+        var herois = meus.Select(p => p.Nome).ToList();
         var quem = herois.Count > 0 ? $"{j.Nome} ({string.Join(", ", herois)})" : j.Nome;
         var linha = $"{quem}: {r.Opcoes[opcao]}";
+        if (pegaItem) linha += $" → 🎁 {Entregar(m, r, meus[0])}";
         if (r.EventoId is int eid && m.Bau.FirstOrDefault(x => x.Id == eid) is { } ev && ev.Revelacoes.Count > 0)
             ev.Revelacoes[^1].Respostas.Add(linha);
         var e = MotorCombate.Registrar(m, "narracao", $"👉 {quem} escolheu: {r.Opcoes[opcao]} (em \"{(r.Titulo == "" ? "revelação" : r.Titulo)}\")");
@@ -111,6 +121,36 @@ public static class Bau
         e.Jogadores = new() { j.Id };
         e.Som = "pagina";
         return linha;
+    }
+
+    /// <summary>O mestre entrega o item do card a um herói (quando não há botão, ou se quiser dar a outro).</summary>
+    public static string EntregarPeloMestre(Mesa m, int revelacaoId, int personagemId)
+    {
+        var r = m.Revelacoes.FirstOrDefault(x => x.Id == revelacaoId) ?? throw new RegraException("Essa revelação não existe mais.");
+        if (r.ItemId == null) throw new RegraException("Essa revelação não tem item.");
+        if (r.ItemCom != null) throw new RegraException($"{r.ItemCom} já ficou com o item.");
+        var p = m.Personagem(personagemId) is { Npc: false } h ? h : throw new RegraException("Escolha um herói.");
+        if (!ItemExiste(m, r.ItemTipo, r.ItemId.Value)) throw new RegraException("Esse item não existe mais na mesa.");
+        return Entregar(m, r, p);
+    }
+
+    private static bool ItemExiste(Mesa m, string? tipo, int id) =>
+        tipo == "equipamento" ? m.Equipamento(id) != null : m.Consumiveis.Any(c => c.Id == id);
+
+    /// <summary>Põe o item na mochila, marca a revelação e avisa a mesa. Devolve "Medalhão do Sino foi para Bram".</summary>
+    private static string Entregar(Mesa m, Revelacao r, Personagem p)
+    {
+        var tipo = r.ItemTipo == "equipamento" ? "equipamento" : "consumivel";
+        var id = r.ItemId!.Value;
+        var ja = p.Inventario.FirstOrDefault(i => i.Tipo == tipo && i.RefId == id);
+        if (ja != null) ja.Quantidade = Math.Min(999, ja.Quantidade + 1);
+        else p.Inventario.Add(new ItemInventario { Id = m.NovoId(), Tipo = tipo, RefId = id, Quantidade = 1 });
+        r.ItemCom = p.Nome;
+        var nome = tipo == "equipamento" ? m.Equipamento(id)!.Nome : m.Consumiveis.First(c => c.Id == id).Nome;
+        var e = MotorCombate.Registrar(m, "narracao", $"🎁 {nome} foi para a mochila de {p.Nome}.");
+        e.Som = "moeda";
+        if (r.Para.Count > 0) { e.Privado = true; e.Jogadores = r.Para.ToList(); }
+        return $"{nome} foi para {p.Nome}";
     }
 
     /// <summary>"Fechar para todos": some da tela e as escolhas acabam. Sem id, fecha todas as abertas.</summary>

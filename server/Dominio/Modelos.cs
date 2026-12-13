@@ -645,6 +645,12 @@ public class Revelacao
     public List<string> Opcoes { get; set; } = new();
     /// <summary>Quem já escolheu: id do jogador → índice do botão.</summary>
     public Dictionary<int, int> Respostas { get; set; } = new();
+    /// <summary>Card de item mostrado junto (veja <see cref="EventoBau.ItemTipo"/>).</summary>
+    public string? ItemTipo { get; set; }
+    public int? ItemId { get; set; }
+    public int? BotaoItem { get; set; }
+    /// <summary>Quem ficou com o item (nome do herói). Nulo = ninguém ainda.</summary>
+    public string? ItemCom { get; set; }
     /// <summary>Aberta = ainda vale escolher. O mestre fecha com "Fechar para todos"; dá para reler depois.</summary>
     public bool Aberta { get; set; } = true;
     public DateTime Quando { get; set; } = DateTime.UtcNow;
@@ -662,6 +668,11 @@ public class EventoBau
     public string? Imagem { get; set; }
     /// <summary>Até 3 botões para quem recebe escolher (ex.: "Pegar a chave", "Ignorar"). Vazio = só narrativa.</summary>
     public List<string> Opcoes { get; set; } = new();
+    /// <summary>Card de item: "equipamento" ou "consumivel" (nulo = evento sem item).</summary>
+    public string? ItemTipo { get; set; }
+    public int? ItemId { get; set; }
+    /// <summary>Botão que entrega o item: o primeiro que clicar leva. Nulo = o mestre entrega na mão.</summary>
+    public int? BotaoItem { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     /// <summary>Cada play: quando e para quem foi (vazio = ainda não revelado).</summary>
     public List<UsoBau> Revelacoes { get; set; } = new();

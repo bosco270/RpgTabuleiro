@@ -238,7 +238,8 @@ function Sessao() {
         <li><strong>🗝 Baú</strong> (ao lado de Jogar): prepare cenas e segredos antes da sessão (título, texto, imagem) e solte com o <B>▶</B>.
           Na hora você escolhe para quem: todos ou só alguns heróis, com um <strong>teste secreto</strong> opcional (ex.: Sabedoria CD 13).
           Só quem passa vê; quem falha nem fica sabendo que havia algo. O evento pode ter até 3 <strong>botões de escolha</strong>
-          ("Pegar a chave", "Ignorar"): o jogador clica e você recebe a resposta.</li>
+          ("Pegar a chave", "Ignorar"): o jogador clica e você recebe a resposta. Para um achado especial, ligue um <strong>item</strong>
+          ao evento: ele aparece como card, com a cor da raridade, e um dos botões pode entregar o item a quem clicar primeiro.</li>
         <li><strong>Ao vivo:</strong> revelar algo improvisado, clima, névoa de guerra e som ambiente.</li>
         <li><strong>Na caixa da crônica:</strong> narrar, falar como um NPC, responder sussurros e rolar dados em segredo.</li>
         <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos). O longo vale para todo mundo vivo:

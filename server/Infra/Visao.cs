@@ -59,7 +59,7 @@ public static class Visao
             Revelacoes = m.Revelacoes.Where(r => Bau.Ve(r, mestre, jogadorId)).Select(r => mestre ? r : new Revelacao
             {
                 Id = r.Id, Titulo = r.Titulo, Texto = r.Texto, Imagem = r.Imagem, Para = r.Para, EventoId = r.EventoId, Opcoes = r.Opcoes,
-                Aberta = r.Aberta, Quando = r.Quando,
+                Aberta = r.Aberta, Quando = r.Quando, ItemTipo = r.ItemTipo, ItemId = r.ItemId, BotaoItem = r.BotaoItem, ItemCom = r.ItemCom,
                 Respostas = r.Respostas.Where(kv => kv.Key == jogadorId).ToDictionary(kv => kv.Key, kv => kv.Value)
             }),
             Bau = mestre ? m.Bau : null,
