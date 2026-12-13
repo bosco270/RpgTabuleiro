@@ -1973,3 +1973,20 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
   .revelacao .carta-item { animation: carta-surge .5s ease-out; }
   @keyframes carta-surge { from { transform: rotateY(70deg) scale(.9); opacity: 0; } }
 }
+
+/* tabuleiro em PixiJS (em teste) */
+.tabuleiro-pixi { position: relative; display: block; padding: 0; overflow: hidden; touch-action: none; }
+.plano-pixi { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none;
+  box-shadow: 0 0 0 3px var(--latao), 0 0 0 5px var(--latao-escuro), 0 10px 30px rgba(0,0,0,.55); }
+.pixi-hospede { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pixi-hospede canvas { display: block; }
+.pixi-sobre { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.tabuleiro-pixi .tabuleiro-captura { z-index: 5; }
+.tabuleiro-pixi .clima { z-index: 4; }
+.zoom-pixi {
+  position: absolute; right: 12px; bottom: 62px; z-index: 7; display: flex; flex-direction: column; gap: 2px; padding: 3px;
+  background: rgba(12, 9, 6, .82); border: 1px solid rgba(233, 185, 73, .25); border-radius: 8px;
+}
+.zoom-pixi button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--pergaminho); font-size: 1.05rem; cursor: pointer; }
+.zoom-pixi button:hover { background: rgba(233, 185, 73, .18); }
+.zoom-pixi button:focus-visible { outline: 2px solid var(--latao-claro); }

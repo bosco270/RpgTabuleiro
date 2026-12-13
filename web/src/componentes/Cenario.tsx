@@ -184,7 +184,7 @@ function prisma(hw: number, hh: number, h: number, topo: string, esq: string, di
   );
 }
 
-function conteudoEmPe(tipo: string, v: Vizinhos, s: number, hw: number, hh: number) {
+export function conteudoEmPe(tipo: string, v: Vizinhos, s: number, hw: number, hh: number) {
   const sombra = (rx: number) => <ellipse cx={s * 0.06} cy={hh * 0.15} rx={rx} ry={rx * hh / hw} fill="rgba(0,0,0,.35)" />;
   switch (tipo) {
     case "arvore": {

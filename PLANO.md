@@ -54,7 +54,15 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 
 *Ordem combinada em 13/12*
 1. Assistência ao mestre: resumo da sessão, gerador rápido e checklist de preparação.
-2. Estudo rápido de viabilidade e porte do tabuleiro para o **PixiJS** (vista de cima e isométrica num renderizador só).
+2. Porte do tabuleiro para o **PixiJS** (vista de cima e isométrica num renderizador só). Estudo de viabilidade feito
+   em 13/12: viável, 5 a 7 sessões em etapas, atrás de uma opção para experimentar. Veja [docs/estudo-pixi.md](docs/estudo-pixi.md).
+   Meta (13/12): chegar perto do Final Fantasy Tactics clássico: girar com fluidez, zoom, câmera livre e, depois, altura do terreno.
+   - Etapa 1 (13/12, em teste em Ajustes → "Experimentar o tabuleiro novo"): câmera com zoom na roda do mouse, arrastar o
+     mapa, botões + − e enquadrar, giro suave nas duas vistas; bonecos, árvores, muros e saquinhos desenhados pelo Pixi.
+     O chão continua o desenho de sempre posto pela câmera (vira blocos com altura no Pixi quando vier o terreno com altura).
+   - Etapa 2: animações dos bonecos (bote, golpe, cura, tombar, base pulsando na vez, deslizar entre casas) no Pixi.
+   - Etapa 3: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
+     movimento? altura dá vantagem?).
 3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.
 4. Sons por último, com uma ferramentinha para recortar áudio de fontes abertas (sem direitos autorais) e trazer para o jogo.
 - Para mais adiante: regras do SRD 5.2.1.

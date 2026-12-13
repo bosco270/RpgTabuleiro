@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chamar, lembrarMesa, lerIdentidade, salvarIdentidade } from "./api";
 import { useMesa } from "./estado";
 import type { EntradaLog, Personagem, Pos } from "./tipos";
@@ -28,6 +28,9 @@ import { useAnimando } from "./jogo/efeitos";
 import { motivoMagiaDnd, skillsDoSistema } from "./jogo/dnd";
 import { desgirarAncora, desgirarPos, girarMesa, girarPings, type Giro } from "./jogo/girar";
 import { Guia, type SecaoGuia } from "./componentes/Guia";
+
+/** Tabuleiro novo em PixiJS (em teste): só baixa quando alguém liga em Ajustes. */
+const TabuleiroPixi = lazy(() => import("./pixi/TabuleiroPixi"));
 
 /** Para onde aponta o topo original do mapa na tela (graus, horário a partir de cima). */
 function anguloNorte(voltas: number, vista: "cima" | "inclinada") {
@@ -173,6 +176,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     try { localStorage.setItem("rpg-tabuleiro:tema", t); } catch { /* ignora */ }
   };
   const [animar, setAnimar] = useState(() => localStorage.getItem("rpg-tabuleiro:animar") !== "nao");
+  const [tabuleiroNovo, setTabuleiroNovo] = useState(() => localStorage.getItem("rpg-tabuleiro:pixi") === "sim");
 
   const avisar = useCallback((texto: string, tipo: Aviso["tipo"] = "erro") => {
     const id = Date.now() + Math.random();
@@ -489,6 +493,9 @@ function MesaTela({ mesaId }: { mesaId: string }) {
               <div className="ajustes-lista" onMouseLeave={() => setAjustes(false)}>
                 <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
                 <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
+                <button onClick={() => { const v = !tabuleiroNovo; setTabuleiroNovo(v); try { localStorage.setItem("rpg-tabuleiro:pixi", v ? "sim" : "nao"); } catch { /* ignora */ } }}
+                  title="Versão nova do tabuleiro, com zoom e câmera. Ainda em teste: algumas animações não estão nela.">
+                  {tabuleiroNovo ? "✓ Tabuleiro novo (teste)" : "Experimentar o tabuleiro novo"}</button>
                 <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
                 {papel === "mestre" && <button onClick={() => { setAjustes(false); setPromptMapa(true); }}>✨ Prompt para gerar mapa</button>}
                 <label className="ajuste-volume">Efeitos
@@ -527,14 +534,21 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (
-          <Tabuleiro vista={vista} mesa={mesaNaTela!} modo={modo} ator={ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator)}
-            selecionadoId={selecionadoId} corAnel={corAnel}
-            aoClicarCasa={(c, p) => aoClicarCasa(desgirarClique(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p))}
-            mestre={papel === "mestre"} pings={girarPings(pings, giro, mesa.mapa)} aoPintar={(casas) => aoPintar(casas.map(desgirar))} segurar={!!rolagemAtual}
-            giroAnim={giroAnim}
-            aoApontar={(c0) => { const c = desgirar(c0); apontar("tabuleiro", c.x, c.y, meuNome, minhaCor); }}
-            overlay={rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
-              aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />} />
+          (() => {
+            const propsTab = {
+              vista, mesa: mesaNaTela!, modo, ator: ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator),
+              selecionadoId, corAnel,
+              aoClicarCasa: (c: Pos, p: Personagem | null) => aoClicarCasa(desgirarClique(c), p && (mesa.personagens.find((x) => x.id === p.id) ?? p)),
+              mestre: papel === "mestre", pings: girarPings(pings, giro, mesa.mapa), aoPintar: (casas: Pos[]) => aoPintar(casas.map(desgirar)), segurar: !!rolagemAtual,
+              giroAnim,
+              aoApontar: (c0: Pos) => { const c = desgirar(c0); apontar("tabuleiro", c.x, c.y, meuNome, minhaCor); },
+              overlay: rolagemAtual && <RolagemAnimada key={rolagemAtual.id} entrada={rolagemAtual} aoTerminar={consumirRolagem}
+                aoAssentar={aoAssentar} rapido={novasRolagens.length > 1} />,
+            };
+            return tabuleiroNovo
+              ? <Suspense fallback={<div className="tabuleiro-caixa"><p className="sutil">Carregando o tabuleiro novo…</p></div>}><TabuleiroPixi {...propsTab} /></Suspense>
+              : <Tabuleiro {...propsTab} />;
+          })()
         ) : (
           <Jornada mesa={mesa} mestre={papel === "mestre"} chamar={acao} pings={pings}
             aoApontar={(x, y) => apontar("jornada", x, y, meuNome, minhaCor)}

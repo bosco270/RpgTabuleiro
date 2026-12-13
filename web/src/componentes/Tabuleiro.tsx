@@ -30,7 +30,7 @@ export function itemComoSkill(c: Consumivel): Skill {
   };
 }
 
-interface Props {
+export interface Props {
   mesa: Mesa;
   modo: Modo;
   ator: Personagem | null;
@@ -61,7 +61,7 @@ const COR_SKILL: Record<string, string> = { Dano: "area-dano", Cura: "area-cura"
  * mostrando a posição antiga (−90° para o lado do giro) e volta a 0° em meio segundo,
  * então dá para ver o tabuleiro virando em vez de os bonecos pularem de lugar.
  */
-function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
+export function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
   const [ang, setAng] = useState(0);
   useEffect(() => {
     if (!anim) return;
@@ -81,15 +81,18 @@ function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
   return ang;
 }
 
-export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCasa, overlay, vista, mestre, pings, aoApontar, aoPintar, segurar, giroAnim }: Props) {
-  const angGiro = useAnguloGiro(giroAnim);
+/**
+ * O miolo do tabuleiro, igual nas duas formas de desenhar (a de sempre e a nova em PixiJS):
+ * quem está onde, a vida "na tela", as prévias de alcance e área, os eventos do mouse e o chão.
+ * `tamanho` = pixels de uma casa no desenho do chão.
+ */
+export function useMiolo(props: Props, tamanho: number) {
+  const { mesa, modo, ator, aoClicarCasa, vista, mestre, aoApontar, aoPintar, segurar } = props;
   const { mapa } = mesa;
-  const caixa = useRef<HTMLDivElement>(null);
   // quem está andando agora aparece no meio do caminho
   const andando = useAndando(mesa.log);
   const px = (p: Personagem) => andando[p.id]?.x ?? p.x!;
   const py = (p: Personagem) => andando[p.id]?.y ?? p.y!;
-  const [tamanho, setTamanho] = useState(48);
   // golpes e magias: bote, pose, efeito nas casas e números subindo
   const cena = useEfeitos(mesa.log, !!segurar);
   /** Classes e variáveis do boneco durante uma ação (o deslocamento do bote vem em pixels da tela). */
@@ -130,24 +133,6 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
   const [pintando, setPintando] = useState<Pos[] | null>(null);
   const pincel = modo.tipo === "nevoa" || modo.tipo === "superficie" || modo.tipo === "objeto";
 
-  // calcula o tamanho da casa para o tabuleiro caber no espaço
-  useEffect(() => {
-    const el = caixa.current;
-    if (!el) return;
-    const medir = () => {
-      const w = el.clientWidth - 24, h = el.clientHeight - 24;
-      const soma = mapa.largura + mapa.altura;
-      const t = vista === "inclinada"
-        // inclinada: a largura vira (L+A)/√2 casas e a altura K vezes isso, mais a cabeça dos bonecos do fundo
-        ? Math.min((w * R2) / soma, ((h - 10) * R2) / (K * soma + 1.6 * R2))
-        : Math.min(w / mapa.largura, h / mapa.altura);
-      setTamanho(Math.max(vista === "inclinada" ? 20 : 26, Math.min(84, Math.floor(t))));
-    };
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [mapa.largura, mapa.altura, vista]);
 
   // quem ainda vai levar o golpe aparece com a vida de antes (não cai antes da hora)
   const vivos = useMemo(() => mesa.personagens.filter((p) => p.x !== null && p.y !== null).map((p) => {
@@ -330,6 +315,39 @@ export function Tabuleiro({ mesa, modo, ator, selecionadoId, corAnel, aoClicarCa
     </>
   );
   const clima = mapa.clima ? <div className={`clima clima-${mapa.clima}`} /> : null;
+  return {
+    mapa, andando, px, py, cena, emCena, efeitoCasas, projetil, numeroDe, hover, setHover, pintando, pincel, vivos, saques, porCasa,
+    previa, casaDoEvento, largura, altura, atualId, mudarHover, clicar, comecarPintura, terminarPintura, apontar, estadoDe,
+    objetos, barraVida, condicoesDe, chao, clima,
+  };
+}
+
+export function Tabuleiro(props: Props) {
+  const { mesa, modo, selecionadoId, corAnel, overlay, vista, pings, giroAnim } = props;
+  const angGiro = useAnguloGiro(giroAnim);
+  const caixa = useRef<HTMLDivElement>(null);
+  const [tamanho, setTamanho] = useState(48);
+  const { mapa, andando, px, py, cena, emCena, efeitoCasas, projetil, numeroDe, hover, previa, casaDoEvento, largura, altura, atualId,
+    mudarHover, setHover, clicar, comecarPintura, terminarPintura, apontar, barraVida, condicoesDe, chao, clima, vivos, saques, objetos } =
+    useMiolo(props, tamanho);
+  // calcula o tamanho da casa para o tabuleiro caber no espaço
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => {
+      const w = el.clientWidth - 24, h = el.clientHeight - 24;
+      const soma = mapa.largura + mapa.altura;
+      const t = vista === "inclinada"
+        // inclinada: a largura vira (L+A)/√2 casas e a altura K vezes isso, mais a cabeça dos bonecos do fundo
+        ? Math.min((w * R2) / soma, ((h - 10) * R2) / (K * soma + 1.6 * R2))
+        : Math.min(w / mapa.largura, h / mapa.altura);
+      setTamanho(Math.max(vista === "inclinada" ? 20 : 26, Math.min(84, Math.floor(t))));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mapa.largura, mapa.altura, vista]);
 
   // ======================================================== vista de cima
   if (vista === "cima") {
