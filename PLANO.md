@@ -60,7 +60,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Etapa 1 (13/12, em teste em Ajustes → "Experimentar o tabuleiro novo"): câmera com zoom na roda do mouse, arrastar o
      mapa, botões + − e enquadrar, giro suave nas duas vistas; bonecos, árvores, muros e saquinhos desenhados pelo Pixi.
      O chão continua o desenho de sempre posto pela câmera (vira blocos com altura no Pixi quando vier o terreno com altura).
-   - Etapa 2: animações dos bonecos (bote, golpe, cura, tombar, base pulsando na vez, deslizar entre casas) no Pixi.
+   - Etapa 2 (13/12): animações dos bonecos no Pixi: bote com rastro, conjurar com brilho e faíscas, tremida e clarão
+     vermelho com faíscas no golpe, brilho verde e brilhos subindo na cura, esquiva, a miniatura tombando com poeira,
+     anel dourado pulsando na vez e o boneco deslizando entre casas. Respeita quem desligou animações no sistema.
    - Etapa 3: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
      movimento? altura dá vantagem?).
 3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.

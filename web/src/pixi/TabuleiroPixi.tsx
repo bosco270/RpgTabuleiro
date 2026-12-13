@@ -95,20 +95,57 @@ const SVG_SAQUE = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="1
 
 const ESTILO_NOME = { fontFamily: "Alegreya Sans, system-ui, sans-serif", fontSize: 12, fill: "#ecdfbd", fontWeight: "600" as const };
 
-/** Um boneco no Pixi: imagem, sombra da base, barra de vida, condições e nome. */
+type Bote = { t0: number; pose: string; dx: number; dy: number };
+type Golpe = { t0: number; tipo: "dano" | "cura" | "errou" };
+
+/** Um boneco no Pixi: imagem, base pulsando na vez, rastro do bote, brilho, barra de vida, condições e nome. */
 class NoBoneco {
   raiz = new Container();
+  aura = new Graphics();
+  fantasma = new Sprite();
+  corpo = new Container();
   sprite = new Sprite();
+  brilho = new Sprite();
   vida = new Graphics();
   nomeFundo = new Graphics();
   nome = new Text({ text: "", style: ESTILO_NOME, resolution: 2 });
   cond = new Text({ text: "", style: { fontSize: 14 }, resolution: 2 });
-  chaveTex = "";
+  // posição mostrada e para onde vai (em casas): o boneco desliza em vez de pular
+  pos: Pos | null = null;
+  alvo: Pos = { x: 0, y: 0 };
+  andando = false;
+  /** Quanto a base fica abaixo do centro da casa (em casas; só na vista de cima). */
+  descida = 0;
+  lw = 0; lh = 0;
+  ativo = false;
+  vivo: boolean | null = null;
+  bote: Bote | null = null;
+  ultimoAtor = false;
+  golpe: Golpe | null = null;
+  ultimoGolpe: string | null = null;
+  tombo: { t0: number; depois: Texture | null } | null = null;
+  texEmPe: Texture | null = null;
   constructor() {
-    this.raiz.addChild(this.sprite, this.vida, this.cond, this.nomeFundo, this.nome);
+    this.corpo.addChild(this.sprite, this.brilho);
+    this.brilho.blendMode = "add";
+    this.brilho.alpha = 0;
+    this.fantasma.alpha = 0;
+    this.raiz.addChild(this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
     this.nome.anchor.set(0.5, 0);
     this.cond.anchor.set(0.5, 1);
   }
+}
+
+/** Faísca, brilho ou poeira: anda em "casas" e é projetada a cada quadro (acompanha zoom e giro). */
+type Particula = { g: Graphics; cx: number; cy: number; ox: number; oy: number; vx: number; vy: number; grav: number; vida: number; total: number; raio: number; cresce: number };
+
+/** Interpola uma linha do tempo [[instante 0..1, valor], ...]. */
+function interp(pontos: number[][], f: number) {
+  for (let i = 1; i < pontos.length; i++) {
+    const [t1, v1] = pontos[i], [t0, v0] = pontos[i - 1];
+    if (f <= t1) return v0 + (v1 - v0) * ((f - t0) / Math.max(1e-6, t1 - t0));
+  }
+  return pontos[pontos.length - 1][1];
 }
 
 const filtroCaido = (() => { const f = new ColorMatrixFilter(); f.desaturate(); return f; })();
@@ -121,13 +158,17 @@ export default function TabuleiroPixi(props: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const hospede = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
-  const camadas = useRef<{ emPe: Container } | null>(null);
+  const camadas = useRef<{ emPe: Container; fx: Container } | null>(null);
+  const quadro = useRef<() => void>(() => {});
   const nos = useRef(new Map<string, NoBoneco | Sprite>());
   const retangulos = useRef<Retangulo[]>([]);
   const [pronto, setPronto] = useState(false);
   const [, setVersaoTex] = useState(0);
   const [area, setArea] = useState({ w: 800, h: 600 });
   const [cam, setCam] = useState<Camera>({ zoom: 1, panX: 0, panY: 0 });
+  const projecao = useRef<{ centroCasa: (x: number, y: number) => { X: number; Y: number }; casaPx: number }>({ centroCasa: () => ({ X: 0, Y: 0 }), casaPx: 1 });
+  const particulas = useRef<Particula[]>([]);
+  const calmo = useMemo(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
 
   // ------------------------------------------------------------ Pixi: cria uma vez
   useEffect(() => {
@@ -140,9 +181,11 @@ export default function TabuleiroPixi(props: Props) {
         hospede.current!.appendChild(a.canvas);
         const emPe = new Container();
         emPe.sortableChildren = true;
-        a.stage.addChild(emPe);
+        const fx = new Container();
+        a.stage.addChild(emPe, fx);
         app.current = a;
-        camadas.current = { emPe };
+        camadas.current = { emPe, fx };
+        a.ticker.add(() => quadro.current());
         setPronto(true);
       });
     avisarTextura = () => setVersaoTex((v) => v + 1);
@@ -199,6 +242,152 @@ export default function TabuleiroPixi(props: Props) {
     return `matrix(${a},${b},${c},${d},${C.x - (a * cx + c * cy)},${C.y - (b * cx + d * cy)})`;
   })();
 
+  projecao.current = { centroCasa, casaPx };
+
+  /** Solta partículas a partir do peito de quem está na casa (cx, cy). */
+  function soltar(cx: number, cy: number, n: number, cores: number[], o: { vel: number; grav: number; raio: number; altura: number; vida?: number }) {
+    const fx = camadas.current?.fx;
+    if (!fx || particulas.current.length > 300) return;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, v = o.vel * (0.4 + Math.random() * 0.8);
+      const g = new Graphics().circle(0, 0, 10).fill(cores[i % cores.length]);
+      g.blendMode = "add";
+      fx.addChild(g);
+      const total = (o.vida ?? 0.55) * (0.7 + Math.random() * 0.6);
+      particulas.current.push({ g, cx, cy, ox: (Math.random() - 0.5) * 0.2, oy: o.altura + (Math.random() - 0.5) * 0.2,
+        vx: Math.cos(ang) * v * (o.grav < 0 ? 0.25 : 1), vy: o.grav < 0 ? -Math.abs(v) * 0.6 : Math.sin(ang) * v - 1.2,
+        grav: o.grav, vida: total, total, raio: o.raio * (0.6 + Math.random() * 0.8), cresce: 0 });
+    }
+  }
+  function poeira(cx: number, cy: number) {
+    const fx = camadas.current?.fx;
+    if (!fx) return;
+    for (let i = 0; i < 9; i++) {
+      const g = new Graphics().circle(0, 0, 10).fill({ color: 0xb8a58a, alpha: 0.55 });
+      fx.addChild(g);
+      const ang = (i / 9) * Math.PI * 2;
+      particulas.current.push({ g, cx, cy, ox: Math.cos(ang) * 0.12, oy: Math.sin(ang) * 0.06, vx: Math.cos(ang) * 0.7, vy: Math.sin(ang) * 0.3 - 0.15,
+        grav: 0, vida: 0.7, total: 0.7, raio: 0.06, cresce: 0.22 });
+    }
+  }
+
+  // ------------------------------------------------------------ cada quadro: deslizar, bote, golpe, tombo, base pulsando, partículas
+  let ultimoQuadro = performance.now();
+  quadro.current = () => {
+    const agora = performance.now();
+    const dt = Math.min(0.05, (agora - ultimoQuadro) / 1000);
+    ultimoQuadro = agora;
+    const { centroCasa: proj, casaPx: cp } = projecao.current;
+    for (const no of nos.current.values()) {
+      if (!(no instanceof NoBoneco)) continue;
+      // desliza até a casa (andar pelo caminho já vem casa a casa da crônica)
+      if (!no.pos || no.andando || calmo) no.pos = { ...no.alvo };
+      else {
+        const f = 1 - Math.exp(-dt / 0.09);
+        no.pos = { x: no.pos.x + (no.alvo.x - no.pos.x) * f, y: no.pos.y + (no.alvo.y - no.pos.y) * f };
+      }
+      const c = proj(no.pos.x, no.pos.y);
+      let ox = 0, oy = 0, esc = 1, rot = 0, sx = 1, sy = 1, brilho = 0, corBrilho = 0xffffff;
+      no.fantasma.alpha = 0;
+
+      // bote (golpe) ou conjurar
+      if (no.bote) {
+        const e = agora - no.bote.t0;
+        if (no.bote.pose === "cast") {
+          const d = 750, f = e / d;
+          if (f >= 1) no.bote = null;
+          else {
+            const sobe = f < 0.35 ? f / 0.35 : f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3;
+            oy = -no.lh * 0.09 * sobe; esc = 1 + 0.05 * sobe; brilho = 0.55 * sobe; corBrilho = 0xb9a6ff;
+          }
+        } else {
+          const d = 550, f = e / d;
+          if (f >= 1) no.bote = null;
+          else {
+            const a = proj(no.pos.x + no.bote.dx, no.pos.y + no.bote.dy);
+            const bx = (a.X - c.X) * 0.38, by = (a.Y - c.Y) * 0.38;
+            const k = f < 0.3 ? -0.25 * (f / 0.3) : f < 0.55 ? -0.25 + 1.25 * ((f - 0.3) / 0.25) : 1 - (f - 0.55) / 0.45;
+            ox = bx * k; oy = by * k; esc = 1 + 0.06 * Math.max(0, k);
+            // rastro: um fantasma meio transparente um pouco atrás
+            if (k > 0.2) {
+              no.fantasma.texture = no.sprite.texture;
+              no.fantasma.position.set(ox * 0.55, oy * 0.55);
+              no.fantasma.alpha = 0.28 * k;
+            }
+          }
+        }
+      }
+      // reação de quem levou
+      if (no.golpe) {
+        const e = agora - no.golpe.t0;
+        if (no.golpe.tipo === "dano") {
+          const f = e / 450;
+          if (f >= 1) no.golpe = null;
+          else {
+            const tremida = [[0, 0], [0.15, -0.07], [0.35, 0.06], [0.55, -0.04], [0.75, 0.02], [1, 0]];
+            ox += interp(tremida, f) * no.lw;
+            brilho = Math.max(brilho, 0.9 * (1 - f)); corBrilho = 0xff3a2a;
+          }
+        } else if (no.golpe.tipo === "cura") {
+          const f = e / 800;
+          if (f >= 1) no.golpe = null;
+          else { brilho = Math.max(brilho, 0.7 * (f < 0.4 ? f / 0.4 : 1 - (f - 0.4) / 0.6)); corBrilho = 0x6dff9c; }
+        } else {
+          const f = e / 600;
+          if (f >= 1) no.golpe = null;
+          else {
+            ox += interp([[0, 0], [0.15, 0], [0.45, 0.16], [0.72, 0.11], [0.88, 0.05], [1, 0]], f) * no.lw;
+            oy += interp([[0, 0], [0.15, 0], [0.45, -0.24], [0.72, 0], [1, 0]], f) * no.lh * 0.8;
+            rot += interp([[0, 0], [0.45, 7], [0.72, 0], [1, 0]], f) * Math.PI / 180;
+            sx = interp([[0, 1], [0.15, 1.07], [0.45, 0.97], [0.72, 1.06], [0.88, 1], [1, 1]], f);
+            sy = interp([[0, 1], [0.15, 0.9], [0.45, 1.05], [0.72, 0.93], [0.88, 1], [1, 1]], f);
+          }
+        }
+      }
+      // tombo: a miniatura tomba para o lado em cima da base, levanta poeira e fica deitada
+      if (no.tombo) {
+        const e = agora - no.tombo.t0;
+        if (e >= 0) {
+          const f = Math.min(1, e / 520);
+          const q = f * f; // cai acelerando
+          rot += -q * 1.43;
+          if (f >= 1) {
+            if (no.tombo.depois) no.sprite.texture = no.tombo.depois;
+            no.corpo.filters = [filtroCaido];
+            poeira(no.pos.x, no.pos.y);
+            no.tombo = null;
+          }
+        }
+      }
+      no.raiz.position.set(c.X + ox, c.Y + no.descida * cp + oy);
+      no.corpo.rotation = rot;
+      no.corpo.scale.set(esc * sx, esc * sy);
+      no.brilho.texture = no.sprite.texture;
+      no.brilho.tint = corBrilho;
+      no.brilho.alpha = brilho;
+      // a vez: anel dourado pulsando na base
+      no.aura.clear();
+      if (no.ativo) {
+        const pulso = 0.5 + 0.5 * Math.sin(agora / 230);
+        no.aura.ellipse(0, -no.lh * 0.02, no.lw * (0.34 + 0.04 * pulso), no.lh * (0.085 + 0.01 * pulso))
+          .stroke({ color: 0xffe08a, width: Math.max(1.5, cp * 0.05), alpha: 0.35 + 0.5 * pulso });
+      }
+    }
+    // partículas
+    const vivas: Particula[] = [];
+    for (const pt of particulas.current) {
+      pt.vida -= dt;
+      if (pt.vida <= 0) { pt.g.destroy(); continue; }
+      pt.vy += pt.grav * dt; pt.ox += pt.vx * dt; pt.oy += pt.vy * dt; pt.raio += pt.cresce * dt;
+      const c = proj(pt.cx, pt.cy);
+      pt.g.position.set(c.X + pt.ox * cp, c.Y + pt.oy * cp);
+      pt.g.scale.set((pt.raio * cp) / 10);
+      pt.g.alpha = Math.min(1, (pt.vida / pt.total) * 1.6);
+      vivas.push(pt);
+    }
+    particulas.current = vivas;
+  };
+
   // ------------------------------------------------------------ desenha o que fica em pé
   const objetosEmPe = useMemo(() => mapa.obstaculos.filter((o) => !OBJETOS_NO_CHAO.has(o.tipo ?? "pedra"))
     .map((o) => ({ o, viz: vizinhos(mapa, o) })), [mapa]);
@@ -242,7 +431,8 @@ export default function TabuleiroPixi(props: Props) {
       }
     }
 
-    // bonecos
+    // bonecos: aqui só o que muda com o estado; o movimento de cada quadro fica no "quadro" lá embaixo
+    const agora = performance.now();
     for (const p of m.vivos) {
       const k = `p${p.id}`;
       let no = nos.current.get(k) as NoBoneco | undefined;
@@ -257,26 +447,50 @@ export default function TabuleiroPixi(props: Props) {
       const cor = corAnel(p);
       const ck = `b|${p.classe}|${cor}|${imagem ?? ""}|${ativo}|${sel}|${caido}`;
       const tex = texturaSvg(ck, () => svgBoneco(p, cor, ativo, sel, imagem, caido));
-      if (tex && no.sprite.texture !== tex) no.sprite.texture = tex;
-      no.sprite.visible = !!tex;
 
-      const bx = m.px(p) + (t - 1) / 2, by = m.py(p) + (t - 1) / 2;
-      const c = centroCasa(bx, by);
-      let lw: number, lh: number, baseY: number;
+      // começos de animação: bote ou conjurar, golpe recebido, tombo
+      const ator = m.cena.atores[p.id];
+      if (ator && !no.ultimoAtor && !calmo) {
+        no.bote = { t0: agora, pose: ator.pose, dx: ator.dx, dy: ator.dy };
+        if (ator.pose === "cast") soltar(m.px(p) + (t - 1) / 2, m.py(p) + (t - 1) / 2, 12, [0xb9a6ff, 0xe9e2ff], { vel: 0.6, grav: -1.2, raio: 0.028, altura: inclinada ? -0.4 * t : -0.25 * t, vida: 0.9 });
+      }
+      no.ultimoAtor = !!ator;
+      const golpe = m.cena.atingidos[p.id] ?? null;
+      if (golpe && golpe !== no.ultimoGolpe && !calmo) {
+        no.golpe = { t0: agora, tipo: golpe };
+        const cx = m.px(p) + (t - 1) / 2, cy = m.py(p) + (t - 1) / 2;
+        if (golpe === "dano") soltar(cx, cy, 12, [0xffd27a, 0xff7a2a, 0xffffff], { vel: 2.6, grav: 4, raio: 0.035, altura: inclinada ? -0.55 * t : -0.35 * t });
+        if (golpe === "cura") soltar(cx, cy, 14, [0x7dffa8, 0xd8ffe4], { vel: 0.5, grav: -1.4, raio: 0.03, altura: inclinada ? -0.3 * t : -0.2 * t, vida: 1.1 });
+      }
+      no.ultimoGolpe = golpe;
+      if (no.vivo === true && !vivo && !calmo) no.tombo = { t0: agora + 380, depois: tex };
+      no.vivo = vivo;
+      if (vivo && tex) no.texEmPe = tex;
+      const texAgora = no.tombo && no.texEmPe ? no.texEmPe : tex;
+      if (no.tombo) no.tombo.depois = tex;
+      if (texAgora && no.sprite.texture !== texAgora) no.sprite.texture = texAgora;
+      no.sprite.visible = !!texAgora;
+
+      no.alvo = { x: m.px(p) + (t - 1) / 2, y: m.py(p) + (t - 1) / 2 };
+      no.andando = !!m.andando[p.id];
+      no.ativo = ativo && vivo;
+      const c = centroCasa(no.alvo.x, no.alvo.y);
+      let lw: number, lh: number;
       if (inclinada) {
-        lw = casaPx * 1.35 * (t > 1 ? t * 0.85 : 1); lh = lw * 1.2; baseY = c.Y;
+        lw = casaPx * 1.35 * (t > 1 ? t * 0.85 : 1); lh = lw * 1.2; no.descida = 0;
         no.sprite.anchor.set(0.5, 103 / 120);
       } else {
-        lw = casaPx * 1.3 * t; lh = casaPx * 1.56 * t; baseY = c.Y + casaPx * 0.33 * t;
+        lw = casaPx * 1.3 * t; lh = casaPx * 1.56 * t; no.descida = 0.33 * t;
         no.sprite.anchor.set(0.5, 104 / 120);
       }
-      no.raiz.position.set(c.X, baseY);
+      no.lw = lw; no.lh = lh;
       no.sprite.width = lw; no.sprite.height = lh;
-      no.raiz.alpha = vivo ? 1 : 0.55;
-      no.raiz.filters = vivo ? [] : [filtroCaido];
+      for (const sp of [no.brilho, no.fantasma]) { sp.anchor.copyFrom(no.sprite.anchor); sp.width = lw; sp.height = lh; }
+      no.raiz.alpha = vivo ? 1 : 0.6;
+      no.corpo.filters = vivo || no.tombo ? [] : [filtroCaido];
       no.raiz.zIndex = inclinada
-        ? (vivo ? 11 + Math.round(m.px(p) + m.py(p) + 2 * (t - 1)) * 2 + (m.andando[p.id] || m.cena.atores[p.id] ? 1 : 0) : 9) * 10 + 5
-        : (vivo ? 10 + Math.round(m.py(p) + t - 1) + (m.cena.atores[p.id] ? 30 : 0) : 2);
+        ? (vivo ? 11 + Math.round(m.px(p) + m.py(p) + 2 * (t - 1)) * 2 + (m.andando[p.id] || ator ? 1 : 0) : 9) * 10 + 5
+        : (vivo ? 10 + Math.round(m.py(p) + t - 1) + (ator ? 30 : 0) : 2);
 
       // barra de vida em cima da cabeça
       const topo = -lh * (inclinada ? 103 / 120 : 104 / 120);
@@ -304,6 +518,7 @@ export default function TabuleiroPixi(props: Props) {
         const nw = no.nome.width + 8, nh = no.nome.height + 2;
         no.nomeFundo.clear().roundRect(-nw / 2, no.nome.y - 1, nw, nh, 3).fill({ color: 0x140e09, alpha: 0.82 });
       }
+      const baseY = c.Y + no.descida * casaPx;
       if (vivo || inclinada) rets.push({ id: p.id, x: c.X - lw / 2, y: baseY + topo, w: lw, h: lh, z: no.raiz.zIndex, casa: { x: p.x!, y: p.y! } });
     }
 
