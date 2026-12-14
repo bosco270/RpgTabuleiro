@@ -1,4 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+// =============================================================
+//  O miolo do tabuleiro: o que o tabuleiro (pixi/TabuleiroPixi.tsx) precisa saber
+//  e mostrar, sem se importar com o desenho: quem está onde, prévias de alcance e
+//  área, mouse, pincel do mestre, névoa e o chão (fundo, grade, superfícies).
+// =============================================================
+import { useLayoutEffect, useMemo, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from "../tipos";
 import type { Cena } from "../jogo/efeitos";
 import { chanceArma, chanceSkill } from "../jogo/chance";
@@ -6,10 +11,9 @@ import type { Ping } from "../estado";
 import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
 import { fundoCss, fundoProprio } from "../jogo/fundos";
 import { comArma } from "../jogo/dnd";
-import { Token } from "./Token";
 import { useAndando } from "../jogo/andar";
 import { imagemDaPose, useEfeitos } from "../jogo/efeitos";
-import { DefsCenario, OBJETOS_DO_MESTRE, OBJETOS_NO_CHAO, ObjetoDeCima, ObjetoEmPe, Saquinho, vizinhos } from "./Cenario";
+import { OBJETOS_DO_MESTRE, OBJETOS_NO_CHAO, ObjetoDeCima, Saquinho, vizinhos } from "./Cenario";
 
 export type Modo =
   | { tipo: "nada" }
@@ -50,10 +54,6 @@ export interface Props {
   /** Pincel do mestre (névoa, superfícies): todas as casas pintadas num arrasto. */
   aoPintar: (casas: Pos[]) => void;
 }
-
-/** Achatamento vertical da vista inclinada (1 = de cima girado; menor = mais deitado). */
-const K = 0.56;
-const R2 = Math.SQRT2;
 
 const COR_SKILL: Record<string, string> = { Dano: "area-dano", Cura: "area-cura", Buff: "area-buff", Teleporte: "area-teleporte", Invocacao: "area-invocar" };
 
@@ -271,15 +271,6 @@ export function useMiolo(props: Props, tamanho: number) {
   const estadoDe = (id: number) => mesa.combate?.ativo ? mesa.combate.estados[String(id)] : undefined;
   const objetos = useMemo(() => mapa.obstaculos.map((o) => ({ o, viz: vizinhos(mapa, o) })), [mapa.obstaculos]);
   /** Barra de vida em cima do boneco: verde, amarela, vermelha. */
-  const barraVida = (p: Personagem) => {
-    if (p.vidaAtual <= 0) return null;
-    const f = Math.max(0, Math.min(1, p.vidaAtual / Math.max(1, p.calc.vidaMax)));
-    return (
-      <span className={`token-vida ${f > 0.5 ? "" : f > 0.25 ? "meia" : "pouca"}`} title={`${p.vidaAtual}/${p.calc.vidaMax} HP`}>
-        <i style={{ width: `${f * 100}%` }} />
-      </span>
-    );
-  };
   const condicoesDe = (id: number) => {
     const conds = (estadoDe(id)?.condicoes ?? []).map((c) => mesa.efeitos.condicoes[c.tipo]?.emoji ?? "•").join("");
     const p = mesa.personagens.find((x) => x.id === id);
@@ -327,193 +318,9 @@ export function useMiolo(props: Props, tamanho: number) {
       })}
     </>
   );
-  const clima = mapa.clima ? <div className={`clima clima-${mapa.clima}`} /> : null;
   return {
     mapa, andando, px, py, cena, emCena, efeitoCasas, projetil, numeroDe, hover, setHover, pintando, pincel, vivos, saques, porCasa,
     previa, casaDoEvento, largura, altura, atualId, mudarHover, clicar, comecarPintura, terminarPintura, apontar, estadoDe,
-    objetos, barraVida, condicoesDe, chao, clima,
+    objetos, condicoesDe, chao,
   };
-}
-
-export function Tabuleiro(props: Props) {
-  const { mesa, modo, selecionadoId, corAnel, overlay, vista, pings, giroAnim } = props;
-  const angGiro = useAnguloGiro(giroAnim);
-  const caixa = useRef<HTMLDivElement>(null);
-  const [tamanho, setTamanho] = useState(48);
-  const { mapa, andando, px, py, cena, emCena, efeitoCasas, projetil, numeroDe, hover, previa, casaDoEvento, largura, altura, atualId,
-    mudarHover, setHover, clicar, comecarPintura, terminarPintura, apontar, barraVida, condicoesDe, chao, clima, vivos, saques, objetos } =
-    useMiolo(props, tamanho);
-  // calcula o tamanho da casa para o tabuleiro caber no espaço
-  useEffect(() => {
-    const el = caixa.current;
-    if (!el) return;
-    const medir = () => {
-      const w = el.clientWidth - 24, h = el.clientHeight - 24;
-      const soma = mapa.largura + mapa.altura;
-      const t = vista === "inclinada"
-        // inclinada: a largura vira (L+A)/√2 casas e a altura K vezes isso, mais a cabeça dos bonecos do fundo
-        ? Math.min((w * R2) / soma, ((h - 10) * R2) / (K * soma + 1.6 * R2))
-        : Math.min(w / mapa.largura, h / mapa.altura);
-      setTamanho(Math.max(vista === "inclinada" ? 20 : 26, Math.min(84, Math.floor(t))));
-    };
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [mapa.largura, mapa.altura, vista]);
-
-  // ======================================================== vista de cima
-  if (vista === "cima") {
-    return (
-      <div className="tabuleiro-caixa" ref={caixa}>
-        <div className={`tabuleiro modo-${modo.tipo} ${angGiro ? "girando" : ""}`}
-          style={{ width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, tamanho), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
-          <DefsCenario />
-          {chao}
-          {efeitoCasas}
-          {vivos.map((p) => {
-            const at = cena.atores[p.id];
-            const t = tamanhoDe(p); // criatura grande ocupa t×t casas
-            const ec = emCena(p, (at?.dx ?? 0) * tamanho * 0.38, (at?.dy ?? 0) * tamanho * 0.38);
-            return (
-            <div key={p.id} className={`token-lugar ${t > 1 ? `grande t${t}` : ""} ${p.vidaAtual <= 0 ? "no-chao" : ""} ${andando[p.id] ? (andando[p.id].passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
-              style={{ left: px(p) * tamanho, top: py(p) * tamanho, width: tamanho * t, height: tamanho * t, zIndex: p.vidaAtual > 0 ? 10 + Math.round(py(p) + t - 1) + (at ? 30 : 0) : 2, ...ec.estilo }}
-              title={`${p.nome} — ${p.vidaAtual}/${p.calc.vidaMax} HP`}>
-              <Token p={p} tamanho={tamanho * t} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} imagem={ec.imagem} />
-              {barraVida(p)}
-              {condicoesDe(p.id) && <span className="token-cond">{condicoesDe(p.id)}</span>}
-              {tamanho >= 40 && <span className="token-nome">{p.nome}</span>}
-            </div>
-            );
-          })}
-          {cena.numeros.map((n) => {
-            const p = mesa.personagens.find((x) => x.id === n.alvoId);
-            if (!p || p.x === null || p.y === null) return null;
-            return <div key={n.chave} className="numero-lugar" style={{ left: (p.x + tamanhoDe(p) / 2) * tamanho, top: (p.y - 0.45) * tamanho }}>{numeroDe(n)}</div>;
-          })}
-          {projetil((x, y) => ({ X: (x + 0.5) * tamanho, Y: (y + 0.2) * tamanho }))}
-          {clima}
-          {pings.filter((pg) => pg.onde === "tabuleiro").map((pg) => (
-            <div key={pg.id} className="ping" style={{ left: (pg.x + 0.5) * tamanho, top: (pg.y + 0.5) * tamanho, ["--cor-ping" as string]: pg.cor }}><span>{pg.nome}</span></div>
-          ))}
-          <div className="tabuleiro-captura"
-            onMouseMove={(e) => mudarHover(casaDoEvento(e))}
-            onMouseLeave={() => { setHover(null); terminarPintura(); }}
-            onMouseDown={(e) => comecarPintura(casaDoEvento(e), e)}
-            onMouseUp={terminarPintura}
-            onContextMenu={(e) => apontar(casaDoEvento(e), e)}
-            onClick={(e) => (e.altKey ? apontar(casaDoEvento(e), e) : clicar(casaDoEvento(e)))} />
-          {hover && previa.dica && (
-            <div className="tabuleiro-dica" style={{ left: hover.x * tamanho + tamanho / 2, top: hover.y * tamanho - 6 }}>{previa.dica}</div>
-          )}
-          {overlay}
-        </div>
-      </div>
-    );
-  }
-
-  // ======================================================== vista inclinada
-  // O chão é o mesmo tabuleiro, girado 45° e achatado (só transformação 2D).
-  // Bonecos e pedras ficam numa camada por cima, em pé, posicionados pela
-  // mesma conta; o clique faz a conta ao contrário para achar a casa.
-  const larguraTela = ((largura + altura) / R2);
-  const alturaChao = K * larguraTela;
-  const folgaTopo = tamanho * 1.6;
-  // ângulo do chão na tela: 45° normalmente; durante o giro do mapa ele passa pelos ângulos do meio
-  const teta = ((45 + angGiro) * Math.PI) / 180, cosT = Math.cos(teta), senT = Math.sin(teta);
-  const projetar = (px: number, py: number) => {
-    const dx = px - largura / 2, dy = py - altura / 2;
-    return { X: larguraTela / 2 + dx * cosT - dy * senT, Y: folgaTopo + alturaChao / 2 + K * (dx * senT + dy * cosT) };
-  };
-  const centro = (x: number, y: number) => projetar((x + 0.5) * tamanho, (y + 0.5) * tamanho);
-  const casaDaTela = (e: React.MouseEvent): Pos | null => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const rx = e.clientX - r.left - larguraTela / 2, ry = (e.clientY - r.top - folgaTopo - alturaChao / 2) / K;
-    const px = rx * cosT + ry * senT + largura / 2, py = -rx * senT + ry * cosT + altura / 2;
-    const x = Math.floor(px / tamanho), y = Math.floor(py / tamanho);
-    return x >= 0 && y >= 0 && x < mapa.largura && y < mapa.altura ? { x, y } : null;
-  };
-
-  const ladoLosango = tamanho * R2;            // largura de uma casa na tela
-  const larguraBoneco = tamanho * 1.35;
-
-  return (
-    <div className="tabuleiro-caixa" ref={caixa}>
-      <div className={`tabuleiro-iso modo-${modo.tipo}`} style={{ width: larguraTela, height: folgaTopo + alturaChao + tamanho * 0.4 }}>
-        <DefsCenario />
-        <div className="tabuleiro plano-iso"
-          style={{
-            width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, tamanho),
-            left: larguraTela / 2 - largura / 2, top: folgaTopo + alturaChao / 2 - altura / 2,
-            transform: `scaleY(${K}) rotate(${45 + angGiro}deg)`,
-          }}>
-          {chao}
-          {efeitoCasas}
-        </div>
-        {clima}
-
-        {saques.map((s) => {
-          const c = centro(s.x, s.y);
-          return <Saquinho key={`saque${s.id}`} tamanho={tamanho} left={c.X} top={c.Y} z={10 + (s.x + s.y) * 2} emPe />;
-        })}
-        {/* cenário em pé (o arbusto fica na frente de quem está dentro dele) */}
-        {objetos.filter(({ o }) => !OBJETOS_NO_CHAO.has(o.tipo)).map(({ o, viz }) => {
-          const c = centro(o.x, o.y);
-          return <ObjetoEmPe key={chave(o.x, o.y)} o={o} viz={viz} s={tamanho} hw={ladoLosango / 2} hh={(ladoLosango / 2) * K}
-            X={c.X} Y={c.Y} z={(o.tipo === "arbusto" ? 12 : 10) + (o.x + o.y) * 2} />;
-        })}
-
-        {/* bonecos em pé */}
-        {vivos.map((p) => {
-          const t = tamanhoDe(p); // criatura grande: o boneco fica no meio do corpo e cresce junto
-          const c = centro(px(p) + (t - 1) / 2, py(p) + (t - 1) / 2);
-          const lb = larguraBoneco * (t > 1 ? t * 0.85 : 1);
-          const vivo = p.vidaAtual > 0;
-          const a = andando[p.id];
-          const at = cena.atores[p.id];
-          const bote = tamanho * 0.38;
-          const ec = emCena(p, at ? ((at.dx - at.dy) / R2) * bote : 0, at ? ((K * (at.dx + at.dy)) / R2) * bote : 0);
-          return (
-            <div key={p.id} className={`token-iso ${t > 1 ? `grande t${t}` : ""} ${vivo ? "" : "no-chao"} ${a ? (a.passo ? "andando passo" : "andando") : ""} ${ec.cls}`}
-              style={{ left: c.X - lb / 2, top: c.Y - lb * 1.2 * (103 / 120), width: lb, zIndex: vivo ? 11 + Math.round(px(p) + py(p) + 2 * (t - 1)) * 2 + (a || at ? 1 : 0) : 9, ...ec.estilo }}
-              title={`${p.nome} — ${p.vidaAtual}/${p.calc.vidaMax} HP`}
-              onMouseEnter={() => mudarHover({ x: p.x!, y: p.y! })}
-              onContextMenu={(e) => apontar({ x: p.x!, y: p.y! }, e)}
-              onClick={(e) => { e.stopPropagation(); if (e.altKey) apontar({ x: p.x!, y: p.y! }, e); else clicar({ x: p.x!, y: p.y! }); }}>
-              <Token p={p} tamanho={lb} cor={corAnel(p)} ativo={p.id === atualId} selecionado={p.id === selecionadoId} semAjuste imagem={ec.imagem} />
-              {barraVida(p)}
-              {condicoesDe(p.id) && <span className="token-cond">{condicoesDe(p.id)}</span>}
-              {tamanho >= 30 && <span className="token-nome">{p.nome}</span>}
-            </div>
-          );
-        })}
-
-        <div className="tabuleiro-captura"
-          onMouseMove={(e) => mudarHover(casaDaTela(e))}
-          onMouseLeave={() => { setHover(null); terminarPintura(); }}
-          onMouseDown={(e) => comecarPintura(casaDaTela(e), e)}
-          onMouseUp={terminarPintura}
-          onContextMenu={(e) => apontar(casaDaTela(e), e)}
-          onClick={(e) => (e.altKey ? apontar(casaDaTela(e), e) : clicar(casaDaTela(e)))} />
-        {projetil((x, y) => { const c = centro(x, y); return { X: c.X, Y: c.Y - tamanho * 0.6 }; })}
-        {cena.numeros.map((n) => {
-          const p = mesa.personagens.find((x) => x.id === n.alvoId);
-          if (!p || p.x === null || p.y === null) return null;
-          const t = tamanhoDe(p);
-          const c = centro(p.x + (t - 1) / 2, p.y + (t - 1) / 2);
-          return <div key={n.chave} className="numero-lugar" style={{ left: c.X, top: c.Y - tamanho * (t > 1 ? 1.2 * t : 1.55) }}>{numeroDe(n)}</div>;
-        })}
-        {pings.filter((pg) => pg.onde === "tabuleiro").map((pg) => {
-          const c = centro(pg.x, pg.y);
-          return <div key={pg.id} className="ping" style={{ left: c.X, top: c.Y, ["--cor-ping" as string]: pg.cor }}><span>{pg.nome}</span></div>;
-        })}
-
-        {hover && previa.dica && (() => {
-          const c = centro(hover.x, hover.y);
-          return <div className="tabuleiro-dica" style={{ left: c.X, top: c.Y - tamanho * 1.25 }}>{previa.dica}</div>;
-        })()}
-        {overlay}
-      </div>
-    </div>
-  );
 }

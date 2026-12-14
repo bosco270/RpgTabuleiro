@@ -1,5 +1,7 @@
 # Estudo: o tabuleiro em PixiJS
 
+> **Situação (14/12/2026):** feito. O tabuleiro em PixiJS é o único desde a etapa 3; o tabuleiro antigo foi apagado.
+
 Feito em 13/12/2026. Pergunta: vale passar o tabuleiro (vista de cima e inclinada) para o PixiJS, num
 renderizador só, sem perder o que já funciona?
 

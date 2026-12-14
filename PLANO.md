@@ -76,7 +76,8 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
      chão que andam devagar, neve em três profundidades com o chão mais branco. O tabuleiro antigo segue com o CSS.
    - Próximos, na ordem combinada: luz e escuridão; altura do terreno; magias de verdade (partículas).
    - Chance de acerto ao mirar (13/12): % na dica do mouse para arma e magias de dano, com vantagem/desvantagem.
-   - Etapa 3: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
+   - Etapa 3 (14/12): feita. O tabuleiro em Pixi virou o único; o antigo (divs + CSS) e a opção de teste saíram.
+     Antes era: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
      movimento? altura dá vantagem?).
 3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.
 4. Sons por último, com uma ferramentinha para recortar áudio de fontes abertas (sem direitos autorais) e trazer para o jogo.

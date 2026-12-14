@@ -142,15 +142,7 @@ a { color: var(--latao-claro); }
   box-shadow: inset 0 0 60px rgba(0,0,0,.6);
 }
 .tabuleiro-caixa { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px; overflow: auto; }
-.tabuleiro {
-  position: relative;
-  border: 3px solid var(--latao);
-  outline: 2px solid var(--latao-escuro);
-  outline-offset: 2px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.55);
-  border-radius: 2px;
-  user-select: none;
-}
+
 .tabuleiro-fundo { position: absolute; pointer-events: none; transform-origin: center center; }
 .tabuleiro-grade {
   position: absolute; inset: 0; pointer-events: none; transition: opacity .25s ease;
@@ -184,23 +176,9 @@ a { color: var(--latao-claro); }
 .area-teleporte { background: rgba(190, 120, 255, .5); box-shadow: inset 0 0 0 1px rgba(230,200,255,.8); }
 .casa-hover { position: absolute; pointer-events: none; box-shadow: inset 0 0 0 2px var(--pergaminho); z-index: 4; }
 
-.token-lugar {
-  position: absolute;
-  display: grid; place-items: center;
-  pointer-events: none;
-  transition: left .35s ease-out, top .35s ease-out;
-}
-.token-lugar.no-chao { opacity: .5; filter: grayscale(.9); }
-.token { filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); overflow: visible; flex: none; }
-.token-lugar { overflow: visible; display: block; }
 .base-ativa { animation: pulso 1.4s ease-in-out infinite; }
 .miniatura-svg { overflow: visible; display: block; }
-.token-nome {
-  position: absolute; bottom: -3px; left: 50%; transform: translate(-50%, 50%);
-  font-size: 11px; z-index: 1; line-height: 1; white-space: nowrap; padding: 2px 5px;
-  background: rgba(20, 14, 9, .82); color: var(--pergaminho); border-radius: 3px;
-  max-width: 140%; overflow: hidden; text-overflow: ellipsis;
-}
+
 .tabuleiro-dica {
   position: absolute; z-index: 6; transform: translate(-50%, -100%); pointer-events: none;
   background: var(--pergaminho); color: var(--tinta); font-weight: 700; font-size: 13px;
@@ -578,10 +556,7 @@ html[data-tema="noite"] .sua-vez { background: var(--latao); color: #111; }
 
 html[data-tema="noite"] .palco { background: radial-gradient(ellipse at center, #16171a, #0b0b0c 70%); box-shadow: inset 0 0 80px #000; }
 html[data-tema="noite"] .iniciativa { background: #0b0b0d; border-bottom: 1px solid #1f1f24; }
-html[data-tema="noite"] .tabuleiro {
-  border: 2px solid #2e2e35; outline: 1px solid #000; outline-offset: 0;
-  box-shadow: 0 0 0 1px rgba(233,185,73,.18), 0 24px 60px #000;
-}
+
 html[data-tema="noite"] .modo-aviso { background: rgba(10,10,12,.92); border-color: #2e2e35; }
 
 /* crônica = terminal */
@@ -677,20 +652,7 @@ html[data-tema="noite"] .img-palco { background: radial-gradient(circle at 50% 8
 @media (max-width: 700px) { .img-passos { grid-template-columns: 1fr; } }
 
 /* vista inclinada */
-.tabuleiro-iso { position: relative; flex: none; user-select: none; }
-.plano-iso { position: absolute; transform-origin: center center; }
-.rocha-chao { position: absolute; background: rgba(0,0,0,.35); }
-.pedra-iso { position: absolute; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); overflow: visible; }
-.token-iso { position: absolute; cursor: pointer; transition: left .35s ease-out, top .35s ease-out; }
-.token-iso .token { display: block; }
-.token-iso.no-chao { opacity: .5; filter: grayscale(.9); }
-.token-iso .token-nome { bottom: auto; top: 100%; transform: translate(-50%, -60%); }
-.tabuleiro-iso .tabuleiro-captura { z-index: 1; }
-.tabuleiro-iso .tabuleiro-dica { z-index: 400; }
-.tabuleiro-iso .rolagem-animada { z-index: 500; }
-.tabuleiro-iso.modo-mover, .tabuleiro-iso.modo-atacar, .tabuleiro-iso.modo-skill,
-.tabuleiro-iso.modo-posicionar, .tabuleiro-iso.modo-obstaculo { cursor: crosshair; }
-.tabuleiro-iso .tabuleiro-captura { cursor: inherit; }
+
 .modal label.check { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
 .img-ajustes label { align-items: stretch; }
 .lista-itens li { flex-wrap: wrap; }
@@ -813,20 +775,6 @@ html[data-tema="noite"] .img-palco { background: radial-gradient(circle at 50% 8
 /* o mestre vê através (riscado) */
 .nevoa.nevoa-mestre { opacity: 1; background: repeating-linear-gradient(45deg, rgba(10,10,20,.45) 0 4px, rgba(10,10,20,.25) 4px 8px); }
 .casa-pintando { position: absolute; pointer-events: none; box-shadow: inset 0 0 0 2px #fff; background: rgba(255,255,255,.2); }
-.clima { position: absolute; inset: 0; pointer-events: none; z-index: 300; }
-.clima-noite { background: rgba(10,20,60,.45); mix-blend-mode: multiply; }
-.clima-crepusculo { background: linear-gradient(180deg, rgba(255,120,40,.25), rgba(120,40,80,.25)); mix-blend-mode: multiply; }
-.clima-neblina { background: radial-gradient(ellipse at 30% 40%, rgba(220,225,230,.45), transparent 60%), radial-gradient(ellipse at 70% 70%, rgba(220,225,230,.4), transparent 60%); animation: neblina 12s ease-in-out infinite alternate; }
-.clima-chuva { background: repeating-linear-gradient(105deg, rgba(180,200,255,.22) 0 1px, transparent 1px 12px); background-size: 100% 200%; animation: chuva .5s linear infinite; }
-.clima-neve { background-image: radial-gradient(circle, #fff 1px, transparent 1.5px), radial-gradient(circle, rgba(255,255,255,.7) 1px, transparent 1.5px); background-size: 40px 40px, 25px 25px; animation: neve 6s linear infinite; }
-@keyframes chuva { to { background-position: -40px 120px; } }
-@keyframes neve { to { background-position: 20px 200px, -15px 150px; } }
-@keyframes neblina { to { transform: translateX(3%); } }
-.token-cond {
-  position: absolute; top: -18%; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap;
-  font-size: 12px; line-height: 1; padding: 1px 3px; border-radius: 6px; background: rgba(10,8,6,.75);
-}
-.token-iso .token-cond { top: -6px; }
 
 /* apontar */
 .ping { position: absolute; width: 0; height: 0; z-index: 450; pointer-events: none; }
@@ -948,17 +896,6 @@ html[data-tema="noite"] .tipo-efeito pre { color: #f0b48c; }
 .paleta-objetos .botao small { font-size: 10.5px; opacity: .7; }
 
 /* barra de vida em cima do boneco */
-.token-vida {
-  position: absolute; left: 50%; top: -34%; transform: translateX(-50%); z-index: 2;
-  width: 76%; min-width: 26px; height: 6px; border-radius: 3px; overflow: hidden;
-  background: rgba(10, 8, 6, .85); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.5);
-}
-.token-vida > i { display: block; height: 100%; background: linear-gradient(#8fdc5f, #4f9c2e); transition: width .5s ease-out; }
-.token-vida.meia > i { background: linear-gradient(#f2c35a, #c7871f); }
-.token-vida.pouca > i { background: linear-gradient(#f07a63, #b8342a); }
-.token-lugar .token-cond { top: -62%; }
-.token-iso .token-vida { top: -4px; width: 58%; }
-.token-iso .token-cond { top: -22px; }
 
 /* anúncio de troca de turno */
 .anuncio-turno {
@@ -1064,9 +1001,6 @@ html[data-tema="noite"] .tipo-efeito pre { color: #f0b48c; }
 .botao-desfazer { flex-direction: row; white-space: nowrap; line-height: 1.2; }
 
 /* boneco andando: um pulinho a cada passo */
-.token-lugar.andando, .token-iso.andando { transition: none !important; }
-.token-lugar.andando > svg, .token-iso.andando > svg { transition: transform .09s ease-out; }
-.token-lugar.andando.passo > svg, .token-iso.andando.passo > svg { transform: translateY(-7%); }
 
 /* vista: um botão só que alterna entre Normal e Precisão */
 button.troca-vista {
@@ -1248,33 +1182,6 @@ button.troca-vista span { flex: 1; text-align: left; font-weight: 600; }
 
 /* ======================================================== ações animadas
    bote de quem golpeia, brilho de quem conjura, tremida de quem leva, números subindo */
-.token-lugar.age > svg, .token-iso.age > svg { animation: bote .55s cubic-bezier(.3,.7,.4,1) both; }
-.token-lugar.age.pose-cast > svg, .token-iso.age.pose-cast > svg { animation: conjurar .75s ease-out both; }
-@keyframes bote {
-  0% { transform: translate(0, 0); }
-  30% { transform: translate(calc(var(--bote-x) * -0.25), calc(var(--bote-y) * -0.25)) scale(1.03); }
-  55% { transform: translate(var(--bote-x), var(--bote-y)) scale(1.06); }
-  100% { transform: translate(0, 0); }
-}
-@keyframes conjurar {
-  0% { transform: translateY(0); filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-  35% { transform: translateY(-9%) scale(1.05); filter: drop-shadow(0 0 10px var(--brilho-cast, #b9a6ff)) drop-shadow(0 0 3px #fff); }
-  70% { transform: translateY(-9%) scale(1.05); filter: drop-shadow(0 0 14px var(--brilho-cast, #b9a6ff)); }
-  100% { transform: translateY(0); filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-}
-.token-lugar.leva-dano > svg, .token-iso.leva-dano > svg { animation: levou .45s linear both; }
-@keyframes levou {
-  0%, 100% { transform: translateX(0); filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-  15% { transform: translateX(-7%); filter: drop-shadow(0 0 0 #f33) brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(6); }
-  35% { transform: translateX(6%); }
-  55% { transform: translateX(-4%); filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)) brightness(1.2) sepia(.6) hue-rotate(-40deg) saturate(4); }
-  75% { transform: translateX(2%); }
-}
-.token-lugar.leva-cura > svg, .token-iso.leva-cura > svg { animation: curou .8s ease-out both; }
-@keyframes curou {
-  0%, 100% { filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-  40% { filter: drop-shadow(0 0 10px #6dff9c) brightness(1.25); }
-}
 
 .numero-lugar { position: absolute; width: 0; height: 0; z-index: 470; pointer-events: none; }
 .numero-flutua {
@@ -1462,7 +1369,7 @@ button.troca-vista span { flex: 1; text-align: left; font-weight: 600; }
 .projetil.elem-raio > span { width: calc(var(--tam) * .6); height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff47a, #fff); box-shadow: 0 0 10px 3px rgba(255,245,120,.9); }
 
 @media (prefers-reduced-motion: reduce) {
-  .token-lugar.age > svg, .token-iso.age > svg, .token-lugar[class*="leva-"] > svg, .token-iso[class*="leva-"] > svg { animation: none !important; }
+  
   .numero-flutua { animation-duration: .01s; }
   .efeito-casa, .efeito-casa::before, .efeito-casa::after, .projetil { animation: none !important; opacity: 0; }
 }
@@ -1581,33 +1488,17 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 
 /* ======================================================== sistema D&D */
 /* esquiva: agacha, pula para o lado e cai de volta */
-.token-lugar.leva-errou > svg, .token-iso.leva-errou > svg { transform-origin: 50% 100%; animation: desviou .6s cubic-bezier(.3, .7, .4, 1) both; }
-@keyframes desviou {
-  0%, 100% { transform: translate(0, 0) scale(1, 1); }
-  15% { transform: translate(0, 0) scale(1.07, .9); }
-  45% { transform: translate(16%, -24%) rotate(7deg) scale(.97, 1.05); }
-  72% { transform: translate(11%, 0) scale(1.06, .93); }
-  88% { transform: translate(5%, 0) scale(1, 1); }
-}
 
 /* tombo: a miniatura já desenha o corpo deitado quando chega a 0; aqui ele cai até lá, depois da tremida do golpe.
    O grupo de fora gira ao contrário do deitado (82°) e volta a 0, então o boneco começa em pé e termina no chão. */
-.no-chao .corpo-caido { transform-box: view-box; transform-origin: 50px 103px; animation: tombo .65s .4s cubic-bezier(.55, 0, .8, .4) both; }
-@keyframes tombo {
-  0% { rotate: 82deg; translate: 0 18px; }
-  62% { rotate: -8deg; translate: 0 0; }
-  80% { rotate: 3deg; translate: 0 0; }
-  100% { rotate: 0deg; translate: 0 0; }
-}
+
 /* com a pose "caído", ela entra com uma queda curta */
-.token-lugar.com-caido > svg, .token-iso.com-caido > svg { transform-origin: 50% 100%; animation: assenta .4s .4s ease-in both; }
-.token-lugar.com-caido[class*="leva-"] > svg, .token-iso.com-caido[class*="leva-"] > svg { animation: levou .45s linear both, assenta .4s .4s ease-in both; }
-@keyframes assenta { 0% { translate: 0 -12%; opacity: .4; } 100% { translate: 0 0; opacity: 1; } }
+
 /* caído no D&D (ainda pode levantar) fica menos apagado que morto */
-.token-lugar.no-chao.caido, .token-iso.no-chao.caido { opacity: .88; filter: grayscale(.35); }
+
 @media (prefers-reduced-motion: reduce) {
-  .no-chao .corpo-caido { animation: none !important; }
-  .token-lugar.com-caido > svg, .token-iso.com-caido > svg { animation: none !important; }
+  
+  
 }
 .numero-flutua small.rotulo-errou { color: #e6e1d6; font-size: 15px; }
 .numero-flutua small.rotulo-resistiu { color: #a9caff; }
@@ -1671,8 +1562,7 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .espaco:disabled { cursor: default; }
 
 /* mapa girando: os bonecos continuam em pé enquanto o chão vira */
-.tabuleiro.girando { transform-origin: 50% 50%; }
-.tabuleiro.girando .token-lugar, .tabuleiro.girando .numero-lugar, .tabuleiro.girando .ping { rotate: var(--giro); }
+
 .rosa-giro { display: grid; place-items: center; width: 30px; color: #e9b949; font: 700 11px/1 sans-serif; }
 .rosa-giro span { display: inline-block; transition: transform .5s cubic-bezier(.65,0,.35,1); }
 .mochila-slot { display: block; font-size: 10.5px; letter-spacing: .04em; opacity: .65; }
@@ -1771,7 +1661,6 @@ html[data-tema="noite"] .tipo-vitoria .cron-linha { color: var(--latao-claro); }
 .campo-busca input::-webkit-search-cancel-button { display: none; }
 .campo-busca-conta { white-space: nowrap; font-size: .85em; }
 .nada-achado { margin: 6px 0; }
-
 
 /* ===================================================================== BAÚ DO MESTRE */
 .botao-bau {
@@ -1989,7 +1878,7 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .pixi-hospede canvas { display: block; }
 .pixi-sobre { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 .tabuleiro-pixi .tabuleiro-captura { z-index: 5; }
-.tabuleiro-pixi .clima { z-index: 4; }
+
 .zoom-pixi {
   position: absolute; right: 12px; bottom: 62px; z-index: 7; display: flex; flex-direction: column; gap: 2px; padding: 3px;
   background: rgba(12, 9, 6, .82); border: 1px solid rgba(233, 185, 73, .25); border-radius: 8px;
