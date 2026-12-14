@@ -150,6 +150,8 @@ export interface Equipamento {
   id: number; nome: string; descricao: string; tipo: TipoEquipamento;
   /** Imagem do item (opcional). */
   imagem?: string | null;
+  /** Arma: maestria (derrubar, empurrar, atrasar, enfraquecer, atormentar, raspao, trespassar, corteDuplo). */
+  maestria?: string | null;
   quantidade: number; faces: number; alcance: number; atributo: Atributo; armadura: number;
   bonusFor: number; bonusDes: number; bonusCon: number; bonusInt: number;
   bonusSab?: number; bonusCar?: number;
@@ -213,6 +215,8 @@ export interface Mesa {
   visiveis?: Pos[] | null;
   /** D&D: dados de dano e cura nunca rolam menos que a metade ("" = desligada). */
   sorteSuave?: "" | "herois" | "todos";
+  /** Maestria de armas ligada (cada arma usa o efeito dela ao acertar). */
+  maestriaArmas?: boolean;
   jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];
   combate: Combate | null; log: EntradaLog[]; limites: Limites;
   resumo: ResumoCombate | null;

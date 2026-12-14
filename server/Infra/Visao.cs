@@ -74,6 +74,7 @@ public static class Visao
             m.SorteSuave,
             m.JogadoresPropoem,
             m.JogadoresCriam,
+            m.MaestriaArmas,
             // o jogador vê os arquétipos para montar o próprio herói (só o que precisa para escolher)
             Arquetipos = mestre ? (object)m.Arquetipos : m.JogadoresCriam
                 ? m.Arquetipos.Where(a => !a.Proposta || a.PropostaPor == jogadorId)

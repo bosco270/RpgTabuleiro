@@ -59,5 +59,6 @@ b) Abrir a porta no roteador: no roteador, encaminhe a porta TCP 5080 para o IP 
 
 
 Regras próprias, com a base inspirada no SRD 5.1 da Wizards of the Coast, sob a licença Creative Commons
-Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Os textos das magias são nossos.
+Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). A maestria de armas vem do SRD 5.2.1, sob a mesma
+licença. Os textos das magias e das maestrias são nossos.
 Não é um produto oficial de Dungeons & Dragons nem tem relação com a Wizards of the Coast.

@@ -10,6 +10,7 @@ public record PosicaoDto(int? X, int? Y);
 public record AjusteDto(int? Vida);
 public record NomeMapaDto(string? Nome);
 public record SorteSuaveDto(string Modo);
+public record AtivarDto(bool Ativa);
 public record PropostasDto(bool Ligado);
 public record PropostaDto(int PersonagemId, Skill Skill);
 public record EspacoDto(int Nivel, int Mudanca);
@@ -835,6 +836,14 @@ public static class Endpoints
             MotorCombate.Registrar(m, "sistema", modo == "" ? "🎲 Sorte suave desligada: os dados de dano e cura voltam a rolar livres."
                 : $"🎲 Sorte suave ligada{(modo == "herois" ? " para os heróis" : " para todos")}: dado de dano ou cura nunca rola menos que a metade.");
         }));
+        mesa.MapPut("/maestria", (string id, AtivarDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.MaestriaArmas == dto.Ativa) return;
+            m.MaestriaArmas = dto.Ativa;
+            MotorCombate.Registrar(m, "sistema", dto.Ativa ? "⚔️ Maestria de armas ligada: cada arma usa o efeito dela ao acertar."
+                : "⚔️ Maestria de armas desligada.");
+        }));
         mesa.MapPost("/descanso-curto", (string id, HttpContext ctx, MesaStore store, MotorCombate motor) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();
@@ -1093,6 +1102,7 @@ public static class Endpoints
     private static void CopiarEquipamento(Equipamento d, Equipamento e)
     {
         e.Imagem = ImagemDeItem(d.Imagem);
+        e.Maestria = d.Maestria is { } ma && Maestria.Todas.ContainsKey(ma) ? ma : null;
         e.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Item sem nome" : d.Nome, 40);
         e.Descricao = Limitar(d.Descricao ?? "", 500);
         e.Tipo = d.Tipo;

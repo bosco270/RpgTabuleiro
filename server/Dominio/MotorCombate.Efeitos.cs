@@ -24,6 +24,8 @@ public static class Efeitos
         ["lento"] = new("Lento", "🐌", 2, true, 0, 0, "lento", "Anda só metade do movimento grátis."),
         ["congelado"] = new("Congelado", "🧊", 1, true, 0, 0, "preso", "Não anda de graça neste turno."),
         ["regenerando"] = new("Regenerando", "🌿", 3, false, 1, 4, "cura", "Recupera 1d4 de vida no começo de cada turno."),
+        ["derrubado"] = new("Derrubado", "🤸", 1, true, 0, 0, "derrubado", "No chão: quem bate de perto tem vantagem, de longe desvantagem; os ataques dele têm desvantagem. Levanta na vez dele gastando metade do movimento."),
+        ["atrasado"] = new("Atrasado", "🐢", 1, true, 0, 0, "atrasado", "Anda 2 casas a menos na próxima vez."),
     };
 
     /// <param name="Dificil">Terreno difícil: cada casa custa o dobro de movimento.</param>

@@ -329,6 +329,9 @@ disponível em https://dnd.wizards.com/resources/systems-reference-document e pu
 Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). As skills de exemplo
 (Bola de Fogo, Mísseis Mágicos, Curar Ferimentos...) usam nomes e números de magias desse documento, adaptados
 ao tabuleiro; as descrições são nossas. Nenhum texto do documento foi copiado.
+A maestria de armas (derrubar, empurrar, atrasar, enfraquecer, atormentar, raspão, trespassar e corte duplo) é
+inspirada no System Reference Document 5.2.1 da Wizards of the Coast LLC, também sob a licença Creative Commons
+Attribution 4.0; os nomes em português e os textos são nossos.
 
 Os sons gravados ficam em `web/public/sons/` e são todos de domínio público (CC0): Kenney (kenney.nl) e
 SFX Kit by Wyzowl. A lista de cada arquivo está em `web/public/sons/CREDITOS.txt`. Para trocar um som,

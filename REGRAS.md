@@ -286,3 +286,24 @@ O que o nível traz está em [Subir de nível](#subir-de-nível). O mestre tamb�
 - Mover peças, criar e editar tudo, trocar o fundo, desenhar obstáculos.
 - Narrar na crônica e rolar dados livres.
 - Fazer o grupo descansar fora do combate: descanso curto ou longo.
+
+
+## Maestria de armas
+
+Cada arma pode ter uma maestria, um efeito extra que acontece sozinho no ataque (regra de 2024, SRD 5.2.1). Quem
+empunha a arma usa a maestria dela. O mestre escolhe a maestria no editor da arma e pode desligar todas em
+Preparar → Mesa → Regras.
+
+| Maestria | O que faz | Armas de exemplo |
+|---|---|---|
+| 🤸 Derrubar | Acertou: o alvo testa Constituição (CD 8 + atributo + proficiência); se falhar, fica derrubado. | Cajado, machado de batalha, marreta |
+| 💨 Empurrar | Acertou: o alvo vai 2 casas para longe (até tamanho grande). Para em parede ou em alguém. | Clava grande, martelo de guerra |
+| 🐢 Atrasar | Acertou: o alvo anda 2 casas a menos na próxima vez dele. | Clava, azagaia, funda, arco longo |
+| 🫥 Enfraquecer | Acertou: o próximo ataque do alvo tem desvantagem. | Maça, lança, espada longa |
+| 🎯 Atormentar | Acertou: o seu próximo ataque tem vantagem. | Machadinha, rapieira, arco curto |
+| 🩹 Raspão | Errou: o alvo leva dano igual ao seu modificador do atributo. | Espada grande, glaive |
+| 🪓 Trespassar | Acertou de perto: ataca de graça outro inimigo colado no primeiro, sem somar o atributo no dano (1× por turno). | Machado grande, alabarda |
+| ⚔️ Corte duplo | O ataque da mão secundária sai sem gastar a ação bônus (1× por turno). | Adaga, cimitarra |
+
+**Derrubado:** quem ataca de perto tem vantagem; de longe, desvantagem; os ataques de quem está no chão têm
+desvantagem. Na vez dele, ele levanta gastando metade do movimento.

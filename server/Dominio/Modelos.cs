@@ -90,6 +90,8 @@ public class Mesa
     public bool JogadoresPropoem { get; set; }
     /// <summary>Jogadores podem criar o próprio herói pelo convite (nome, visual, arquétipo e atributos). Ligado por padrão.</summary>
     public bool JogadoresCriam { get; set; } = true;
+    /// <summary>Maestria de armas ligada: cada arma usa o efeito dela ao acertar.</summary>
+    public bool MaestriaArmas { get; set; } = true;
     /// <summary>Mapas de batalha guardados pelo mestre para usar de novo (só o mestre vê).</summary>
     public List<MapaSalvo> MapasSalvos { get; set; } = new();
 
@@ -313,6 +315,8 @@ public class Equipamento
     public TipoEquipamento Tipo { get; set; }
     /// <summary>Imagem do item (opcional; enviada pelo mestre). Sem ela, o jogo usa o emoji do tipo.</summary>
     public string? Imagem { get; set; }
+    /// <summary>Arma: maestria (veja <see cref="Dominio.Maestria"/>): derrubar, empurrar, atrasar... Nula = nenhuma.</summary>
+    public string? Maestria { get; set; }
 
     // Arma
     public int Quantidade { get; set; } = 1;
@@ -469,6 +473,9 @@ public class EstadoCombatente
     public bool ReacaoUsada { get; set; }
     /// <summary>O mestre deu "vantagem" ou "desvantagem" para a próxima rolagem desse personagem.</summary>
     public string ProximaRolagem { get; set; } = "";
+    /// <summary>Maestria: já usou o trespassar / o corte duplo neste turno.</summary>
+    public bool Trespassou { get; set; }
+    public bool CorteDuplo { get; set; }
 }
 
 public class Condicao

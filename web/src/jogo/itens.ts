@@ -13,6 +13,18 @@ export const NOME_RARIDADE: Record<string, string> = { comum: "comum", incomum: 
 export const NOME_TIPO_ARMADURA: Record<string, string> = { leve: "leve", media: "média", pesada: "pesada" };
 
 /** O que o item faz, em uma linha: "1d8 · FOR · leve · +1". */
+/** Maestria de armas (SRD 5.2.1): o efeito de cada arma ao acertar. */
+export const MAESTRIAS: Record<string, { nome: string; emoji: string; resumo: string }> = {
+  derrubar: { nome: "Derrubar", emoji: "🤸", resumo: "Acertou: o alvo testa Constituição; se falhar, cai." },
+  empurrar: { nome: "Empurrar", emoji: "💨", resumo: "Acertou: empurra o alvo 2 casas para longe (até tamanho grande)." },
+  atrasar: { nome: "Atrasar", emoji: "🐢", resumo: "Acertou: o alvo anda 2 casas a menos na próxima vez dele." },
+  enfraquecer: { nome: "Enfraquecer", emoji: "🫥", resumo: "Acertou: o próximo ataque do alvo tem desvantagem." },
+  atormentar: { nome: "Atormentar", emoji: "🎯", resumo: "Acertou: o seu próximo ataque tem vantagem." },
+  raspao: { nome: "Raspão", emoji: "🩹", resumo: "Errou: ainda causa dano igual ao seu modificador do atributo." },
+  trespassar: { nome: "Trespassar", emoji: "🪓", resumo: "Acertou de perto: ataca de graça outro inimigo colado no primeiro (1× por turno)." },
+  corteDuplo: { nome: "Corte duplo", emoji: "⚔️", resumo: "O ataque da mão secundária sai sem gastar a ação bônus (1× por turno)." },
+};
+
 export function resumoItem(e: Equipamento) {
   const magia = e.bonusMagico ? `+${e.bonusMagico}` : "";
   const partes: string[] =
@@ -22,6 +34,7 @@ export function resumoItem(e: Equipamento) {
       ...(e.propriedades ?? []).filter((p) => p !== "acuidade").map((p) => NOME_PROP[p]),
       e.alcance > 2 ? `distância ${e.alcance}` : "",
       magia,
+      e.maestria && MAESTRIAS[e.maestria] ? `${MAESTRIAS[e.maestria].emoji} ${MAESTRIAS[e.maestria].nome}` : "",
     ]
     : e.tipo === "Armadura" ? (e.tipoArmadura
       ? [`${NOME_TIPO_ARMADURA[e.tipoArmadura]}`, `CA ${e.caBase}${e.tipoArmadura === "leve" ? " + DES" : e.tipoArmadura === "media" ? " + DES (até 2)" : ""}`, magia]

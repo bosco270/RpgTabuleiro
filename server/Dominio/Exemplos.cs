@@ -237,6 +237,7 @@ public static class Exemplos
         if (m.Arquetipos.Count == 0) m.Arquetipos.AddRange(ArquetiposPadrao(m));
         ConteudoDnd(m);
         LiberarNaCriacao(m);
+        MaestriasPadrao(m);
     }
 
     // =====================================================================
@@ -471,7 +472,14 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 2;
+    public const int AjustesAtuais = 3;
+
+    /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
+    public static void MaestriasPadrao(Mesa m)
+    {
+        foreach (var e in m.Equipamentos.Where(e => e.Tipo == TipoEquipamento.Arma && e.Maestria == null))
+            e.Maestria = Maestria.PadraoPeloNome(e.Nome);
+    }
 
     /// <summary>
     /// Ajustes automáticos de dados, cada um uma vez só por mesa, quando o servidor carrega a mesa (ou um backup).
@@ -494,6 +502,8 @@ public static class Exemplos
         }
         // 2 (12/12/2026): criação de personagem com equipamento e skills iniciais: libera o básico
         if (m.AjustesFeitos < 2) LiberarNaCriacao(m);
+        // 3 (14/12/2026): maestria de armas: as armas que já existem ganham a do SRD pelo nome
+        if (m.AjustesFeitos < 3) MaestriasPadrao(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

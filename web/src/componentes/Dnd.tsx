@@ -20,7 +20,8 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       <h3>Regras: D&amp;D</h3>
       <p className="sutil">
         d20 contra a CA, ação, ação bônus e reação, espaços de magia e testes contra a morte.
-        Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0); as skills de exemplo usam nomes e números dele, com textos nossos.
+        Mecânica inspirada no SRD 5.1 da Wizards of the Coast (CC-BY 4.0), e a maestria de armas no SRD 5.2.1 (CC-BY 4.0);
+        as skills de exemplo usam nomes e números dele, com textos nossos.
       </p>
       <div className="sorte-suave">
         <label>Sorte suave
@@ -33,6 +34,13 @@ export function SecaoSistema({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <p className="sutil">Para quem está começando: nenhum dado de dano ou de cura rola menos que a metade (um d8 dá no mínimo 4).
           O d20 continua livre: errar e acertar não mudam. Na crônica, o dado que subiu aparece como 2↑4.</p>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={mesa.maestriaArmas !== false} onChange={(e) => chamar("PUT", "/maestria", { ativa: e.target.checked })} />
+        Maestria de armas
+      </label>
+      <p className="sutil">Cada arma tem um efeito ao acertar: o cajado derruba, a clava grande empurra, a espada longa enfraquece,
+        a espada grande machuca de raspão mesmo errando... Quem empunha a arma usa. Escolha a maestria no editor de cada arma.
+        Regra de 2024 (SRD 5.2.1, CC-BY 4.0).</p>
     </section>
   );
 }

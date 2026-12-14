@@ -1,5 +1,6 @@
 import type { AtributoDnd, Mesa, Personagem, Skill } from "../tipos";
 import { distanciaCorpos, tamanhoDe } from "./grade";
+import { MAESTRIAS } from "./itens";
 
 // =============================================================
 //  Chance de acerto mostrada ao mirar (como nos jogos de tática).
@@ -22,6 +23,8 @@ function situacao(mesa: Mesa, atacante: Personagem, alvo: Personagem, aDistancia
   const conds = mesa.combate?.estados?.[alvo.id]?.condicoes ?? [];
   if (conds.some((c) => c.tipo === "atordoado" || c.tipo === "congelado")) v++;
   if (alvo.dnd2?.caido) v++;
+  if (conds.some((c) => c.tipo === "derrubado")) { if (aDistancia) d++; else v++; }
+  if ((mesa.combate?.estados?.[atacante.id]?.condicoes ?? []).some((c) => c.tipo === "derrubado")) d++;
   if (aDistancia && atacante.x !== null && atacante.y !== null) {
     const colado = mesa.personagens.some((o) => o.vidaAtual > 0 && o.x !== null && o.y !== null && o.npc !== atacante.npc
       && distanciaCorpos({ x: atacante.x!, y: atacante.y! }, tamanhoDe(atacante), { x: o.x!, y: o.y! }, tamanhoDe(o)) <= 1);
@@ -42,7 +45,8 @@ export function chanceArma(mesa: Mesa, atacante: Personagem, alvo: Personagem): 
   if (!atacante.dnd2 || !alvo.dnd2) return null;
   const arma = mesa.equipamentos.find((e) => e.id === atacante.armaId);
   const modo = situacao(mesa, atacante, alvo, (arma?.alcance ?? 1) > 1);
-  return pct(chanceD20(atacante.dnd2.acertoArma, alvo.dnd2.ca, modo)) + rotuloModo(modo);
+  const ma = mesa.maestriaArmas !== false && arma?.maestria ? MAESTRIAS[arma.maestria] : undefined;
+  return pct(chanceD20(atacante.dnd2.acertoArma, alvo.dnd2.ca, modo)) + rotuloModo(modo) + (ma ? ` · ${ma.emoji} ${ma.nome}` : "");
 }
 
 /**

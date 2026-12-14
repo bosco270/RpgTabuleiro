@@ -78,7 +78,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
      fundo tirado e recortada num quadrado; aparece no editor, na mochila, na criação de personagem e no card do Baú.
    - Prompts para IA num lugar só (14/12): ⚙ Ajustes → ✨ Prompts para IA (personagem, item, mapa da jornada, fundo).
      O convite com prompt foi para lá; a janela de imagem do personagem e o editor de item só têm um atalho.
-   - Próximo: maestria de armas (SRD 5.2.1), cada arma com o seu efeito ao acertar.
+   - Maestria de armas (14/12, SRD 5.2.1): derrubar, empurrar, atrasar, enfraquecer, atormentar, raspão, trespassar e
+     corte duplo. Quem empunha a arma usa; chave na mesa (ligada por padrão). As armas existentes ganharam a do SRD pelo
+     nome (ajuste 3). Condições novas: derrubado e atrasado. A dica do mouse mostra a maestria junto da chance.
    - Próximos, na ordem combinada: luz e escuridão; altura do terreno; magias de verdade (partículas).
    - Chance de acerto ao mirar (13/12): % na dica do mouse para arma e magias de dano, com vantagem/desvantagem.
    - Etapa 3 (14/12): feita. O tabuleiro em Pixi virou o único; o antigo (divs + CSS) e a opção de teste saíram.

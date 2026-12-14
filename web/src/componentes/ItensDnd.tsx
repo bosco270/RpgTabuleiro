@@ -2,7 +2,7 @@ import { EnviarImagemItem, IconeItem } from "./ImagemItem";
 import { useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Equipamento, Mesa, PropriedadeArma, Raridade } from "../tipos";
-import { resumoItem, NOME_PROP, NOME_RARIDADE } from "../jogo/itens";
+import { resumoItem, NOME_PROP, NOME_RARIDADE, MAESTRIAS } from "../jogo/itens";
 import { FAIXA_ARMADURA, avaliarArma, avaliarArmadura, avaliarItemMagico, nivelDoGrupo, type Aviso } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -138,6 +138,13 @@ function FormItemDnd({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial:
               </select>
             </label>
           </div>
+          <label>Maestria <span className="sutil">(o efeito da arma ao acertar)</span>
+            <select value={e.maestria ?? ""} onChange={(ev) => muda("maestria", ev.target.value || null)}>
+              <option value="">Nenhuma</option>
+              {Object.entries(MAESTRIAS).map(([id, mm]) => <option key={id} value={id}>{mm.emoji} {mm.nome} — {mm.resumo}</option>)}
+            </select>
+          </label>
+          {mesa.maestriaArmas === false && <p className="sutil">A maestria de armas está desligada nesta mesa (Preparar → Mesa → Regras).</p>}
           <fieldset className="props-arma">
             <legend>Propriedades</legend>
             {PROPS.map(([p, dica]) => (

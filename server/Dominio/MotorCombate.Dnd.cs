@@ -41,6 +41,12 @@ public partial class MotorCombate
         var ea = m.Combate!.Estado(alvo.Id);
         if (ea.Condicoes.Any(c => c.Tipo is "atordoado" or "congelado")) { v++; porque.Add($"{alvo.Nome} não consegue se defender"); }
         if (RegrasDnd.Caido(alvo, m)) { v++; porque.Add($"{alvo.Nome} está caído"); }
+        if (ea.Condicoes.Any(c => c.Tipo == "derrubado"))
+        {
+            if (aDistancia) { d++; porque.Add($"{alvo.Nome} está no chão (difícil de acertar de longe)"); }
+            else { v++; porque.Add($"{alvo.Nome} está no chão"); }
+        }
+        if (m.Combate.Estado(atacante.Id).Condicoes.Any(c => c.Tipo == "derrubado")) { d++; porque.Add($"{atacante.Nome} ataca do chão"); }
         if (aDistancia && atacante.NoTabuleiro)
         {
             bool colado = m.Personagens.Any(o => o.Vivo && o.NoTabuleiro && !Regras.Aliados(o, atacante)
@@ -89,10 +95,14 @@ public partial class MotorCombate
     private void DndComecarTurno(Personagem p, EstadoCombatente e, Mesa m)
     {
         e.AcaoUsada = e.BonusUsada = e.ReacaoUsada = e.Atacou = false;
+        e.Trespassou = e.CorteDuplo = false;
         e.AtaquesFeitos = 0;
         e.MovimentoRestante = Regras.Movimento(p, m);
         if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
         else if (e.Condicoes.Any(x => x.Tipo == "lento")) e.MovimentoRestante /= 2;
+        if (e.Condicoes.Any(x => x.Tipo == "atrasado")) e.MovimentoRestante = Math.Max(0, e.MovimentoRestante - 2);
+        // derrubado: levanta gastando metade do movimento
+        if (e.Condicoes.RemoveAll(x => x.Tipo == "derrubado") > 0) e.MovimentoRestante /= 2;
     }
 
     private static string InicioTurnoDnd(Personagem p, EstadoCombatente e) =>
@@ -197,19 +207,43 @@ public partial class MotorCombate
         // ataque extra: a mesma ação ainda tem golpes sobrando (dá para andar entre eles)
         int porAcao = RegrasDnd.AtaquesPorAcao(p);
         bool continuacao = !secundaria && est.Atacou && est.AtaquesFeitos < porAcao;
-        if (!continuacao) GastarAcao(est, secundaria ? "bonus" : "acao", secundaria ? "o ataque da mão secundária" : "o ataque");
+        // maestria corte duplo: a segunda arma leve ataca sem gastar a ação bônus (1× por turno)
+        bool corteDuplo = secundaria && !est.CorteDuplo &&
+            (Maestria.De(m, arma) == "corteDuplo" || Maestria.De(m, m.Equipamento(p.ArmaId)) == "corteDuplo");
+        if (corteDuplo) est.CorteDuplo = true;
+        else if (!continuacao) GastarAcao(est, secundaria ? "bonus" : "acao", secundaria ? "o ataque da mão secundária" : "o ataque");
         if (!secundaria) { est.Atacou = true; est.AtaquesFeitos++; }
         string qual = !secundaria && porAcao > 1 ? $" (ataque {est.AtaquesFeitos} de {porAcao})" : "";
 
-        var linhas = GolpeDeArma(m, p, alvo, arma, alcance > 1, out var rolagens, out var imp, secundaria);
-        Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]{(secundaria ? " (mão secundária)" : qual)}!\n" + linhas, rolagens, p).Som =
+        var linhas = GolpeDeArma(m, p, alvo, arma, alcance > 1, out var rolagens, out var imp, out var acertou, secundaria);
+        Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]{(secundaria ? corteDuplo ? " (corte duplo, sem gastar a ação bônus)" : " (mão secundária)" : qual)}!\n" + linhas, rolagens, p).Som =
             alcance > 1 ? "flecha" : (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
         if (imp != null) DepoisDoDano(m, new[] { (alvo, imp) });
+
+        // maestria trespassar: acertou de perto, ataca de graça outro inimigo colado no primeiro (1× por turno)
+        if (acertou && alcance <= 1 && !est.Trespassou && Maestria.De(m, arma) == "trespassar" && m.Combate?.Ativo == true && p.Vivo)
+        {
+            var outro = m.Personagens
+                .Where(o => o.Id != alvo.Id && o.Id != p.Id && o.Vivo && o.NoTabuleiro && !Regras.Aliados(p, o)
+                    && Grade.DistanciaCorpos(o.Ancora, o.Tam, alvo.Ancora, alvo.Tam) <= 1
+                    && Grade.MelhorPar(m.Mapa, p.Ancora, p.Tam, o.Ancora, o.Tam) is var (_, _, d2, v2) && d2 <= alcance && v2)
+                .OrderBy(o => o.VidaAtual).FirstOrDefault();
+            if (outro != null)
+            {
+                est.Trespassou = true;
+                var l2 = GolpeDeArma(m, p, outro, arma, false, out var r2, out var imp2, out _, semAtributo: true);
+                Registrar(m, "acao", $"🪓 Trespassar! {p.Nome} emenda o golpe em {outro.Nome}!\n" + l2, r2, p).Som = "corte";
+                if (imp2 != null) DepoisDoDano(m, new[] { (outro, imp2) });
+            }
+        }
     }
 
     /// <summary>Rola acerto e dano de uma arma. imp = null se errou.</summary>
-    private string GolpeDeArma(Mesa m, Personagem p, Personagem alvo, Equipamento? arma, bool aDistancia, out List<Rolagem> rolagens, out Narrador.Impacto? imp, bool secundaria = false)
+    /// <param name="semAtributo">Trespassar: o dano não soma o atributo (a não ser que seja negativo).</param>
+    private string GolpeDeArma(Mesa m, Personagem p, Personagem alvo, Equipamento? arma, bool aDistancia, out List<Rolagem> rolagens, out Narrador.Impacto? imp,
+        out bool acertou, bool secundaria = false, bool semAtributo = false)
     {
+        var maestria = Maestria.De(m, arma);
         var atr = RegrasDnd.AtributoArma(p, arma, m);
         int acerto = RegrasDnd.AcertoArma(p, arma, m);
         int ca = RegrasDnd.Ca(alvo, m);
@@ -220,25 +254,71 @@ public partial class MotorCombate
         bool caido = RegrasDnd.Caido(alvo, m);
         // caído: golpe de perto que acerta é sempre crítico
         bool dePerto = caido && Grade.DistanciaCorpos(p.Ancora, p.Tam, alvo.Ancora, alvo.Tam) <= 1;
-        bool acertou = nat != 1 && (nat == 20 || r.Total >= ca), critico = acertou && (nat == 20 || dePerto);
+        acertou = nat != 1 && (nat == 20 || r.Total >= ca);
+        bool critico = acertou && (nat == 20 || dePerto);
         if (critico && nat != 20) porque.Add("golpe de perto em quem está caído é crítico");
         var txt = $"╭─ Acerto: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "");
         imp = null;
         if (!acertou)
         {
+            // maestria raspão: mesmo errando, causa dano igual ao modificador do atributo
+            int modR = RegrasDnd.ModDe(p, atr, m);
+            if (maestria == "raspao" && modR > 0 && alvo.Vivo)
+            {
+                imp = Ferir(m, alvo, modR);
+                return txt + $"\n╰─ ❌ Errou… mas 🩹 de raspão: 💥 {modR}" +
+                       $"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
+            }
             m.Combate!.Erros.Add(alvo.Id);
             return txt + $"\n╰─ ❌ Errou!\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
         }
-        // mão secundária não soma o atributo no dano (a não ser que seja negativo)
+        // mão secundária (e o trespassar) não soma o atributo no dano (a não ser que seja negativo)
         int mod = RegrasDnd.ModDe(p, atr, m);
-        if (secundaria) mod = Math.Min(0, mod);
+        if (secundaria || semAtributo) mod = Math.Min(0, mod);
         mod += arma?.BonusMagico ?? 0;
         var dano = RolarDano(m, p, arma?.Quantidade ?? 1, arma?.Faces ?? 1, mod, critico, $"Dano · {p.Nome}");
         rolagens.Add(dano);
         imp = Ferir(m, alvo, dano.Total);
         return txt + $"\n╰─ Dano: {dano.Formatado()} {RegrasDnd.Sinal(mod)} {Regras.Sigla(atr)}{(arma?.BonusMagico > 0 ? " (com a magia da arma)" : "")} → 💥 {dano.Total}" +
                (caido ? FalhaCaido(alvo, critico) : "") +
+               EfeitoMaestria(m, p, alvo, maestria, atr, rolagens) +
                $"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
+    }
+
+    /// <summary>O efeito da maestria depois de um acerto (derrubar, empurrar, atrasar, enfraquecer, atormentar).</summary>
+    private string EfeitoMaestria(Mesa m, Personagem p, Personagem alvo, string? maestria, Atributo atr, List<Rolagem> rolagens)
+    {
+        if (maestria == null || !alvo.Vivo || m.Combate?.Ativo != true) return "";
+        var def = Maestria.Todas[maestria];
+        switch (maestria)
+        {
+            case "derrubar":
+            {
+                int cd = 8 + RegrasDnd.ModDe(p, atr, m) + RegrasDnd.Prof(p);
+                var (r, todas, _) = RolarD20(m, alvo, RegrasDnd.Resistencia(alvo, Atributo.Con, m), $"Resistência (CON) · {alvo.Nome}", 0, 0);
+                rolagens.AddRange(todas);
+                bool passou = r.Naturais[0] == 20 || (r.Naturais[0] != 1 && r.Total >= cd);
+                if (passou) return $"\n{def.Emoji} {def.Nome}: {alvo.Nome} resistiu ({r.Total} contra CD {cd}) e continua de pé.";
+                AplicarCondicao(m, alvo, "derrubado");
+                return $"\n{def.Emoji} {def.Nome}: {alvo.Nome} falhou ({r.Total} contra CD {cd}) e foi ao chão!";
+            }
+            case "empurrar":
+            {
+                int n = Maestria.Empurrar(m, p, alvo, 2);
+                return n > 0 ? $"\n{def.Emoji} {def.Nome}: {alvo.Nome} foi empurrado {n} casa{(n > 1 ? "s" : "")}." : alvo.Tam > 2
+                    ? $"\n{def.Emoji} {alvo.Nome} é grande demais para ser empurrado." : $"\n{def.Emoji} Não tinha para onde empurrar {alvo.Nome}.";
+            }
+            case "atrasar":
+                AplicarCondicao(m, alvo, "atrasado");
+                return $"\n{def.Emoji} {def.Nome}: {alvo.Nome} anda 2 casas a menos na próxima vez.";
+            case "enfraquecer":
+                if (m.Combate.Estado(alvo.Id).ProximaRolagem == "") m.Combate.Estado(alvo.Id).ProximaRolagem = "desvantagem";
+                return $"\n{def.Emoji} {def.Nome}: o próximo ataque de {alvo.Nome} tem desvantagem.";
+            case "atormentar":
+                if (m.Combate.Estado(p.Id).ProximaRolagem == "") m.Combate.Estado(p.Id).ProximaRolagem = "vantagem";
+                return $"\n{def.Emoji} {def.Nome}: o próximo ataque de {p.Nome} tem vantagem.";
+            default: return "";
+        }
     }
 
     /// <summary>Ataque de oportunidade do D&D: gasta a reação de quem estava do lado.</summary>
@@ -261,7 +341,7 @@ public partial class MotorCombate
             try
             {
                 var antes = Antes(m);
-                var linhas = GolpeDeArma(m, g, p, arma, false, out var rolagens, out var imp);
+                var linhas = GolpeDeArma(m, g, p, arma, false, out var rolagens, out var imp, out _);
                 Registrar(m, "acao", $"⚡ Ataque de oportunidade! {g.Nome} ataca {p.Nome} com [{arma?.Nome ?? "Punhos"}] (reação)\n" + linhas,
                     rolagens, g).Som = (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
                 if (imp != null) DepoisDoDano(m, new[] { (p, imp) });
