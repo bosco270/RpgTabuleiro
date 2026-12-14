@@ -81,7 +81,12 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Maestria de armas (14/12, SRD 5.2.1): derrubar, empurrar, atrasar, enfraquecer, atormentar, raspão, trespassar e
      corte duplo. Quem empunha a arma usa; chave na mesa (ligada por padrão). As armas existentes ganharam a do SRD pelo
      nome (ajuste 3). Condições novas: derrubado e atrasado. A dica do mouse mostra a maestria junto da chance.
-   - Próximos, na ordem combinada: luz e escuridão; altura do terreno; magias de verdade (partículas).
+   - Acabamento (14/12): marcas da luta no chão (chamuscado, gelo, raio, veneno, sombra, sangue de quem cai, pegadas na
+     neve, na areia e na lama), que somem no fim do combate e giram com o mapa; tranco curto na tela no crítico e na
+     explosão que pega 5+ casas (desliga em ⚙ Ajustes); trilha pontilhada andando até a casa do mouse no modo mover.
+   - Decidido em 14/12: luz e sombra com paredes fazendo sombra ficou de fora (exagero para o projeto). Próximos:
+     condições no corpo (bolhas, chamas, gelo, estrelinhas), mantendo os emojis em cima da cabeça; depois magias com
+     efeito por tipo e customizável no editor de skill (o projeto é sandbox); altura do terreno mais para frente.
    - Chance de acerto ao mirar (13/12): % na dica do mouse para arma e magias de dano, com vantagem/desvantagem.
    - Etapa 3 (14/12): feita. O tabuleiro em Pixi virou o único; o antigo (divs + CSS) e a opção de teste saíram.
      Antes era: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa

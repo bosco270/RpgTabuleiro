@@ -1,3 +1,4 @@
+import { desgirarPos, girarPos, type Giro } from "../jogo/girar";
 import { HEROIS, corDoLado, ladoDe, usaLados } from "../jogo/lados";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -124,6 +125,8 @@ class NoBoneco {
   lw = 0; lh = 0;
   ativo = false;
   heroi = false;
+  /** Casa da última pegada (a mesma casa não marca duas vezes seguidas). */
+  ultimaPegada = "";
   vivo: boolean | null = null;
   bote: Bote | null = null;
   ultimoAtor = false;
@@ -140,6 +143,72 @@ class NoBoneco {
     this.raiz.addChild(this.sombra, this.anel, this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
     this.nome.anchor.set(0.5, 0);
     this.cond.anchor.set(0.5, 1);
+  }
+}
+
+/** Marca que fica no chão até o combate acabar (x, y em casas, no centro de onde aconteceu). */
+type Marca = { x: number; y: number; tipo: string; ang: number; seed: number; tam: number; centro?: boolean };
+/** Guardada em casas do jogo (não da tela): girar o mapa leva as marcas junto. */
+type MarcaJogo = Marca & { ax: number; ay: number };
+
+/** Elemento do golpe → marca que deixa no chão (os outros não deixam nada). */
+const MARCA_DO_ELEMENTO: Record<string, string> = { fogo: "queimado", raio: "raio", gelo: "gelo", veneno: "veneno", sombra: "sombra", maldicao: "sombra", acido: "veneno" };
+
+/** Sorteio repetível: a mesma marca sai igual sempre que o chão é redesenhado. */
+function sorteio(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Desenha uma marca no plano do chão (pixels do mundo: T por casa). */
+function desenharMarca(g: Graphics, mc: Marca) {
+  const r = sorteio(mc.seed);
+  const cx = (mc.x + 0.5) * T, cy = (mc.y + 0.5) * T, k = T * mc.tam * (mc.centro ? 1.15 : 0.85);
+  const manchas = (n: number, cor: number, alfa: number, raio: number, espalha: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, d = r() * espalha * k;
+      g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, raio * k * (0.5 + r() * 0.7), raio * k * (0.35 + r() * 0.5)).fill({ color: cor, alpha: alfa });
+    }
+  };
+  switch (mc.tipo) {
+    case "queimado":
+      // maior que a base do boneco: o chamuscado aparece em volta de quem está em cima
+      manchas(8, 0x1b130d, 0.3, 0.26, 0.34);
+      manchas(4, 0x3a1d0c, 0.26, 0.13, 0.4);
+      break;
+    case "raio":
+      manchas(3, 0x16131a, 0.3, 0.14, 0.1);
+      for (let i = 0; i < 6; i++) {
+        const a = mc.ang + i * Math.PI / 3 + (r() - 0.5) * 0.5, l = k * (0.22 + r() * 0.18);
+        g.moveTo(cx, cy).lineTo(cx + Math.cos(a) * l * 0.5 + (r() - 0.5) * k * 0.06, cy + Math.sin(a) * l * 0.5).lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l)
+          .stroke({ color: 0x1a1720, width: Math.max(1, k * 0.025), alpha: 0.45 });
+      }
+      break;
+    case "gelo":
+      manchas(4, 0xdff4ff, 0.22, 0.2, 0.18);
+      for (let i = 0; i < 5; i++) {
+        const a = mc.ang + i * 1.26, l = k * (0.12 + r() * 0.16);
+        g.moveTo(cx, cy).lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l).stroke({ color: 0xffffff, width: Math.max(1, k * 0.02), alpha: 0.5 });
+      }
+      break;
+    case "veneno": manchas(5, 0x5f8f2a, 0.22, 0.18, 0.2); break;
+    case "sombra": manchas(5, 0x24132e, 0.3, 0.18, 0.2); break;
+    case "sangue":
+      manchas(1, 0x5a0c0c, 0.5, 0.3, 0);
+      manchas(3, 0x6e1010, 0.42, 0.13, 0.32);
+      manchas(5, 0x6e1010, 0.45, 0.04, 0.45);
+      break;
+    case "pegada": {
+      // dois pés, um pouco de lado, virados para onde ele andou
+      const lado = { x: -Math.sin(mc.ang), y: Math.cos(mc.ang) }, frente = { x: Math.cos(mc.ang), y: Math.sin(mc.ang) };
+      for (const s of [-1, 1]) {
+        const px = cx + lado.x * s * T * 0.07 + frente.x * s * T * 0.08, py = cy + lado.y * s * T * 0.07 + frente.y * s * T * 0.08;
+        // pé = calcanhar + ponta, em linha com a direção
+        g.circle(px - frente.x * T * 0.03, py - frente.y * T * 0.03, T * 0.026).fill({ color: 0x34333a, alpha: 0.42 });
+        g.circle(px + frente.x * T * 0.035, py + frente.y * T * 0.035, T * 0.032).fill({ color: 0x34333a, alpha: 0.42 });
+      }
+      break;
+    }
   }
 }
 
@@ -215,7 +284,8 @@ export default function TabuleiroPixi(props: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const hospede = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
-  const camadas = useRef<{ emPe: Container; fx: Container; chaoFx: Container; agua: Graphics; nevoeiro: Container; respingos: Graphics; ceu: Container; chuva: Graphics } | null>(null);
+  const camadas = useRef<{ emPe: Container; fx: Container; chaoFx: Container; agua: Graphics; nevoeiro: Container; respingos: Graphics; ceu: Container; chuva: Graphics;
+    marcas: Graphics; trilha: Graphics } | null>(null);
   const quadro = useRef<() => void>(() => {});
   const nos = useRef(new Map<string, NoBoneco | Sprite>());
   const retangulos = useRef<Retangulo[]>([]);
@@ -233,6 +303,11 @@ export default function TabuleiroPixi(props: Props) {
   /** Último giro visto: girar troca as casas de todo mundo de uma vez, e aí ninguém desliza (a câmera é que gira). */
   const ultimoGiro = useRef<string>("");
   const calmo = useMemo(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
+  const plano = useRef<HTMLDivElement>(null);
+  const sobre = useRef<HTMLDivElement>(null);
+  /** Tranco da tela em andamento (crítico, explosão grande). */
+  const tranco = useRef<{ t0: number; forca: number } | null>(null);
+  const marcas = useRef<MarcaJogo[]>([]);
 
   // ------------------------------------------------------------ Pixi: cria uma vez
   useEffect(() => {
@@ -248,19 +323,23 @@ export default function TabuleiroPixi(props: Props) {
         const fx = new Container();
         // no plano do chão (mesma matriz do desenho do chão): brilho da água
         const chaoFx = new Container();
+        // marcas da luta no chão (queimado, gelo, sangue, pegadas), por baixo de tudo
+        const marcas = new Graphics();
         const agua = new Graphics();
         agua.blendMode = "add";
-        chaoFx.addChild(agua);
+        chaoFx.addChild(marcas, agua);
         // clima: respingos e bancos de neblina deitados no chão; chuva e neve caindo por cima de tudo
         const respingos = new Graphics();
         const nevoeiro = new Container();
-        chaoFx.addChild(respingos, nevoeiro);
+        // trilha do movimento (por onde ele vai passar), por cima do chão e debaixo dos bonecos
+        const trilha = new Graphics();
+        chaoFx.addChild(respingos, nevoeiro, trilha);
         const ceu = new Container();
         const chuva = new Graphics();
         ceu.addChild(chuva);
         a.stage.addChild(chaoFx, emPe, fx, ceu);
         app.current = a;
-        camadas.current = { emPe, fx, chaoFx, agua, nevoeiro, respingos, ceu, chuva };
+        camadas.current = { emPe, fx, chaoFx, agua, nevoeiro, respingos, ceu, chuva, marcas, trilha };
         a.ticker.add(() => quadro.current());
         setPronto(true);
       });
@@ -373,6 +452,59 @@ export default function TabuleiroPixi(props: Props) {
     fx.addChild(g);
     particulas.current.push({ g, ...p });
   }
+
+  // ------------------------------------------------------------ marcas da luta no chão (somem quando o combate acaba)
+  const giroTela = (mapa.giro ?? 0) as Giro;
+  const [largJogo, altJogo] = giroTela % 2 ? [mapa.altura, mapa.largura] : [mapa.largura, mapa.altura];
+  function marcar(mc: Omit<Marca, "seed" | "ang"> & { ang?: number }) {
+    if (calmo) return;
+    const ang = mc.ang ?? Math.random() * Math.PI * 2;
+    // casa da tela → casa do jogo (e um ponto à frente, para a direção da pegada)
+    const p = desgirarPos({ x: mc.x, y: mc.y }, giroTela, largJogo, altJogo);
+    const a = desgirarPos({ x: mc.x + Math.cos(ang), y: mc.y + Math.sin(ang) }, giroTela, largJogo, altJogo);
+    marcas.current.push({ ...mc, x: p.x, y: p.y, ax: a.x, ay: a.y, ang, seed: Math.floor(Math.random() * 1e9) });
+    if (marcas.current.length > 160) marcas.current.splice(0, marcas.current.length - 160);
+    desenharMarcas();
+  }
+  function desenharMarcas() {
+    const g = camadas.current?.marcas;
+    if (!g) return;
+    g.clear();
+    for (const mc of marcas.current) {
+      const p = girarPos({ x: mc.x, y: mc.y }, giroTela, largJogo, altJogo), a = girarPos({ x: mc.ax, y: mc.ay }, giroTela, largJogo, altJogo);
+      desenharMarca(g, { ...mc, x: p.x, y: p.y, ang: Math.atan2(a.y - p.y, a.x - p.x) });
+    }
+  }
+  /** Chão que guarda pegada de qualquer passo (neve, areia). */
+  const chaoMarca = mapa.clima === "neve" || presetAmbiente === "neve" || presetAmbiente === "deserto";
+  // golpe de fogo, gelo, raio, veneno ou sombra deixa marca onde bateu
+  const marcasVistas = useRef(new Set<string>());
+  useEffect(() => {
+    for (const c of m.cena.casas) {
+      if (marcasVistas.current.has(c.chave)) continue;
+      marcasVistas.current.add(c.chave);
+      const tipo = MARCA_DO_ELEMENTO[c.elemento];
+      if (!tipo) continue;
+      window.setTimeout(() => marcar({ x: c.pos.x, y: c.pos.y, tipo, tam: 1, centro: c.centro }), c.atraso + 120);
+    }
+    if (marcasVistas.current.size > 400) marcasVistas.current = new Set(m.cena.casas.map((c) => c.chave));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.cena.casas]);
+  // fim do combate ou mapa novo: o chão fica limpo de novo
+  const combateAtivo = !!mesa.combate?.ativo;
+  useEffect(() => {
+    if (combateAtivo) return;
+    marcas.current = [];
+    desenharMarcas();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combateAtivo, mapa.largura, mapa.altura, mapa.imagemFundo]);
+  // tranco: crítico ou explosão grande (quem desligou animações, ou o tranco nos ajustes, não sente)
+  useEffect(() => {
+    const tr = m.cena.tranco;
+    if (!tr || calmo) return;
+    try { if (localStorage.getItem("rpg-tabuleiro:tremer") === "nao") return; } catch { /* sem armazenamento: treme */ }
+    tranco.current = { t0: performance.now(), forca: tr.forca };
+  }, [m.cena.tranco?.chave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function ambienteQuadro(agora: number, dt: number) {
     const cam_ = camadas.current;
@@ -557,6 +689,34 @@ export default function TabuleiroPixi(props: Props) {
   }
 
   // ------------------------------------------------------------ cada quadro: deslizar, bote, golpe, tombo, base pulsando, partículas
+  /** Trilha pontilhada andando até a casa do mouse, no modo mover. */
+  const caminho = m.previa.caminho;
+  const ator0Tam = props.ator ? tamanhoDe(props.ator) : 1;
+  function trilhaQuadro(agora: number) {
+    const g = camadas.current?.trilha;
+    if (!g) return;
+    g.clear();
+    if (!caminho || caminho.length < 2) return;
+    const t = ator0Tam;
+    const pts = caminho.map((c) => ({ x: (c.x + t / 2) * T, y: (c.y + t / 2) * T }));
+    const passo = T * 0.22, fase = calmo ? 0 : (agora / 600) % 1;
+    // pontos igualmente espaçados ao longo do caminho, andando para a frente
+    let sobra = passo * (1 - fase);
+    for (let i = 1; i < pts.length; i++) {
+      const a0 = pts[i - 1], a1 = pts[i];
+      const L = Math.hypot(a1.x - a0.x, a1.y - a0.y);
+      let d = sobra;
+      while (d < L) {
+        const f = d / L;
+        g.circle(a0.x + (a1.x - a0.x) * f, a0.y + (a1.y - a0.y) * f, T * 0.045).fill({ color: 0xfff1c2, alpha: 0.85 });
+        d += passo;
+      }
+      sobra = d - L;
+    }
+    const fim = pts[pts.length - 1];
+    g.circle(fim.x, fim.y, T * 0.16 * t).stroke({ color: 0xfff1c2, width: T * 0.04, alpha: 0.9 });
+  }
+
   let ultimoQuadro = performance.now();
   quadro.current = () => {
     const agora = performance.now();
@@ -640,6 +800,7 @@ export default function TabuleiroPixi(props: Props) {
             if (no.tombo.depois) no.sprite.texture = no.tombo.depois;
             no.corpo.filters = [filtroCaido];
             poeira(no.pos.x, no.pos.y);
+            marcar({ x: no.pos.x, y: no.pos.y, tipo: "sangue", tam: Math.max(1, no.lw / Math.max(1, cp * 1.3)) });
             no.tombo = null;
           }
         }
@@ -670,6 +831,20 @@ export default function TabuleiroPixi(props: Props) {
       ambienteQuadro(agora, dt);
     }
     climaQuadro(agora, dt);
+    trilhaQuadro(agora);
+    // tranco: meio segundo de tela tremendo, cada vez mais fraco
+    const tr = tranco.current;
+    let dx = 0, dy = 0;
+    if (tr) {
+      const e = (agora - tr.t0) / 380;
+      if (e >= 1) tranco.current = null;
+      else {
+        const amp = 7 * tr.forca * (1 - e) * (1 - e);
+        dx = Math.sin(agora / 17) * amp; dy = Math.cos(agora / 23) * amp * 0.7;
+      }
+    }
+    const desloc = dx || dy ? `${dx.toFixed(1)}px ${dy.toFixed(1)}px` : "";
+    for (const el of [plano.current, hospede.current, sobre.current]) if (el && el.style.translate !== desloc) el.style.translate = desloc;
     // partículas
     const vivas: Particula[] = [];
     for (const pt of particulas.current) {
@@ -761,6 +936,7 @@ export default function TabuleiroPixi(props: Props) {
     const girou = giroAgora !== ultimoGiro.current;
     ultimoGiro.current = giroAgora;
     if (girou) {
+      desenharMarcas();
       for (const no of nos.current.values()) if (no instanceof NoBoneco) no.pos = null;
       // faíscas que estavam no ar ficariam na casa errada: some com elas
       for (const pt of particulas.current) pt.g.destroy();
@@ -805,7 +981,18 @@ export default function TabuleiroPixi(props: Props) {
       if (texAgora && no.sprite.texture !== texAgora) no.sprite.texture = texAgora;
       no.sprite.visible = !!texAgora;
 
-      no.alvo = { x: m.px(p) + (t - 1) / 2, y: m.py(p) + (t - 1) / 2 };
+      const novoAlvo = { x: m.px(p) + (t - 1) / 2, y: m.py(p) + (t - 1) / 2 };
+      // pegadas: andando na neve, na areia ou na lama, cada casa deixada para trás fica marcada
+      if (m.andando[p.id] && no.pos && !girou && (no.alvo.x !== novoAlvo.x || no.alvo.y !== novoAlvo.y)) {
+        const deixou = { x: Math.round(no.alvo.x - (t - 1) / 2), y: Math.round(no.alvo.y - (t - 1) / 2) };
+        const naLama = mapa.superficies.some((q) => q.tipo === "lama" && q.x === deixou.x && q.y === deixou.y);
+        const kp = `${deixou.x},${deixou.y}`;
+        if ((chaoMarca || naLama) && no.ultimaPegada !== kp) {
+          no.ultimaPegada = kp;
+          marcar({ x: no.alvo.x, y: no.alvo.y, tipo: "pegada", tam: 1, ang: Math.atan2(novoAlvo.y - no.alvo.y, novoAlvo.x - no.alvo.x) });
+        }
+      }
+      no.alvo = novoAlvo;
       no.andando = !!m.andando[p.id];
       no.ativo = ativo && vivo;
       no.heroi = ladoDe(p) === HEROIS && vivo;
@@ -952,7 +1139,7 @@ export default function TabuleiroPixi(props: Props) {
   return (
     <div className={`tabuleiro-caixa tabuleiro-pixi modo-${modo.tipo}`} ref={caixa}>
       {/* chão: o mesmo desenho do tabuleiro de sempre, na posição da câmera */}
-      <div className="plano-pixi" style={{
+      <div className="plano-pixi" ref={plano} style={{
         width: W, height: H, transform: matrizChao,
         background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, T),
         filter: [borrao > 0.05 && !calmo ? `blur(${(borrao * 1.6).toFixed(2)}px)` : "",
@@ -963,7 +1150,7 @@ export default function TabuleiroPixi(props: Props) {
         {m.efeitoCasas}
       </div>
       <div className="pixi-hospede" ref={hospede} />
-      <div className="pixi-sobre">
+      <div className="pixi-sobre" ref={sobre}>
         {m.cena.numeros.map((n) => {
           const p = mesa.personagens.find((x) => x.id === n.alvoId);
           if (!p || p.x === null || p.y === null) return null;

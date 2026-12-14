@@ -9,7 +9,7 @@ import type { Consumivel, ItemInventario, Mesa, Personagem, Pos, Skill } from ".
 import type { Cena } from "../jogo/efeitos";
 import { chanceArma, chanceSkill } from "../jogo/chance";
 import type { Ping } from "../estado";
-import { alcancaveis, area, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
+import { alcancaveis, area, caminhoAte, chave, corpo, distanciaCorpos, linhaDeVisao, maisPerto, melhorPar, tamanhoDe, validarMira } from "../jogo/grade";
 import { fundoCss, fundoProprio } from "../jogo/fundos";
 import { comArma } from "../jogo/dnd";
 import { useAndando } from "../jogo/andar";
@@ -169,7 +169,9 @@ export function useMiolo(props: Props, tamanho: number) {
   const previa = useMemo(() => {
     const casas = new Map<string, string>(); // chave -> classe css
     let dica: string | null = null;
-    if (!posAtor || !ator) return { casas, dica };
+    /** Mover: por onde ele vai passar até a casa do mouse (o tabuleiro desenha a trilha). */
+    let caminho: Pos[] | null = null;
+    if (!posAtor || !ator) return { casas, dica, caminho };
     const tAtor = tamanhoDe(ator);
 
     if (modo.tipo === "mover" && estadoAtor) {
@@ -190,7 +192,10 @@ export function useMiolo(props: Props, tamanho: number) {
         const c = custos.get(chave(hover.x, hover.y));
         // mostra o corpo inteiro onde ele vai parar
         if (c !== undefined && c > 0 && tAtor > 1) for (const k of corpo(hover, tAtor)) casas.set(chave(k.x, k.y), "alvo-valido");
-        if (c !== undefined && c > 0) dica = `${c} de movimento${c < gratis ? ` · sobram ${gratis - c}` : ""}`;
+        if (c !== undefined && c > 0) {
+          dica = `${c} de movimento${c < gratis ? ` · sobram ${gratis - c}` : ""}`;
+          caminho = caminhoAte(mapa, posAtor, hover, inimigos, ocupadas, gratis, tAtor);
+        }
       }
     }
 
@@ -247,7 +252,7 @@ export function useMiolo(props: Props, tamanho: number) {
         }
       }
     }
-    return { casas, dica };
+    return { casas, dica, caminho };
   }, [modo, hover, ator, posAtor?.x, posAtor?.y, estadoAtor, mapa, porCasa, vivos, mesa.equipamentos]);
 
 

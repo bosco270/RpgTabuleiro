@@ -73,6 +73,32 @@ export const TERRENO_DIFICIL = new Set(["lama"]);
 
 /** Custo mínimo para chegar em cada casa (diagonal alternada, sem cortar quina). */
 export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number, tam = 1) {
+  return buscaCaminhos(m, origem, inimigos, ocupadas, custoMax, tam).custos;
+}
+
+/**
+ * As casas por onde ele passa até o destino (origem e destino inclusive), pelo caminho mais barato.
+ * Null se não dá para chegar. É só para desenhar a prévia: quem decide o movimento é o servidor.
+ */
+export function caminhoAte(m: Mapa, origem: Pos, destino: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number, tam = 1): Pos[] | null {
+  const { dist, pai } = buscaCaminhos(m, origem, inimigos, ocupadas, custoMax, tam);
+  let melhor: string | null = null, custo = Infinity;
+  for (const p of [0, 1]) {
+    const k = `${destino.x},${destino.y},${p}`;
+    const c = dist.get(k);
+    if (c !== undefined && c < custo) { custo = c; melhor = k; }
+  }
+  if (!melhor) return null;
+  const r: Pos[] = [];
+  for (let k: string | undefined = melhor; k; k = pai.get(k)) {
+    const [x, y] = k.split(",").map(Number);
+    r.push({ x, y });
+    if (r.length > 200) break;
+  }
+  return r.reverse();
+}
+
+function buscaCaminhos(m: Mapa, origem: Pos, inimigos: Set<string>, ocupadas: Set<string>, custoMax: number, tam: number) {
   const bloq = obstaculos(m);
   // corpo grande: a ponta só passa onde o corpo inteiro cabe
   const obst = (x: number, y: number) => tam === 1 ? !dentro(m, x, y) || bloq.has(chave(x, y))
@@ -82,6 +108,7 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
   const dificeis = new Set((m.superficies ?? []).filter((s) => TERRENO_DIFICIL.has(s.tipo)).map((s) => chave(s.x, s.y)));
   const dificil = (x: number, y: number) => dificeis.size > 0 && corpo({ x, y }, tam).some((c) => dificeis.has(chave(c.x, c.y)));
   const dist = new Map<string, number>();
+  const pai = new Map<string, string>();
   const fila: [number, number, number, number][] = [[0, origem.x, origem.y, 0]];
   dist.set(`${origem.x},${origem.y},0`, 0);
   while (fila.length) {
@@ -99,7 +126,7 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
         if (nd > custoMax) continue;
         const np = diag ? 1 - p : p;
         const k = `${nx},${ny},${np}`;
-        if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); fila.push([nd, nx, ny, np]); }
+        if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); pai.set(k, `${x},${y},${p}`); fila.push([nd, nx, ny, np]); }
       }
   }
   const r = new Map<string, number>();
@@ -109,7 +136,7 @@ export function alcancaveis(m: Mapa, origem: Pos, inimigos: Set<string>, ocupada
     if (corpo({ x, y }, tam).some((c) => ocupadas.has(chave(c.x, c.y)))) continue;
     if (c < (r.get(ck) ?? Infinity)) r.set(ck, c);
   }
-  return r;
+  return { custos: r, dist, pai };
 }
 
 export function reta(a: Pos, b: Pos): Pos[] {

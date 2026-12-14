@@ -182,6 +182,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     try { localStorage.setItem("rpg-tabuleiro:tema", t); } catch { /* ignora */ }
   };
   const [animar, setAnimar] = useState(() => localStorage.getItem("rpg-tabuleiro:animar") !== "nao");
+  const [tremer, setTremer] = useState(() => { try { return localStorage.getItem("rpg-tabuleiro:tremer") !== "nao"; } catch { return true; } });
 
   const avisar = useCallback((texto: string, tipo: Aviso["tipo"] = "erro") => {
     const id = Date.now() + Math.random();
@@ -490,6 +491,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
             {ajustes && (
               <div className="ajustes-lista" onMouseLeave={() => setAjustes(false)}>
                 <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
+                <button onClick={() => { const v = !tremer; setTremer(v); try { localStorage.setItem("rpg-tabuleiro:tremer", v ? "sim" : "nao"); } catch { /* só não lembra */ } }}
+                  title="A tela treme de leve num crítico ou numa explosão grande">{tremer ? "✓ Tela treme no crítico" : "Tela parada no crítico"}</button>
                 <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
                 <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
                 <button onClick={() => { setAjustes(false); setPrompts({}); }}>✨ Prompts para IA</button>

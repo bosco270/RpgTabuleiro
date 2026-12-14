@@ -30,6 +30,8 @@ export interface Cena {
   casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number }[];
   /** Flecha ou bola de magia voando de quem age até a mira. */
   projetil: { chave: string; de: Pos; para: Pos; elemento: string; ms: number } | null;
+  /** Tranco na tela no impacto: crítico (forte) ou explosão que pega muita gente (leve). */
+  tranco: { chave: string; forca: number } | null;
   /**
    * Dano/cura que já aconteceu no servidor mas ainda não "bateu" na tela.
    * A vida mostrada é a vida atual menos isso: assim ninguém cai antes do golpe chegar.
@@ -37,7 +39,7 @@ export interface Cena {
   aindaNao: Record<number, number>;
 }
 
-const VAZIA: Omit<Cena, "aindaNao"> = { atores: {}, atingidos: {}, numeros: [], casas: [], projetil: null };
+const VAZIA: Omit<Cena, "aindaNao"> = { atores: {}, atingidos: {}, numeros: [], casas: [], projetil: null, tranco: null };
 
 /** Elementos que viajam até o alvo quando ele está longe. */
 const VOAM = new Set(["flecha", "fogo", "gelo", "raio", "sombra", "veneno", "luz", "maldicao"]);
@@ -150,7 +152,9 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
         atingidos[pid] = "errou";
         numeros.push({ chave: `${id}-e${pid}`, alvoId: pid, valor: 0, rotulo: a.errou?.includes(pid) ? "errou" : "resistiu" });
       }
-      setCena((c) => ({ ...c, atingidos, numeros }));
+      const doeu = Object.values(a.vida).some((v) => v < 0);
+      const forca = a.critico && doeu ? 1 : doeu && a.casas.length >= 5 ? 0.55 : 0;
+      setCena((c) => ({ ...c, atingidos, numeros, tranco: forca ? { chave: `${id}-t`, forca } : null }));
     });
     t(BOTE + IMPACTO + 250, () => setCena((c) => ({ ...c, atores: {} })));
     t(FIM + voo, () => {
