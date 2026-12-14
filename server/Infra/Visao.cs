@@ -68,7 +68,7 @@ public static class Visao
             }),
             Bau = mestre ? m.Bau : null,
             m.Ambiente,
-            NotasMestre = mestre ? m.NotasMestre : null,
+            Topicos = mestre ? m.Topicos : null,
             MapasSalvos = mestre ? m.MapasSalvos : null,
             m.Sistema,
             m.SorteSuave,

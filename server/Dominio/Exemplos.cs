@@ -472,7 +472,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 3;
+    public const int AjustesAtuais = 4;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -504,6 +504,7 @@ public static class Exemplos
         if (m.AjustesFeitos < 2) LiberarNaCriacao(m);
         // 3 (14/12/2026): maestria de armas: as armas que já existem ganham a do SRD pelo nome
         if (m.AjustesFeitos < 3) MaestriasPadrao(m);
+        if (m.AjustesFeitos < 4) Caderno.Migrar(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

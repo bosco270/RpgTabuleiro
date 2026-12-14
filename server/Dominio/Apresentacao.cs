@@ -181,8 +181,8 @@ public static class Apresentacao
         m.Diario.Add(new PaginaDiario { Id = m.NovoId(), Titulo = "Sessão 1: O Sino de Pedravelha", Texto = "O grupo recebeu a carta do prefeito e pegou a estrada para o vale." });
 
         // ------------------------------------------------ roteiro do mestre (notas)
-        m.NotasMestre = Roteiro;
-        MotorCombate.Registrar(m, "narracao", "📜 Aventura de apresentação: O Sino de Pedravelha. Mestre: o roteiro está em Jogar → 🎭 Ao vivo → Minhas anotações (⤢ Expandir abre grande).");
+        Caderno.NovaNota(m, Caderno.Topico(m, "Roteiro"), "O Sino de Pedravelha").Texto = Roteiro;
+        MotorCombate.Registrar(m, "narracao", "📜 Aventura de apresentação: O Sino de Pedravelha. Mestre: o roteiro está em Jogar → 🎭 Ao vivo → Minhas anotações → Roteiro (⤢ Expandir abre grande).");
     }
 
     private const string Roteiro = """

@@ -382,6 +382,23 @@ Teste("imagem de item só aceita envio de item da mesa", () =>
     Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("/uploads/abc/bonecos/x.png") == null, "aceitou imagem que não é de item");
     Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("/uploads/../../etc/itens/x") == null, "aceitou caminho com ..");
 });
+Teste("caderno: anotações antigas viram nota, tópico é criado uma vez e a nota acha o tópico", () =>
+{
+    var m = new Mesa { NotasMestre = "o vilão é o prefeito" };
+    Caderno.Migrar(m);
+    Verdade(m.NotasMestre == "" && m.Topicos.Count == 1 && m.Topicos[0].Nome == "Geral", "não criou o tópico Geral");
+    Verdade(m.Topicos[0].Notas.Single().Texto == "o vilão é o prefeito", "perdeu o texto antigo");
+    Caderno.Migrar(m);
+    Verdade(m.Topicos[0].Notas.Count == 1, "migrou duas vezes");
+    var t = Caderno.Topico(m, "geral");
+    Verdade(m.Topicos.Count == 1 && t == m.Topicos[0], "criou tópico repetido");
+    var n = Caderno.NovaNota(m, Caderno.Topico(m, "Sessões"), "   ");
+    Verdade(n.Titulo == "Nova nota", "título vazio");
+    Verdade(Caderno.Achar(m, n.Id).topico.Nome == "Sessões", "não achou o tópico da nota");
+    Verdade(Caderno.Titulo(new string('x', 200), "") .Length == Caderno.MaxTitulo, "título sem limite");
+    var vazia = new Mesa(); Caderno.Migrar(vazia);
+    Verdade(vazia.Topicos.Count == 0, "criou tópico sem ter anotação");
+});
 Skill Chamar(int quantos, int turnos) => new()
 {
     Id = 60, Nome = "Chamar", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Invocacao, Formato = FormatoArea.Alvo, Alcance = 2,

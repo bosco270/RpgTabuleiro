@@ -105,7 +105,12 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Decidido em 10/12: não fazer agora o botão de trocar o link nem o nome do mestre na crônica. Fica para a fase de
   contas e segurança (convidar co-mestre pela conta, com opção de retirar).
 
-*Assistência ao mestre*
+*Assistência ao mestre (começou em 14/12; ordem: caderno, gerador de NPC, checklist, painel da sessão)*
+- Caderno (feito em 14/12): "Minhas anotações" virou tópicos com notas dentro, só dois níveis (decidido: pasta dentro
+  de pasta não precisa). Busca, até 3 notas fixadas (vão para o painel da sessão), mover entre tópicos, salva sozinho.
+  O texto antigo virou a nota "Anotações gerais" no tópico "Geral" (ajuste 4). Ficha de NPC e lugar fica no wiki,
+  não nas notas (decidido: um lugar só para cada coisa).
+- Gerador de NPC: cria o verbete no wiki já escondido dos jogadores (nome, aparência, jeito, segredo, gancho).
 - Painel da sessão: próximos encontros, NPCs da cena, itens a entregar e notas num lugar só.
 - Encontro com um clique: monstros posicionados, terreno e saque já ligados ao encontro.
 - Gerador rápido: nome de NPC, taverna, gancho ou saque aleatório para quando o grupo foge do roteiro.
@@ -144,8 +149,7 @@ O que mudou por causa disso:
   inspiradas no 5e; não um gerenciador de mesa genérico nem "D&D". README, Guia, REGRAS e textos do app ajustados.
 - Público-alvo: quem está começando e quem curte RPG tático de computador. Mestre veterano que quer 5e completo
   não é o alvo (Foundry e Roll20 já atendem bem).
-- Ideias anotadas (nada decidido): maestria de armas do SRD 5.2.1 (combina com o construtor);
-  um modo "dados na mesa" (descartado em 13/12).
+- Maestria de armas do SRD 5.2.1: feita em 14/12. Modo "dados na mesa": descartado em 13/12.
 
 ## Decisões
 

@@ -1,6 +1,6 @@
 import { EnviarImagemItem, IconeItem } from "./ImagemItem";
 import { densidadeNevoa } from "./Tabuleiro";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
 import type { Modo } from "./Tabuleiro";
@@ -10,6 +10,7 @@ import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
 import { abrirResumo } from "./ResumoCombate";
 import { SecaoSistema } from "./Dnd";
+import { SecaoNotas } from "./Caderno";
 import { SEIS, avaliarConsumivel, custoDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -257,46 +258,6 @@ export function SecaoAmbiente({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
   );
 }
 
-/** Anotações do mestre: salvam sozinhas um pouco depois de parar de digitar. */
-export function SecaoNotas({ mesa, chamar, linhas = 10 }: { mesa: Mesa; chamar: Chamar; linhas?: number }) {
-  const [notas, setNotas] = useState(mesa.notasMestre ?? "");
-  const salvo = useRef(mesa.notasMestre ?? "");
-  useEffect(() => {
-    if (notas === salvo.current) return;
-    const t = setTimeout(() => { salvo.current = notas; chamar("PUT", "/notas", { valor: notas }); }, 900);
-    return () => clearTimeout(t);
-  }, [notas, chamar]);
-  const [grande, setGrande] = useState(false);
-  useEffect(() => {
-    if (!grande) return;
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setGrande(false); };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [grande]);
-  const dica = "Segredos, ganchos, o roteiro da sessão... Só você vê. Salva sozinho.";
-  return (
-    <section className="secao">
-      <div className="secao-titulo">
-        <h3>Minhas anotações</h3>
-        <button type="button" className="link" onClick={() => setGrande(true)} title="Abrir grande, no meio da tela">⤢ Expandir</button>
-      </div>
-      {grande ? <p className="sutil">Aberto no meio da tela.</p> : (
-        <textarea className="notas" rows={linhas} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder={dica} />
-      )}
-      {grande && (
-        // janela solta, sem escurecer o resto: dá para ler o roteiro e continuar mexendo no baú e no tabuleiro
-        <div className="notas-grande" role="dialog" aria-label="Minhas anotações">
-          <header>
-            <h2>Minhas anotações</h2>
-            <span className="sutil">Salva sozinho · Esc fecha</span>
-            <button type="button" className="botao" onClick={() => setGrande(false)}>⤡ Encolher</button>
-          </header>
-          <textarea autoFocus value={notas} onChange={(e) => setNotas(e.target.value)} placeholder={dica} />
-        </div>
-      )}
-    </section>
-  );
-}
 
 export function SecaoBackup({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const baixar = async (caminho: string, nome: string) => {

@@ -179,7 +179,7 @@ function Mestre() {
         <dt>🗺️ Mapa</dt>
         <dd>Tamanho do tabuleiro, cenário (árvores, muros, pedras, lagos…), clima, névoa e mapas salvos para trocar de lugar entre uma luta e outra.</dd>
         <dt>📒 Mesa</dt>
-        <dd>Sorte suave para quem está começando, propostas de skill dos jogadores, anotações, backup e biblioteca.</dd>
+        <dd>Sorte suave para quem está começando, propostas de skill dos jogadores, anotações em tópicos (⤢ Expandir abre o caderno, com busca e notas fixadas), backup e biblioteca.</dd>
       </dl>
       <p className="sutil">
         A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do 5e e avisa quando algo está forte ou

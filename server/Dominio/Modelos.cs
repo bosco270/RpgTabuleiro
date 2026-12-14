@@ -69,7 +69,10 @@ public class Mesa
     [System.Text.Json.Serialization.JsonIgnore] public Dictionary<int, int> VidaDeNivel { get; } = new();
     /// <summary>Som ambiente para a mesa toda: "", chuva, fogueira, vento, taverna, floresta, masmorra.</summary>
     public string Ambiente { get; set; } = "";
+    /// <summary>Texto único das anotações antigas. Só serve para migrar (ajuste 4) para os tópicos.</summary>
     public string NotasMestre { get; set; } = "";
+    /// <summary>Caderno do mestre: tópicos com notas dentro (dois níveis só). Só o mestre vê.</summary>
+    public List<TopicoNotas> Topicos { get; set; } = new();
     /// <summary>
     /// Sempre "dnd". O padrão "legado" fica só para reconhecer arquivo antigo (sem o campo) e convertê-lo
     /// ao carregar (RegrasDnd.ConverterLegado); o motor do Legado saiu do jogo.
@@ -628,6 +631,22 @@ public class Comentario
     public string? Cor { get; set; }
     public string Texto { get; set; } = "";
     public DateTime Quando { get; set; } = DateTime.UtcNow;
+}
+
+public class TopicoNotas
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+    public List<Nota> Notas { get; set; } = new();
+}
+
+public class Nota
+{
+    public int Id { get; set; }
+    public string Titulo { get; set; } = "";
+    public string Texto { get; set; } = "";
+    /// <summary>Fixada aparece no painel da sessão.</summary>
+    public bool Fixada { get; set; }
 }
 
 public class Verbete

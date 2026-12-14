@@ -231,7 +231,8 @@ export interface Mesa {
   /** Só o mestre: o baú de eventos preparados. */
   bau?: EventoBau[] | null;
   ambiente: string;
-  notasMestre: string | null;
+  /** Só o mestre: o caderno (tópicos com notas). */
+  topicos?: TopicoNotas[] | null;
   /** Só o mestre: mapas de batalha guardados. */
   mapasSalvos?: MapaSalvo[] | null;
   /** Jogadores podem propor skills para os próprios personagens. */
@@ -325,3 +326,6 @@ export interface Arquetipo {
   ataquesExtras: number; deslocamento: number;
   armaId: number | null; armaduraId: number | null; secundariaId: number | null;
 }
+
+export interface Nota { id: number; titulo: string; texto: string; fixada: boolean }
+export interface TopicoNotas { id: number; nome: string; notas: Nota[] }
