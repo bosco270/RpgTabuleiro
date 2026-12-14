@@ -120,6 +120,7 @@ class NoBoneco {
   descida = 0;
   lw = 0; lh = 0;
   ativo = false;
+  heroi = false;
   vivo: boolean | null = null;
   bote: Bote | null = null;
   ultimoAtor = false;
@@ -162,6 +163,29 @@ const texSombra = (() => {
   };
 })();
 
+type Gota = { x: number; y: number; v: number; l: number };
+type Floco = { x: number; y: number; z: number; fase: number };
+type Respingo = { x: number; y: number; t: number };
+
+/** Nuvem macia para a neblina (manchas brancas sobrepostas, bordas sumindo). */
+const texNuvem = (() => {
+  let t: Texture | null = null;
+  return () => {
+    if (t) return t;
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext("2d")!;
+    for (let i = 0; i < 46; i++) {
+      const x = 40 + Math.random() * 176, y = 30 + Math.random() * 68, r = 18 + Math.random() * 34;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(235,238,242,.22)"); g.addColorStop(1, "rgba(235,238,242,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    t = Texture.from(c);
+    return t;
+  };
+})();
+
 /** O que vive no ar de cada fundo pronto. */
 const AMBIENTE: Record<string, "folha" | "vaga" | "poeira" | "areia" | undefined> = {
   campo: "folha", floresta: "vaga", masmorra: "poeira", taverna: "poeira", deserto: "areia",
@@ -188,7 +212,7 @@ export default function TabuleiroPixi(props: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const hospede = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
-  const camadas = useRef<{ emPe: Container; fx: Container; chaoFx: Container; agua: Graphics } | null>(null);
+  const camadas = useRef<{ emPe: Container; fx: Container; chaoFx: Container; agua: Graphics; nevoeiro: Container; respingos: Graphics; ceu: Container; chuva: Graphics } | null>(null);
   const quadro = useRef<() => void>(() => {});
   const nos = useRef(new Map<string, NoBoneco | Sprite>());
   const retangulos = useRef<Retangulo[]>([]);
@@ -199,6 +223,10 @@ export default function TabuleiroPixi(props: Props) {
   const projecao = useRef<{ centroCasa: (x: number, y: number) => { X: number; Y: number }; casaPx: number }>({ centroCasa: () => ({ X: 0, Y: 0 }), casaPx: 1 });
   const particulas = useRef<Particula[]>([]);
   const balanco = useRef(new Map<string, { tipo: string; fase: number }>());
+  const luz = useRef<HTMLCanvasElement>(null);
+  const clarao = useRef<HTMLDivElement>(null);
+  const tempo = useRef<{ tipo: string; gotas: Gota[]; flocos: Floco[]; nuvens: Sprite[]; respingos: Respingo[]; proximoRaio: number; raio: number }>(
+    { tipo: "", gotas: [], flocos: [], nuvens: [], respingos: [], proximoRaio: 0, raio: 0 });
   /** Último giro visto: girar troca as casas de todo mundo de uma vez, e aí ninguém desliza (a câmera é que gira). */
   const ultimoGiro = useRef<string>("");
   const calmo = useMemo(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
@@ -220,9 +248,16 @@ export default function TabuleiroPixi(props: Props) {
         const agua = new Graphics();
         agua.blendMode = "add";
         chaoFx.addChild(agua);
-        a.stage.addChild(chaoFx, emPe, fx);
+        // clima: respingos e bancos de neblina deitados no chão; chuva e neve caindo por cima de tudo
+        const respingos = new Graphics();
+        const nevoeiro = new Container();
+        chaoFx.addChild(respingos, nevoeiro);
+        const ceu = new Container();
+        const chuva = new Graphics();
+        ceu.addChild(chuva);
+        a.stage.addChild(chaoFx, emPe, fx, ceu);
         app.current = a;
-        camadas.current = { emPe, fx, chaoFx, agua };
+        camadas.current = { emPe, fx, chaoFx, agua, nevoeiro, respingos, ceu, chuva };
         a.ticker.add(() => quadro.current());
         setPronto(true);
       });
@@ -277,6 +312,7 @@ export default function TabuleiroPixi(props: Props) {
   // borrão do giro: mais forte no meio da volta, quando gira mais rápido; zero parado
   const progressoGiro = 1 - Math.min(1, Math.abs(angGiro) / 90);
   const borrao = angGiro === 0 ? 0 : 4 * progressoGiro * (1 - progressoGiro);
+  const climaAtual = mapa.clima ?? "";
   const matrizChao = (() => {
     const a = s * M.a, b = s * M.b, c = s * M.c, d = s * M.d;
     const cx = W / 2, cy = H / 2;
@@ -384,6 +420,137 @@ export default function TabuleiroPixi(props: Props) {
       particula({ cx, cy, ox: 0, oy: -0.4 - Math.random() * 1.2, vx: (Math.random() - 0.5) * 0.08, vy: -0.03, grav: 0, vida: 8, total: 8, raio: 0.018, cresce: 0, jeito: "poeira", fase, ambiente: true }, 0xe8dcc0, true);
     else
       particula({ cx, cy, ox: -0.5, oy: -0.15 - Math.random() * 0.3, vx: 0.9 + Math.random() * 0.6, vy: 0, grav: 0, vida: 2.2, total: 2.2, raio: 0.012, cresce: 0, ambiente: true }, 0xf2d79a, false);
+  }
+
+  // ------------------------------------------------------------ clima: noite, entardecer, chuva, neblina, neve
+  const fogos = useMemo(() => mapa.superficies.filter((q) => q.tipo === "fogo"), [mapa]);
+
+  function climaQuadro(agora: number, dt: number) {
+    const cam_ = camadas.current;
+    if (!cam_) return;
+    const { centroCasa: proj, casaPx: cp } = projecao.current;
+    const est = tempo.current;
+    const cv = luz.current;
+    const w = caixa.current?.clientWidth ?? 0, h = caixa.current?.clientHeight ?? 0;
+
+    // trocou o clima: limpa o que era do anterior
+    if (est.tipo !== climaAtual) {
+      est.tipo = climaAtual;
+      est.gotas = []; est.flocos = []; est.respingos = [];
+      for (const n of est.nuvens) n.destroy();
+      est.nuvens = [];
+      cam_.chuva.clear(); cam_.respingos.clear();
+      if (climaAtual === "neblina") {
+        // bancos de neblina deitados no chão (giram e dão zoom junto com o mapa)
+        for (let i = 0; i < 10; i++) {
+          const n = new Sprite(texNuvem());
+          n.anchor.set(0.5);
+          n.width = T * (5 + Math.random() * 6); n.height = n.width * (0.5 + Math.random() * 0.3);
+          n.position.set(Math.random() * mapa.largura * T, Math.random() * mapa.altura * T);
+          n.alpha = 0.55 + Math.random() * 0.35;
+          cam_.nevoeiro.addChild(n);
+          est.nuvens.push(n);
+        }
+      }
+      est.proximoRaio = agora + 6000 + Math.random() * 8000;
+    }
+
+    // ---- cor e luz: um canvas por cima de tudo, multiplicando (o chão e os bonecos escurecem juntos)
+    const ctx = cv?.getContext("2d");
+    if (cv && ctx) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const tinta: Record<string, string> = { noite: "#2b3660", chuva: "#a9b4c4", neblina: "#d9dde2", neve: "#e3ebf5" };
+      if (climaAtual === "crepusculo") {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        // céu de fim de tarde: dourado em cima, rosado no meio, lilás embaixo (claro o bastante para não virar noite)
+        g.addColorStop(0, "#ffd29a"); g.addColorStop(0.55, "#f6b9a2"); g.addColorStop(1, "#c79ab8");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      } else if (tinta[climaAtual]) { ctx.fillStyle = tinta[climaAtual]; ctx.fillRect(0, 0, w, h); }
+      // de noite (e, mais fraco, no fim de tarde) cada herói leva uma luz quente; o fogo no chão também ilumina
+      if (climaAtual === "noite" || climaAtual === "crepusculo") {
+        const forte = climaAtual === "noite" ? 1 : 0.5;
+        const tremer = (f: number) => 1 + (calmo ? 0 : Math.sin(agora / 90 + f) * 0.03 + Math.sin(agora / 37 + f * 3) * 0.02);
+        const acender = (x: number, y: number, raio: number, r: number, g: number, b: number) => {
+          const gr = ctx.createRadialGradient(x, y, 0, x, y, raio);
+          gr.addColorStop(0, `rgba(${r},${g},${b},${forte})`);
+          gr.addColorStop(0.45, `rgba(${r},${g},${b},${0.55 * forte})`);
+          gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, raio, 0, Math.PI * 2); ctx.fill();
+        };
+        for (const no of nos.current.values()) {
+          if (!(no instanceof NoBoneco) || !no.heroi) continue;
+          acender(no.raiz.x, no.raiz.y - no.lh * 0.35, cp * 3.2 * tremer(no.raiz.x), 255, 236, 200);
+        }
+        for (const q of fogos) {
+          const c = proj(q.x + 0.5, q.y + 0.5);
+          acender(c.X, c.Y, cp * 2.2 * tremer(q.x * 7 + q.y), 255, 196, 130);
+        }
+        // cantos mais escuros
+        const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+        v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(10,10,30,${0.45 * forte})`);
+        ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+      }
+    }
+
+    // ---- relâmpago na chuva: dois clarões seguidos, de tempos em tempos
+    const cl = clarao.current;
+    if (cl) {
+      if (climaAtual === "chuva" && !calmo && agora > est.proximoRaio) {
+        est.raio = agora; est.proximoRaio = agora + 7000 + Math.random() * 12000;
+      }
+      const e = agora - est.raio;
+      const brilho = e > 700 ? 0 : e < 80 ? 0.55 : e < 160 ? 0.1 : e < 260 ? 0.4 : 0.4 * (1 - (e - 260) / 440);
+      cl.style.opacity = String(Math.max(0, brilho));
+    }
+
+    // ---- chuva: riscos inclinados pelo vento e respingos no chão
+    const ch = cam_.chuva;
+    ch.clear();
+    if (climaAtual === "chuva" && !calmo) {
+      const alvo = Math.round((w * h) / 4200);
+      while (est.gotas.length < alvo) est.gotas.push({ x: Math.random() * w, y: Math.random() * h, v: 900 + Math.random() * 500, l: 14 + Math.random() * 14 });
+      const vento = 0.22;
+      for (const g of est.gotas) {
+        g.y += g.v * dt; g.x += g.v * vento * dt;
+        if (g.y > h || g.x > w + 20) {
+          if (Math.random() < 0.35) est.respingos.push({ x: Math.random() * mapa.largura * T, y: Math.random() * mapa.altura * T, t: 0 });
+          g.y = -g.l - Math.random() * 40; g.x = Math.random() * (w + 200) - 200;
+        }
+        ch.moveTo(g.x, g.y).lineTo(g.x - g.l * vento, g.y - g.l);
+      }
+      if (est.gotas.length) ch.stroke({ color: 0xc8d6f0, alpha: 0.42, width: 1.2 });
+    }
+    const rs = cam_.respingos;
+    rs.clear();
+    if (est.respingos.length) {
+      est.respingos = est.respingos.filter((q) => (q.t += dt) < 0.35);
+      for (const q of est.respingos) {
+        const f = q.t / 0.35;
+        rs.ellipse(q.x, q.y, T * (0.04 + 0.12 * f), T * (0.04 + 0.12 * f)).stroke({ color: 0xdfe8ff, alpha: 0.6 * (1 - f), width: 1.5 });
+      }
+    }
+
+    // ---- neve: flocos em três profundidades, balançando
+    if (climaAtual === "neve" && !calmo) {
+      const alvo = Math.round((w * h) / 5200);
+      while (est.flocos.length < alvo) est.flocos.push({ x: Math.random() * w, y: Math.random() * h, z: Math.random(), fase: Math.random() * 6.28 });
+      for (const f of est.flocos) {
+        f.y += (25 + f.z * 55) * dt;
+        f.x += (Math.sin(agora / 900 + f.fase) * (10 + f.z * 18) + 8) * dt;
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+        if (f.x > w + 5) f.x = -5;
+        ch.circle(f.x, f.y, 0.8 + f.z * 2.2).fill({ color: 0xffffff, alpha: 0.45 + f.z * 0.5 });
+      }
+    }
+
+    // ---- neblina: os bancos andam devagar e dão a volta no mapa
+    for (const n of est.nuvens) {
+      if (!calmo) n.x += T * 0.35 * dt;
+      if (n.x - n.width / 2 > mapa.largura * T) n.x = -n.width / 2;
+    }
   }
 
   // ------------------------------------------------------------ cada quadro: deslizar, bote, golpe, tombo, base pulsando, partículas
@@ -499,6 +666,7 @@ export default function TabuleiroPixi(props: Props) {
       }
       ambienteQuadro(agora, dt);
     }
+    climaQuadro(agora, dt);
     // partículas
     const vivas: Particula[] = [];
     for (const pt of particulas.current) {
@@ -636,6 +804,7 @@ export default function TabuleiroPixi(props: Props) {
       no.alvo = { x: m.px(p) + (t - 1) / 2, y: m.py(p) + (t - 1) / 2 };
       no.andando = !!m.andando[p.id];
       no.ativo = ativo && vivo;
+      no.heroi = !p.npc && vivo;
       const c = centroCasa(no.alvo.x, no.alvo.y);
       let lw: number, lh: number;
       if (inclinada) {
@@ -775,6 +944,8 @@ export default function TabuleiroPixi(props: Props) {
       <div className="plano-pixi" style={{
         width: W, height: H, transform: matrizChao,
         background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, T),
+        filter: [borrao > 0.05 && !calmo ? `blur(${(borrao * 1.6).toFixed(2)}px)` : "",
+          climaAtual === "neve" ? "brightness(1.12) saturate(.55)" : climaAtual === "chuva" ? "saturate(.8) brightness(.92)" : ""].join(" ").trim() || undefined,
       }}>
         <DefsCenario />
         {m.chao}
@@ -799,7 +970,9 @@ export default function TabuleiroPixi(props: Props) {
           return <div className="tabuleiro-dica" style={{ left: c.X, top: c.Y - alturaCabeca }}>{dica}</div>;
         })()}
       </div>
-      {m.clima}
+      {/* clima: cor e luz (multiplicando tudo por baixo) e o clarão do relâmpago */}
+      {climaAtual && <canvas ref={luz} className="luz-clima" aria-hidden />}
+      {climaAtual === "chuva" && <div ref={clarao} className="clarao-clima" aria-hidden />}
       <div className="tabuleiro-captura"
         onPointerDown={aoDescer} onPointerMove={aoMover} onPointerUp={aoSubir}
         onPointerLeave={() => { if (!arrasto.current) { m.setHover(null); m.terminarPintura(); } }}

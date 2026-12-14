@@ -71,6 +71,9 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
      paredes/árvores/barreiras tapando. Saiu da vista de todos, a névoa volta (sem memória do explorado; decisão do dono).
      O servidor só manda ao jogador os NPCs que algum herói
      vê agora. O pincel de revelar/esconder do mestre continua para casos especiais.
+   - Clima no tabuleiro novo (14/12): noite escura com luz quente em volta dos heróis e do fogo no chão (tremendo como
+     tocha), entardecer dourado-rosado, chuva com vento, respingos no chão e relâmpagos, neblina em bancos deitados no
+     chão que andam devagar, neve em três profundidades com o chão mais branco. O tabuleiro antigo segue com o CSS.
    - Próximos, na ordem combinada: luz e escuridão; altura do terreno; magias de verdade (partículas).
    - Chance de acerto ao mirar (13/12): % na dica do mouse para arma e magias de dano, com vantagem/desvantagem.
    - Etapa 3: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
