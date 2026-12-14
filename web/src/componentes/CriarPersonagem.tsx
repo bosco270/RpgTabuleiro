@@ -1,3 +1,4 @@
+import { IconeItem } from "./ImagemItem";
 import { useState } from "react";
 import type { Arquetipo, AtributoDnd, Equipamento, Mesa, Skill } from "../tipos";
 import { MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, descreverDnd, mod } from "../jogo/dnd";
@@ -205,6 +206,13 @@ export function CriarPersonagem({ mesa, cor, aoCriar, aoFechar }: {
                   {escudos.map((e) => <option key={e.id} value={e.id}>{e.nome} · {resumoItem(e)}</option>)}
                 </select>
               </label>
+            )}
+            {/* o que foi escolhido, com a imagem de cada item (se o mestre pôs) */}
+            {[arma, armaduras.find((e) => e.id === armaduraId), duasMaos ? undefined : escudos.find((e) => e.id === escudoId)].some((e) => e?.imagem) && (
+              <div className="criar-equip-imagens" aria-hidden>
+                {[arma, armaduras.find((e) => e.id === armaduraId), duasMaos ? undefined : escudos.find((e) => e.id === escudoId)]
+                  .filter((e): e is NonNullable<typeof e> => !!e).map((e) => <figure key={e.id}><IconeItem e={e} tamanho={56} /><figcaption>{e.nome}</figcaption></figure>)}
+              </div>
             )}
           </fieldset>
         )}

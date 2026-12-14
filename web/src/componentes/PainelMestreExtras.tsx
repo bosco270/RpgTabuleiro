@@ -1,3 +1,4 @@
+import { EnviarImagemItem, IconeItem } from "./ImagemItem";
 import { densidadeNevoa } from "./Tabuleiro";
 import { useEffect, useRef, useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
@@ -449,7 +450,8 @@ export function ListaConsumiveis({ mesa, chamar, busca = "" }: { mesa: Mesa; cha
       <ul className="lista-itens">
         {mesa.consumiveis.filter((c) => casaBusca(busca, c.nome, c.descricao, c.efeito, c.efeito === "Livro" ? "livro" : c.efeito === "Pergaminho" ? "pergaminho" : "consumivel pocao")).map((c) => (
           <li key={c.id}>
-            <div className="item-texto"><strong>{c.efeito === "Livro" ? "📖" : c.efeito === "Pergaminho" ? "📜" : "🧪"} {c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills)}</span></div>
+            <IconeItem c={c} tamanho={32} />
+            <div className="item-texto"><strong>{c.nome}</strong><span className="sutil">{resumoConsumivel(c, mesa.skills)}</span></div>
             <div className="item-botoes"><button onClick={() => setEditando(c)}>Editar</button></div>
           </li>
         ))}
@@ -473,6 +475,7 @@ function FormConsumivel({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <h3>{novo ? "Novo consumível" : `Editar ${inicial.nome}`}</h3>
       <label>Nome<input value={c.nome} onChange={(e) => muda("nome", e.target.value)} required maxLength={40} /></label>
       <label>Descrição<textarea rows={2} value={c.descricao} onChange={(e) => muda("descricao", e.target.value)} maxLength={500} /></label>
+      <EnviarImagemItem mesaId={mesa.id} tipo="consumivel" item={c} chamar={chamar} aoMudar={(url) => muda("imagem", url)} />
       <fieldset className="segmentos">
         <legend>O que faz</legend>
         {([["Cura", "Cura"], ["Dano", "Dano"], ["Buff", "Buff"], ["Remedio", "Remédio"], ["Pergaminho", "Pergaminho"], ["Livro", "Livro (ensina)"]] as const).map(([id, nome]) => (

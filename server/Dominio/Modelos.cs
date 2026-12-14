@@ -311,6 +311,8 @@ public class Equipamento
     public string Nome { get; set; } = "";
     public string Descricao { get; set; } = "";
     public TipoEquipamento Tipo { get; set; }
+    /// <summary>Imagem do item (opcional; enviada pelo mestre). Sem ela, o jogo usa o emoji do tipo.</summary>
+    public string? Imagem { get; set; }
 
     // Arma
     public int Quantidade { get; set; } = 1;
@@ -698,6 +700,8 @@ public class Consumivel
     public int Id { get; set; }
     public string Nome { get; set; } = "";
     public string Descricao { get; set; } = "";
+    /// <summary>Imagem do item (opcional).</summary>
+    public string? Imagem { get; set; }
     /// <summary>Cura, Dano, Buff, Remedio (tira condições ruins), Livro (ensina uma skill)</summary>
     public string Efeito { get; set; } = "Cura";
     /// <summary>Livro de habilidade: a skill que ele ensina.</summary>

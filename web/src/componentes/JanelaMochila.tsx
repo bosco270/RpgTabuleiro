@@ -1,3 +1,4 @@
+import { IconeItem } from "./ImagemItem";
 import { useState } from "react";
 import type { Consumivel, Equipamento, ItemInventario, Mesa, Personagem, Skill } from "../tipos";
 import { ICONE_ITEM, resumoItem } from "../jogo/itens";
@@ -67,7 +68,7 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
         <ul className="mochila-lista">
           {equipados.map(([slot, nome, e]) => (
             <li key={slot}>
-              <span className="mochila-icone">{ICONE_ITEM[nome]}</span>
+              <span className="mochila-icone">{e ? <IconeItem e={e} tamanho={34} /> : ICONE_ITEM[nome]}</span>
               <span className="mochila-texto">
                 <small className="mochila-slot">{nome}</small>
                 <strong>{e?.nome ?? (slot === "secundaria" && ocupada2maos ? "Ocupada (arma de duas mãos)" : "Vazio")}</strong>
@@ -87,7 +88,7 @@ export function Mochila({ mesa, p, mestre, podeMexer, emCombate, chamar, aoUsar,
             if (!e && !c) return null;
             return (
               <li key={i.id}>
-                <span className="mochila-icone">{e ? ICONE_ITEM[e.tipo] : c!.efeito === "Livro" ? "📖" : c!.efeito === "Pergaminho" ? "📜" : "🧪"}</span>
+                <span className="mochila-icone"><IconeItem e={e} c={c} tamanho={34} /></span>
                 <span className="mochila-texto">
                   <strong>{i.quantidade > 1 ? `${i.quantidade}× ` : ""}{e?.nome ?? c!.nome}</strong>
                   <em>{e ? resumoItem(e) : resumoConsumivel(c!, mesa.skills)}</em>

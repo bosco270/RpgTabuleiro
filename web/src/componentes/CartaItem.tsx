@@ -8,7 +8,7 @@ export function itemDoCard(mesa: Mesa, tipo?: string | null, id?: number | null)
   if (tipo === "equipamento") {
     const e = mesa.equipamentos.find((x) => x.id === id);
     return e ? {
-      nome: e.nome, icone: ICONE_ITEM[e.tipo] ?? "✦", raridade: e.raridade ?? "comum",
+      nome: e.nome, icone: ICONE_ITEM[e.tipo] ?? "✦", raridade: e.raridade ?? "comum", arte: e.imagem ?? null,
       tipo: [e.tipo === "Amuleto" ? "Item mágico" : e.tipo, e.sintonizacao ? "precisa de sintonização" : ""].filter(Boolean).join(" · "),
       // raridade e sintonização já estão na linha de cima
       efeito: resumoItem(e).split(" · ").filter((x) => x !== NOME_RARIDADE[e.raridade ?? "comum"] && x !== "sintonização").join(" · ") || "sem efeito",
@@ -16,7 +16,7 @@ export function itemDoCard(mesa: Mesa, tipo?: string | null, id?: number | null)
     } : null;
   }
   const c = mesa.consumiveis.find((x) => x.id === id);
-  return c ? { nome: c.nome, icone: "🧪", raridade: "", tipo: "Consumível", efeito: resumoConsumivel(c, mesa.skills), lore: c.descricao } : null;
+  return c ? { nome: c.nome, icone: "🧪", raridade: "", tipo: "Consumível", efeito: resumoConsumivel(c, mesa.skills), lore: c.descricao, arte: c.imagem ?? null } : null;
 }
 
 /**
@@ -28,7 +28,8 @@ export function CartaItem({ mesa, tipo, id, imagem, com }: { mesa: Mesa; tipo?: 
   if (!it) return null;
   return (
     <article className={`carta-item raridade-${it.raridade || "consumivel"}`} aria-label={`Item: ${it.nome}`}>
-      {imagem ? <img src={imagem} alt="" /> : <span className="carta-icone" aria-hidden>{it.icone}</span>}
+      {/* arte: a imagem do evento; sem ela, a do próprio item; sem nenhuma, o ícone */}
+      {imagem ? <img src={imagem} alt="" /> : it.arte ? <img className="carta-arte-item" src={it.arte} alt="" /> : <span className="carta-icone" aria-hidden>{it.icone}</span>}
       <h3>{it.nome}</h3>
       <p className="carta-tipo">{it.raridade ? `${it.tipo} · ${NOME_RARIDADE[it.raridade] ?? it.raridade}` : it.tipo}</p>
       <p className="carta-efeito">{it.efeito}</p>

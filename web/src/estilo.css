@@ -1890,3 +1890,19 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 /* clima do tabuleiro novo */
 .luz-clima { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; mix-blend-mode: multiply; }
 .clarao-clima { position: absolute; inset: 0; pointer-events: none; z-index: 4; background: #eef3ff; mix-blend-mode: screen; opacity: 0; }
+.modal-fundo.modal-por-cima { z-index: 950; }
+
+/* imagens de item */
+.icone-item { object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.icone-item-emoji { display: inline-grid; place-items: center; flex: none; line-height: 1; }
+.lista-itens li > .icone-item, .lista-itens li > .icone-item-emoji { width: 32px; margin-right: 8px; }
+.mochila-icone .icone-item { display: block; }
+.imagem-item { border: 1px solid rgba(233,185,73,.25); border-radius: 8px; padding: 8px 10px; }
+.imagem-item-corpo { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.imagem-item-quadro { width: 112px; height: 112px; flex: none; display: grid; place-items: center; border-radius: 8px;
+  background: radial-gradient(circle at 50% 40%, rgba(233,185,73,.14), rgba(0,0,0,.35)); border: 1px solid rgba(233,185,73,.2); }
+.imagem-item-quadro img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.imagem-item-acoes { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px; }
+.carta-item img.carta-arte-item { object-fit: contain; max-height: 180px; border: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cor-rar) 30%, transparent), transparent 70%); }
+.criar-equip-imagens { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.criar-equip-imagens figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .8rem; }

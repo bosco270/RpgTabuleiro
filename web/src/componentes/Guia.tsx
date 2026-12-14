@@ -198,7 +198,7 @@ function Mestre() {
       <p>
         A aba <B>🗺️ Jornada</B> (ao lado de <B>⚔️ Tabuleiro</B>) mostra o mapa da aventura. Gere uma imagem numa IA ou use
         um mapa que você goste, envie, e arraste marcadores: o grupo, a carroça, o navio, cidades, perigos, tesouros.
-        Não tem mapa? Em <B>⚙ Ajustes → ✨ Prompt para gerar mapa</B> tem o texto pronto para colar numa IA de imagem.
+        Não tem mapa? Em <B>⚙ Ajustes → ✨ Prompts para IA</B> tem o texto pronto para colar numa IA de imagem.
         Todos veem ao vivo, com o rastro do caminho. Cidades e marcos você prende com <B>📌 Fixar</B>, e aí eles não saem do lugar.
       </p>
       <p>
@@ -212,7 +212,7 @@ function Mestre() {
 
       <h3>Chamar os jogadores</h3>
       <p>
-        <B>Copiar convite</B> copia só o link. <B>Convite + prompt</B> copia o link junto com o texto para eles gerarem o
+        <B>Copiar convite</B> copia só o link. Em <B>⚙ Ajustes → ✨ Prompts para IA → Personagem</B>, o <B>Copiar convite com o prompt</B> copia o link junto com o texto para eles gerarem o
         bonequinho numa IA: é o melhor para mandar no grupo.
       </p>
     </>
@@ -266,7 +266,7 @@ function Sessao() {
 
       <h3>Checklist da primeira sessão</h3>
       <ol>
-        <li>Crie um herói por jogador (ou use os de exemplo) e mande o <B>Convite + prompt</B>.</li>
+        <li>Crie um herói por jogador (ou use os de exemplo) e mande o convite (com o prompt, em <B>⚙ Ajustes → ✨ Prompts para IA</B>).</li>
         <li>Deixe cada um entrar, pegar o personagem e enviar o bonequinho.</li>
         <li>Crie uma ou duas skills por herói, ou abra as propostas e deixe eles criarem.</li>
         <li>Monte um mapa pequeno e um encontro fácil para todo mundo aprender.</li>

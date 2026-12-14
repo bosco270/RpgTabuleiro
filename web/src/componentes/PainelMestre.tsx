@@ -1,5 +1,3 @@
-import { PromptMapa } from "./PromptMapa";
-import { promptTabuleiro } from "../jogo/promptsMapa";
 import { useEffect, useRef, useState } from "react";
 import type { Atributo, Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
@@ -724,11 +722,6 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
       )}
 
       <h3>Fundo</h3>
-      <details className="prompt-mapa">
-        <summary>✨ Prompt para gerar o fundo numa IA</summary>
-        <PromptMapa gerar={(cena) => promptTabuleiro(mesa.mapa.largura, mesa.mapa.altura, cena)}
-          exemplo="Taverna de madeira com balcão, mesas redondas, lareira acesa e uma escada no canto" />
-      </details>
       <div className="fundos">
         {FUNDOS.map((f) => (
           <button type="button" key={f.id} className={mesa.mapa.imagemFundo === `preset:${f.id}` ? "ativo" : ""}

@@ -9,7 +9,7 @@ import { Diario, MesaInfo, Wiki } from "./componentes/Lateral";
 import { FaixaPedidos, JanelaRevelacao, Relogio } from "./componentes/Avisos";
 import { Bau } from "./componentes/Bau";
 import { CriarPersonagem } from "./componentes/CriarPersonagem";
-import { JanelaPromptMapa } from "./componentes/PromptMapa";
+import { type AbrirPrompts, JanelaPrompts } from "./componentes/PromptMapa";
 import { Inicio } from "./componentes/Inicio";
 import type { Modo } from "./componentes/Tabuleiro";
 import { Log } from "./componentes/Log";
@@ -82,7 +82,13 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   // o herói que o jogador acabou de criar: a ficha abre assim que ele chega na mesa
   const [fichaDoNovo, setFichaDoNovo] = useState<string | null>(null);
   const [ajustes, setAjustes] = useState(false);
-  const [promptMapa, setPromptMapa] = useState(false);
+  /** Janela de prompts para IA aberta (e em qual aba), ou null. */
+  const [prompts, setPrompts] = useState<AbrirPrompts | null>(null);
+  useEffect(() => {
+    const abrir = (e: Event) => setPrompts((e as CustomEvent<AbrirPrompts>).detail ?? {});
+    window.addEventListener("abrirPrompts", abrir);
+    return () => window.removeEventListener("abrirPrompts", abrir);
+  }, []);
   const [modo, setModo] = useState<Modo>({ tipo: "nada" });
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
@@ -468,13 +474,6 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
           <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}`, origemRede ? `Convite copiado com o endereço da rede (${origemRede}). Para VPN ou internet, veja a janela do programa.` : "Convite copiado")}>Copiar convite</button>
-          <button title="Convite com um texto para gerar o bonequinho numa IA de imagem"
-            onClick={() => copiar(
-              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${origemConvite}/mesa/${mesa.id}\n\n` +
-              `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
-              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
-              `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
-              promptBonequinho(), "Convite com prompt copiado")}>Convite + prompt</button>
           {papel === "mestre" && (
             <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
               title="Para abrir como mestre em outro aparelho">Link do mestre</button>
@@ -493,7 +492,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
                 <button onClick={() => { const v = !animar; setAnimar(v); localStorage.setItem("rpg-tabuleiro:animar", v ? "sim" : "nao"); }}>{animar ? "✓ Dados animados" : "Dados sem animação"}</button>
                 <button onClick={trocarVista}>{vista === "cima" ? "Vista: precisão" : "Vista: normal"}</button>
                 <button onClick={trocarTema}>{tema === "noite" ? "Tema: Noite" : "Tema: Pergaminho"}</button>
-                {papel === "mestre" && <button onClick={() => { setAjustes(false); setPromptMapa(true); }}>✨ Prompt para gerar mapa</button>}
+                <button onClick={() => { setAjustes(false); setPrompts({}); }}>✨ Prompts para IA</button>
                 <label className="ajuste-volume">Efeitos
                   <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Volume dos efeitos"
                     onChange={(e) => { const v = Number(e.target.value); setVolume(v); som.configurar(true, v); setSomLigado(true); }}
@@ -526,7 +525,15 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <Relogio mesa={mesa} />
         </div>
         <JanelaRevelacao mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />
-        {papel === "mestre" && promptMapa && <JanelaPromptMapa mesa={mesa} aoFechar={() => setPromptMapa(false)} />}
+        {prompts && (
+          <JanelaPrompts mesa={mesa} papel={papel} meusIds={meus.map((p) => p.id)} inicial={prompts} aoFechar={() => setPrompts(null)}
+            aoCopiarConvite={papel === "mestre" ? () => copiar(
+              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${origemConvite}/mesa/${mesa.id}\n\n` +
+              `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
+              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
+              `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
+              promptBonequinho(), "Convite com prompt copiado") : undefined} />
+        )}
         {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
         {cena === "tabuleiro" ? (

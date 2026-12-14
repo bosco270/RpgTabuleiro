@@ -375,6 +375,13 @@ Teste("névoa de guerra: alcance pela densidade, o grupo divide a vista, a pared
     foreach (var h in m.Personagens.Where(p => !p.Npc)) h.VidaAtual = 0;
     Verdade(NevoaGuerra.Visiveis(m).Count == 1, "herói caído ainda enxerga");
 });
+Teste("imagem de item só aceita envio de item da mesa", () =>
+{
+    Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("/uploads/abc/itens/e1-x.png") == "/uploads/abc/itens/e1-x.png", "recusou imagem de item válida");
+    Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("https://outro.site/x.png") == null, "aceitou imagem de fora");
+    Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("/uploads/abc/bonecos/x.png") == null, "aceitou imagem que não é de item");
+    Verdade(RpgTabuleiro.Api.Endpoints.ImagemDeItem("/uploads/../../etc/itens/x") == null, "aceitou caminho com ..");
+});
 Skill Chamar(int quantos, int turnos) => new()
 {
     Id = 60, Nome = "Chamar", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Invocacao, Formato = FormatoArea.Alvo, Alcance = 2,

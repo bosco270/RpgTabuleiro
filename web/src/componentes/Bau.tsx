@@ -95,7 +95,7 @@ function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: 
   const [item, setItem] = useState(evento?.itemId != null ? `${evento.itemTipo}:${evento.itemId}` : "");
   const [botaoItem, setBotaoItem] = useState<number | null>(evento?.botaoItem ?? null);
   const [itemTipo, itemId] = item ? [item.split(":")[0], Number(item.split(":")[1])] : [null, null];
-  const raros = [...mesa.equipamentos].filter((e) => e.tipo !== "Arma" || !(mesa.modelos ?? []).some((m) => m.armaId === e.id))
+  const raros = [...mesa.equipamentos]
     .sort((a, b) => ORDEM_RAR.indexOf(b.raridade ?? "comum") - ORDEM_RAR.indexOf(a.raridade ?? "comum") || a.nome.localeCompare(b.nome));
   const corpo = () => ({ titulo, texto, imagem, opcoes, itemTipo, itemId, botaoItem: item && botaoItem !== null && opcoes[botaoItem]?.trim() ? botaoItem : null });
   return (

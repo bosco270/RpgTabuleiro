@@ -1,3 +1,4 @@
+import { EnviarImagemItem, IconeItem } from "./ImagemItem";
 import { useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Equipamento, Mesa, PropriedadeArma, Raridade } from "../tipos";
@@ -50,6 +51,7 @@ export function AbaItensDnd({ mesa, chamar, rodape }: { mesa: Mesa; chamar: Cham
           <ul className="lista-itens">
             {achados.filter((e) => e.tipo === t).map((e) => (
               <li key={e.id}>
+                <IconeItem e={e} tamanho={32} />
                 <div className="item-texto"><strong>{e.nome}</strong><span className="sutil">{resumoItem(e)}</span></div>
                 <div className="item-botoes"><button onClick={() => setEditando(e)}>Editar</button></div>
               </li>
@@ -102,6 +104,7 @@ function FormItemDnd({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inicial:
         ))}
       </fieldset>
       <label>Descrição<textarea rows={2} value={e.descricao} onChange={(ev) => muda("descricao", ev.target.value)} maxLength={500} /></label>
+      <EnviarImagemItem mesaId={mesa.id} tipo="equipamento" item={e} chamar={chamar} aoMudar={(url) => muda("imagem", url)} />
 
       {e.tipo === "Arma" && (
         <>

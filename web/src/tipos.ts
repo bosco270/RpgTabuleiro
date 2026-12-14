@@ -148,6 +148,8 @@ export interface Skill {
 
 export interface Equipamento {
   id: number; nome: string; descricao: string; tipo: TipoEquipamento;
+  /** Imagem do item (opcional). */
+  imagem?: string | null;
   quantidade: number; faces: number; alcance: number; atributo: Atributo; armadura: number;
   bonusFor: number; bonusDes: number; bonusCon: number; bonusInt: number;
   bonusSab?: number; bonusCar?: number;
@@ -287,6 +289,8 @@ export interface Revelacao {
 }
 export interface Consumivel {
   id: number; nome: string; descricao: string; efeito: "Cura" | "Dano" | "Buff" | "Remedio" | "Livro" | "Pergaminho";
+  /** Imagem do item (opcional). */
+  imagem?: string | null;
   /** Livro de habilidade: a skill que ele ensina. */
   skillId?: number | null;
   quantidade: number; faces: number; alcance: number; raio: number; atributo: Atributo; valor: number; duracao: number;

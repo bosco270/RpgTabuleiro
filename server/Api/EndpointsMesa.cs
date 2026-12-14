@@ -752,6 +752,7 @@ public static class EndpointsMesa
 
     private static void CopiarConsumivel(Consumivel d, Consumivel c)
     {
+        c.Imagem = Endpoints.ImagemDeItem(d.Imagem);
         c.Nome = Limitar(string.IsNullOrWhiteSpace(d.Nome) ? "Item sem nome" : d.Nome.Trim(), 40);
         c.Descricao = Limitar(d.Descricao ?? "", 500);
         c.Efeito = d.Efeito is "Cura" or "Dano" or "Buff" or "Remedio" or "Livro" ? d.Efeito : "Cura";

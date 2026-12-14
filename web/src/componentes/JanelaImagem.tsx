@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Personagem } from "../tipos";
-import { converter, converterPoses, promptBonequinho, promptPoses, type Conversao } from "../jogo/imagem";
+import { converter, converterPoses, type Conversao } from "../jogo/imagem";
 import { MiniaturaSvg } from "./Miniatura";
-import { CLASSES } from "./Token";
 
 /**
  * Janela para trocar o bonequinho por uma imagem própria.
@@ -22,15 +21,11 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   const [resultado, setResultado] = useState<Conversao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [copiado, setCopiado] = useState(false);
   // "uma" = só o boneco parado; "poses" = uma imagem com parado, golpe, conjurando e caído lado a lado
   const [tipo, setTipo] = useState<"uma" | "poses">("uma");
   // poses separadas, na ordem parado/golpe/conjurando/caído (null = jogada fora)
   const [poses, setPoses] = useState<(Conversao | null)[] | null>(null);
   const [achou, setAchou] = useState(4);
-  const classe = CLASSES.find((c) => c.id === p.classe)?.nome ?? p.classe;
-  const dadosPrompt = { nome: p.nome, classe, historia: p.historia };
-  const prompt = tipo === "poses" ? promptPoses(dadosPrompt) : promptBonequinho(dadosPrompt);
 
   // refaz a conversão quando muda o arquivo ou os ajustes
   useEffect(() => {
@@ -64,10 +59,6 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
   });
   const principal = tipo === "poses" ? poses?.[0] ?? null : resultado;
 
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(prompt); setCopiado(true); setTimeout(() => setCopiado(false), 1800); }
-    catch { window.prompt("Copie o texto:", prompt); }
-  };
 
   return (
     <div className="modal-fundo" role="dialog" aria-modal="true" aria-labelledby="img-titulo">
@@ -82,9 +73,9 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
         <section className="img-passos">
           <div>
             <h3>1. Gere a imagem numa IA</h3>
-            <p className="sutil">Cole este texto no ChatGPT, Gemini, Copilot ou outra IA de imagem. Pode mudar a última linha à vontade.</p>
-            <textarea readOnly value={prompt} rows={tipo === "poses" ? 10 : 8} onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="botao" onClick={copiar}>{copiado ? "Copiado!" : "Copiar texto"}</button>
+            <p className="sutil">O texto pronto, já com o nome e a história de {p.nome}, está nos prompts para IA (também em ⚙ Ajustes).</p>
+            <button type="button" className="botao" onClick={() => window.dispatchEvent(new CustomEvent("abrirPrompts",
+              { detail: { aba: "personagem", personagemId: p.id, poses: tipo === "poses" } }))}>✨ Ver o prompt</button>
           </div>
 
           <div>

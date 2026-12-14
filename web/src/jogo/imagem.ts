@@ -40,6 +40,25 @@ export async function converter(arquivo: File, tirarFundo: boolean, tolerancia =
   return { blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo };
 }
 
+/** Lado do quadrado da imagem de item (arma, poção...). */
+export const LADO_ITEM = 256;
+
+/** Imagem de item: tira o fundo, recorta e centraliza num quadrado (sem esticar). */
+export async function converterItem(arquivo: File, tirarFundo: boolean, tolerancia = 32): Promise<Conversao> {
+  const { cv, px, w, h, tinhaTransparencia, fundo } = await limpar(arquivo, tirarFundo, tolerancia, 768);
+  const c = recorte(px, w, 0, w - 1, h);
+  if (!c) throw new Error("A imagem ficou vazia. Diminua a tolerância ou desligue \"tirar fundo\".");
+  const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+  const k = Math.min((LADO_ITEM - 16) / cw, (LADO_ITEM - 16) / ch);
+  const out = document.createElement("canvas");
+  out.width = out.height = LADO_ITEM;
+  const o = out.getContext("2d")!;
+  o.imageSmoothingQuality = "high";
+  o.drawImage(cv, c.x0, c.y0, cw, ch, (LADO_ITEM - cw * k) / 2, (LADO_ITEM - ch * k) / 2, cw * k, ch * k);
+  const blob = await new Promise<Blob>((ok, erro) => out.toBlob((b) => (b ? ok(b) : erro(new Error("Falha ao converter."))), "image/png"));
+  return { blob, url: URL.createObjectURL(blob), tinhaTransparencia, fundo };
+}
+
 export interface Poses {
   idle: Conversao; golpe: Conversao; cast: Conversao;
   /** Pose "caído" (null = a imagem só tinha 3 poses, no formato antigo). */
@@ -201,6 +220,25 @@ Configurações da imagem (siga à risca):
 - Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
 
 Personagem: ${sobre}`;
+}
+
+/** Texto para gerar a imagem de um item no mesmo estilo de todos (vira um "card" de coleção). */
+export function promptItem(item?: { nome?: string; tipo?: string; descricao?: string; raridade?: string }) {
+  const sobre = item?.nome
+    ? `${item.nome}${item.tipo ? ` (${item.tipo}${item.raridade ? `, ${item.raridade}` : ""})` : ""}. ${item.descricao ?? ""}`.trim()
+    : "[descreva aqui: o que é, material, cores e algum detalhe marcante]";
+  return `Crie a imagem de UM item de RPG de fantasia, no estilo de ilustração de item de jogo pintada à mão.
+
+Configurações da imagem (siga à risca):
+- Formato quadrado, 1024 x 1024 pixels, PNG.
+- Fundo inteiro de uma cor só, chapada: verde puro #00FF00. Sem degradê, sem textura, sem cenário, sem mesa, sem sombra projetada, sem moldura e sem texto.
+- Um único objeto, inteiro, centralizado, ocupando uns 80% da imagem, visto de três quartos (levemente de cima e de lado). Nada cortado nas bordas.
+- Sem mão segurando, sem personagem, sem outros objetos em volta.
+- Contorno nítido entre o objeto e o fundo, sem brilho, fumaça ou partículas soltas em volta (um brilho mágico leve só em cima do próprio objeto pode).
+- Iluminação suave vindo de cima e da esquerda, cores ricas, materiais bem definidos (metal, couro, madeira, vidro).
+- Não use a cor verde #00FF00 no objeto. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
+
+Item: ${sobre}`;
 }
 
 /** Texto para pedir as 3 poses numa imagem só (parado, golpe, conjurando). */
