@@ -54,6 +54,9 @@ export interface Mapa {
   obstaculos: ObjetoMapa[];
   clima: string;
   nevoa: boolean;
+  /** Densidade da névoa: fraca (8 casas de visão), média (6) ou forte (4). "fina"/"densa" são nomes antigos. */
+  nevoaDensidade?: "fraca" | "media" | "forte" | "fina" | "densa";
+  /** Casas que o mestre revelou na mão (sempre à vista). */
   reveladas: Pos[];
   superficies: Superficie[];
   saques?: Saque[];
@@ -204,6 +207,8 @@ export interface Animacao {
 
 export interface Mesa {
   id: string; nome: string; skinMestre: string; mapa: Mapa;
+  /** Névoa ligada: casas que os heróis enxergam agora, juntos (o servidor calcula). */
+  visiveis?: Pos[] | null;
   /** D&D: dados de dano e cura nunca rolam menos que a metade ("" = desligada). */
   sorteSuave?: "" | "herois" | "todos";
   jogadores: Jogador[]; personagens: Personagem[]; skills: Skill[]; equipamentos: Equipamento[];

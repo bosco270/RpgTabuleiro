@@ -153,11 +153,13 @@ a { color: var(--latao-claro); }
 }
 .tabuleiro-fundo { position: absolute; pointer-events: none; transform-origin: center center; }
 .tabuleiro-grade {
-  position: absolute; inset: 0; pointer-events: none;
+  position: absolute; inset: 0; pointer-events: none; transition: opacity .25s ease;
   background-image:
     linear-gradient(to right, rgba(0,0,0,.28) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0,0,0,.28) 1px, transparent 1px);
 }
+/* sem nada escolhido, a grade some (volta ao mover, atacar, mirar ou pintar) */
+.tabuleiro-grade.grade-quieta { opacity: 0; }
 .tabuleiro-captura { position: absolute; inset: 0; z-index: 5; cursor: default; }
 .modo-mover .tabuleiro-captura, .modo-atacar .tabuleiro-captura, .modo-skill .tabuleiro-captura,
 .modo-posicionar .tabuleiro-captura, .modo-obstaculo .tabuleiro-captura { cursor: crosshair; }
@@ -803,8 +805,13 @@ html[data-tema="noite"] .img-palco { background: radial-gradient(circle at 50% 8
 .sup-lama { background: radial-gradient(ellipse at 35% 35%, rgba(150,115,70,.8), rgba(85,60,30,.78) 60%, rgba(55,38,18,.7)); box-shadow: inset 0 0 0 1px rgba(40,25,10,.35), inset 3px 3px 5px rgba(255,235,200,.12); }
 .sup-veneno { background: radial-gradient(circle at 50% 50%, rgba(150,230,80,.75), rgba(60,140,30,.6) 70%); animation: chama 2s ease-in-out infinite alternate; }
 @keyframes chama { from { opacity: .75; } to { opacity: 1; } }
+/* névoa de guerra: cobre o que nenhum herói enxerga agora; quanto mais forte, menos se vê por baixo */
 .nevoa { position: absolute; pointer-events: none; background: #050507; z-index: 1; }
-.nevoa-mestre { background: repeating-linear-gradient(45deg, rgba(10,10,20,.45) 0 4px, rgba(10,10,20,.25) 4px 8px); }
+.nevoa-fraca { opacity: .72; }
+.nevoa-media { opacity: .88; }
+.nevoa-forte { opacity: 1; }
+/* o mestre vê através (riscado) */
+.nevoa.nevoa-mestre { opacity: 1; background: repeating-linear-gradient(45deg, rgba(10,10,20,.45) 0 4px, rgba(10,10,20,.25) 4px 8px); }
 .casa-pintando { position: absolute; pointer-events: none; box-shadow: inset 0 0 0 2px #fff; background: rgba(255,255,255,.2); }
 .clima { position: absolute; inset: 0; pointer-events: none; z-index: 300; }
 .clima-noite { background: rgba(10,20,60,.45); mix-blend-mode: multiply; }

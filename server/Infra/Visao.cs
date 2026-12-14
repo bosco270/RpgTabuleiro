@@ -18,8 +18,10 @@ public static class Visao
     {
         var c = m.Combate;
         bool Ve(EntradaLog e) => mestre || !e.Privado || (jogadorId is int j && e.Jogadores.Contains(j));
-        // na névoa, o jogador não enxerga NPCs fora das casas reveladas
-        bool Enxerga(Personagem p) => mestre || !p.Npc || !p.NoTabuleiro || m.Mapa.Revelada(p.X!.Value, p.Y!.Value);
+        // névoa de guerra: o jogador só enxerga NPCs que algum herói vê agora (explorado não basta)
+        var visiveis = m.Mapa.Nevoa ? NevoaGuerra.Visiveis(m) : null;
+        bool Enxerga(Personagem p) => mestre || !p.Npc || !p.NoTabuleiro || visiveis == null
+            || Grade.Corpo(p.Ancora, p.Tam).Any(visiveis.Contains);
 
         return new
         {
@@ -27,6 +29,8 @@ public static class Visao
             m.Nome,
             m.SkinMestre,
             m.Mapa,
+            // casas que os heróis enxergam agora (a névoa da tela desenha a partir disso)
+            Visiveis = visiveis,
             m.Resumo,
             Jogadores = m.Jogadores.Select(j => new { j.Id, j.Nome, j.Cor, j.Skin }),
             Personagens = m.Personagens.Where(Enxerga).Select(p => Personagem(p, m)),

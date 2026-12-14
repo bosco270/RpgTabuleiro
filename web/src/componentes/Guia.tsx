@@ -240,7 +240,9 @@ function Sessao() {
           Só quem passa vê; quem falha nem fica sabendo que havia algo. O evento pode ter até 3 <strong>botões de escolha</strong>
           ("Pegar a chave", "Ignorar"): o jogador clica e você recebe a resposta. Para um achado especial, ligue um <strong>item</strong>
           ao evento: ele aparece como card, com a cor da raridade, e um dos botões pode entregar o item a quem clicar primeiro.</li>
-        <li><strong>Ao vivo:</strong> revelar algo improvisado, clima, névoa de guerra e som ambiente.</li>
+        <li><strong>Ao vivo:</strong> revelar algo improvisado, clima, névoa de guerra e som ambiente. Na névoa, os heróis enxergam
+          juntos em volta de si: 8 casas na fraca, 6 na média e 4 na forte. Paredes tapam a vista, e onde ninguém mais vê, a
+          névoa volta.</li>
         <li><strong>Na caixa da crônica:</strong> narrar, falar como um NPC, responder sussurros e rolar dados em segredo.</li>
         <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos). O longo vale para todo mundo vivo:
           inimigos e NPCs também voltam com vida, magias e usos. Inimigo morto continua morto.</li>

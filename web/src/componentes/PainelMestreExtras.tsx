@@ -1,3 +1,4 @@
+import { densidadeNevoa } from "./Tabuleiro";
 import { useEffect, useRef, useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
@@ -388,9 +389,21 @@ export function ExtrasMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar
 
       <h3>Névoa de guerra</h3>
       <label className="check"><input type="checkbox" checked={mesa.mapa.nevoa} onChange={(e) => chamar("PUT", "/mapa/nevoa", { ativa: e.target.checked })} />
-        Esconder o que os heróis ainda não viram</label>
+        Os heróis só enxergam em volta deles</label>
       {mesa.mapa.nevoa && (
         <>
+          <div className="linha" role="group" aria-label="Densidade da névoa">
+            {([["fraca", "Fraca", 8], ["media", "Média", 6], ["forte", "Forte", 4]] as const).map(([id, nome, casas]) => (
+              <button key={id} type="button" className={`botao ${densidadeNevoa(mesa.mapa) === id ? "principal" : ""}`}
+                title={`Os heróis enxergam ${casas} casas em volta`}
+                onClick={() => chamar("PUT", "/mapa/nevoa", { ativa: true, densidade: id })}>{nome} · {casas} casas</button>
+            ))}
+          </div>
+          <p className="sutil">
+            O grupo divide a vista: o que um herói enxerga, todos enxergam. Paredes e árvores tapam. Quando ninguém mais
+            vê um lugar, a névoa volta para ele.
+          </p>
+          <p className="sutil">Para deixar um lugar sempre à vista (uma sala que eles já conhecem, por exemplo):</p>
           <div className="linha">
             <button type="button" className={`botao ${modo.tipo === "nevoa" && modo.revelar ? "principal" : ""}`}
               onClick={() => setModo(modo.tipo === "nevoa" && modo.revelar ? { tipo: "nada" } : { tipo: "nevoa", revelar: true })}>Pincel: revelar</button>
@@ -401,7 +414,7 @@ export function ExtrasMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar
             <button type="button" className="botao" onClick={() => chamar("POST", "/mapa/revelar-tudo", { ativa: true })}>Revelar tudo</button>
             <button type="button" className="botao" onClick={() => chamar("POST", "/mapa/revelar-tudo", { ativa: false })}>Esconder tudo</button>
           </div>
-          <p className="sutil">Arraste no tabuleiro com o pincel. Você vê a névoa transparente; os jogadores, escura (e sem os NPCs que estão nela).</p>
+          <p className="sutil">Você vê através da névoa; os jogadores não veem os NPCs fora da vista dos heróis.</p>
         </>
       )}
 

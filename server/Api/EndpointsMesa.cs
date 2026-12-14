@@ -16,7 +16,7 @@ public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? T
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
 public record ValorTextoDto(string? Valor);
 public record ClimaDto(string? Clima);
-public record NevoaDto(bool Ativa);
+public record NevoaDto(bool Ativa, string? Densidade = null);
 public record RevelarCasasDto(List<CelulaDto> Casas, bool Revelar);
 public record SuperficieDto(int X, int Y, string? Tipo);
 public record TesteDto(Atributo Atributo, int Dificuldade, string? Motivo, List<int>? PersonagemIds, string? Condicao, int? Turnos);
@@ -211,14 +211,7 @@ public static class EndpointsMesa
         {
             q.ExigirMestre();
             m.Mapa.Nevoa = dto.Ativa;
-            // ao ligar, os heróis já enxergam em volta de si
-            if (dto.Ativa && m.Mapa.Reveladas.Count == 0)
-                foreach (var p in m.Personagens.Where(p => !p.Npc && p.NoTabuleiro))
-                    for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
-                    {
-                        var c = new Pos(p.X!.Value + dx, p.Y!.Value + dy);
-                        if (m.Mapa.Dentro(c.X, c.Y) && !m.Mapa.Reveladas.Contains(c)) m.Mapa.Reveladas.Add(c);
-                    }
+            if (dto.Densidade != null) m.Mapa.NevoaDensidade = NevoaGuerra.Normalizar(dto.Densidade);
         }));
         mesa.MapPost("/mapa/revelar", (string id, RevelarCasasDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {

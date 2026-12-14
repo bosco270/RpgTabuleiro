@@ -63,6 +63,16 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Etapa 2 (13/12): animações dos bonecos no Pixi: bote com rastro, conjurar com brilho e faíscas, tremida e clarão
      vermelho com faíscas no golpe, brilho verde e brilhos subindo na cura, esquiva, a miniatura tombando com poeira,
      anel dourado pulsando na vez e o boneco deslizando entre casas. Respeita quem desligou animações no sistema.
+   - Ambiente (13/12): texturas desenhadas para os 6 fundos prontos (grama, floresta, areia, neve, lajes, tábuas),
+     grade só aparece ao agir (mover, atacar, mirar, pintar), árvores e arbustos balançando, sombra macia dos bonecos,
+     brilho na água e no gelo, labaredas e brasas no fogo, bolhas no veneno e o que vive no ar de cada fundo
+     (folhas no campo, vagalumes na floresta, poeira na masmorra e na taverna, areia no deserto).
+   - Névoa de guerra nova (14/12): os heróis enxergam juntos, alcance pela densidade (fraca 8, média 6, forte 4 casas), com
+     paredes/árvores/barreiras tapando. Saiu da vista de todos, a névoa volta (sem memória do explorado; decisão do dono).
+     O servidor só manda ao jogador os NPCs que algum herói
+     vê agora. O pincel de revelar/esconder do mestre continua para casos especiais.
+   - Próximos, na ordem combinada: luz e escuridão; altura do terreno; magias de verdade (partículas).
+   - Chance de acerto ao mirar (13/12): % na dica do mouse para arma e magias de dano, com vantagem/desvantagem.
    - Etapa 3: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
      movimento? altura dá vantagem?).
 3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.

@@ -128,7 +128,7 @@ public class MapaSalvo
     /// <summary>Cópia do cenário, sem o que é da batalha (saques, casas reveladas, fogo que ia apagar).</summary>
     public static Mapa Copiar(Mapa m) => new()
     {
-        Largura = m.Largura, Altura = m.Altura, ImagemFundo = m.ImagemFundo, Clima = m.Clima, Nevoa = m.Nevoa,
+        Largura = m.Largura, Altura = m.Altura, ImagemFundo = m.ImagemFundo, Clima = m.Clima, Nevoa = m.Nevoa, NevoaDensidade = m.NevoaDensidade,
         Obstaculos = m.Obstaculos.Select(o => new ObjetoMapa(o.X, o.Y, o.Tipo)).ToList(),
         Superficies = m.Superficies.Where(s => s.Rodadas < 0).Select(s => new Superficie { X = s.X, Y = s.Y, Tipo = s.Tipo, Rodadas = s.Rodadas }).ToList(),
     };
@@ -144,7 +144,11 @@ public class Mapa
     public List<Saque> Saques { get; set; } = new();
     /// <summary>"", noite, chuva, neblina, neve, crepusculo</summary>
     public string Clima { get; set; } = "";
+    /// <summary>Névoa de guerra ligada: os heróis enxergam em volta deles (alcance pela densidade).</summary>
     public bool Nevoa { get; set; }
+    /// <summary>"fraca", "media" ou "forte": quantas casas os heróis enxergam (veja <see cref="NevoaGuerra"/>).</summary>
+    public string NevoaDensidade { get; set; } = "media";
+    /// <summary>Casas que o mestre revelou na mão (ficam sempre à vista, além do que os heróis enxergam).</summary>
     public List<Pos> Reveladas { get; set; } = new();
     public List<Superficie> Superficies { get; set; } = new();
 

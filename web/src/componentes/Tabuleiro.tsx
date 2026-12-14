@@ -62,6 +62,12 @@ const COR_SKILL: Record<string, string> = { Dano: "area-dano", Cura: "area-cura"
  * mostrando a posição antiga (−90° para o lado do giro) e volta a 0° em meio segundo,
  * então dá para ver o tabuleiro virando em vez de os bonecos pularem de lugar.
  */
+/** Densidade da névoa com os nomes de hoje (aceita os antigos). */
+export function densidadeNevoa(m: { nevoaDensidade?: string }): "fraca" | "media" | "forte" {
+  const d = m.nevoaDensidade;
+  return d === "fraca" || d === "fina" ? "fraca" : d === "forte" || d === "densa" ? "forte" : "media";
+}
+
 export function useAnguloGiro(anim?: { lado: 1 | -1; chave: number } | null) {
   const [ang, setAng] = useState(0);
   // useLayoutEffect: o ângulo inicial (-90°) entra antes de a tela ser pintada. Com useEffect, saía um quadro
@@ -261,7 +267,7 @@ export function useMiolo(props: Props, tamanho: number) {
   const comecarPintura = (c: Pos | null, e: React.MouseEvent) => { if (pincel && c && e.button === 0) setPintando([c]); };
   const terminarPintura = () => { if (pintando) { aoPintar(pintando); setPintando(null); } };
   const apontar = (c: Pos | null, e: React.MouseEvent) => { e.preventDefault(); if (c) aoApontar(c); };
-  const reveladas = useMemo(() => new Set(mapa.reveladas.map((r) => chave(r.x, r.y))), [mapa.reveladas]);
+  const visiveis = useMemo(() => new Set((mesa.visiveis ?? []).map((r) => chave(r.x, r.y))), [mesa.visiveis]);
   const estadoDe = (id: number) => mesa.combate?.ativo ? mesa.combate.estados[String(id)] : undefined;
   const objetos = useMemo(() => mapa.obstaculos.map((o) => ({ o, viz: vizinhos(mapa, o) })), [mapa.obstaculos]);
   /** Barra de vida em cima do boneco: verde, amarela, vermelha. */
@@ -290,10 +296,10 @@ export function useMiolo(props: Props, tamanho: number) {
       {fundoProprio(mapa.imagemFundo) && (
         <div className="tabuleiro-fundo" style={{
           width: fundoW, height: fundoH, left: (largura - fundoW) / 2, top: (altura - fundoH) / 2,
-          background: fundoCss(mapa.imagemFundo), transform: giroFundo ? `rotate(${giroFundo * 90}deg)` : undefined,
+          background: fundoCss(mapa.imagemFundo, tamanho), transform: giroFundo ? `rotate(${giroFundo * 90}deg)` : undefined,
         }} />
       )}
-      <div className="tabuleiro-grade" style={{ backgroundSize: `${tamanho}px ${tamanho}px` }} />
+      <div className={`tabuleiro-grade${modo.tipo === "nada" && !pincel ? " grade-quieta" : ""}`} style={{ backgroundSize: `${tamanho}px ${tamanho}px` }} />
       {objetos.filter(({ o }) => (vista === "cima" || OBJETOS_NO_CHAO.has(o.tipo)) && (mestre || !OBJETOS_DO_MESTRE.has(o.tipo))).map(({ o, viz }) => (
         <ObjetoDeCima key={chave(o.x, o.y)} o={o} viz={viz} tamanho={tamanho} left={o.x * tamanho} top={o.y * tamanho} />
       ))}
@@ -315,9 +321,9 @@ export function useMiolo(props: Props, tamanho: number) {
         <div key={`p${c.x},${c.y}`} className="casa-pintando" style={{ left: c.x * tamanho, top: c.y * tamanho, width: tamanho, height: tamanho }} />
       ))}
       {mapa.nevoa && Array.from({ length: mapa.largura * mapa.altura }, (_, i) => {
-        const x = i % mapa.largura, y = Math.floor(i / mapa.largura);
-        if (reveladas.has(chave(x, y))) return null;
-        return <div key={`n${i}`} className={`nevoa ${mestre ? "nevoa-mestre" : ""}`} style={{ left: x * tamanho, top: y * tamanho, width: tamanho, height: tamanho }} />;
+        const x = i % mapa.largura, y = Math.floor(i / mapa.largura), k = chave(x, y);
+        if (visiveis.has(k)) return null;
+        return <div key={`n${i}`} className={`nevoa nevoa-${densidadeNevoa(mapa)} ${mestre ? "nevoa-mestre" : ""}`} style={{ left: x * tamanho, top: y * tamanho, width: tamanho, height: tamanho }} />;
       })}
     </>
   );
@@ -361,7 +367,7 @@ export function Tabuleiro(props: Props) {
     return (
       <div className="tabuleiro-caixa" ref={caixa}>
         <div className={`tabuleiro modo-${modo.tipo} ${angGiro ? "girando" : ""}`}
-          style={{ width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
+          style={{ width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, tamanho), ...(angGiro ? { transform: `rotate(${angGiro}deg)`, ["--giro" as string]: `${-angGiro}deg` } : {}) }}>
           <DefsCenario />
           {chao}
           {efeitoCasas}
@@ -437,7 +443,7 @@ export function Tabuleiro(props: Props) {
         <DefsCenario />
         <div className="tabuleiro plano-iso"
           style={{
-            width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo),
+            width: largura, height: altura, background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, tamanho),
             left: larguraTela / 2 - largura / 2, top: folgaTopo + alturaChao / 2 - altura / 2,
             transform: `scaleY(${K}) rotate(${45 + angGiro}deg)`,
           }}>

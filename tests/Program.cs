@@ -332,12 +332,48 @@ Teste("jogador não vê rolagem secreta, segredo da wiki nem NPC na névoa", () 
     m.Wiki.Add(new Verbete { Id = 998, Nome = "X", Segredo = "o vilão é o padre", Visivel = true });
     m.Wiki.Add(new Verbete { Id = 997, Nome = "Escondido", Visivel = false });
     m.Mapa.Nevoa = true; m.Mapa.Reveladas.Add(new Pos(0, 2));
+    m.Mapa.NevoaDensidade = "forte"; // 4 casas
     var opts = new System.Text.Json.JsonSerializerOptions(RpgTabuleiro.Infra.MesaStore.Json) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     var json = System.Text.Json.JsonSerializer.Serialize(RpgTabuleiro.Infra.Visao.Para(m, false, 1), opts);
     Verdade(!json.Contains("rolagem-secreta-xyz") && !json.Contains("o vilão é o padre") && !json.Contains("Escondido"), "vazou segredo");
     Verdade(!json.Contains("\"Vilão\""), "NPC na névoa apareceu");
     var mestre = System.Text.Json.JsonSerializer.Serialize(RpgTabuleiro.Infra.Visao.Para(m, true, null), opts);
     Verdade(mestre.Contains("o vilão é o padre") && mestre.Contains("\"Vilão\""), "o mestre deveria ver tudo");
+});
+Teste("névoa de guerra: alcance pela densidade, o grupo divide a vista, a parede tapa e a névoa volta", () =>
+{
+    var m = new Mesa { Mapa = new Mapa { Largura = 30, Altura = 5, Nevoa = true, NevoaDensidade = "forte" } };
+    m.Personagens.Add(new Personagem { Id = 1, Nome = "Bram", X = 0, Y = 2, VidaAtual = 10 });
+    m.Personagens.Add(new Personagem { Id = 4, Nome = "Lyra", X = 20, Y = 2, VidaAtual = 10 });
+    m.Personagens.Add(new Personagem { Id = 2, Nome = "Lobo", Npc = true, X = 6, Y = 2, VidaAtual = 5 });
+    m.Personagens.Add(new Personagem { Id = 3, Nome = "Ogro", Npc = true, X = 24, Y = 2, VidaAtual = 5 });
+    var v = NevoaGuerra.Visiveis(m);
+    Verdade(v.Contains(new Pos(4, 2)) && !v.Contains(new Pos(5, 2)), "forte deveria ver 4 casas");
+    Verdade(v.Contains(new Pos(24, 2)), "a vista da Lyra não foi dividida com o grupo");
+    m.Mapa.NevoaDensidade = "media";
+    Verdade(NevoaGuerra.Visiveis(m).Contains(new Pos(6, 2)) && !NevoaGuerra.Visiveis(m).Contains(new Pos(7, 2)), "média deveria ver 6");
+    m.Mapa.NevoaDensidade = "fraca";
+    Verdade(NevoaGuerra.Visiveis(m).Contains(new Pos(8, 2)) && !NevoaGuerra.Visiveis(m).Contains(new Pos(9, 2)), "fraca deveria ver 8");
+    m.Mapa.NevoaDensidade = "densa"; // nome antigo
+    Verdade(NevoaGuerra.Alcance(m.Mapa.NevoaDensidade) == 4, "o nome antigo não virou forte");
+    // parede entre o Bram e o lobo
+    m.Mapa.NevoaDensidade = "media";
+    m.Mapa.Obstaculos.Add(new ObjetoMapa(2, 2, "muro"));
+    v = NevoaGuerra.Visiveis(m);
+    Verdade(v.Contains(new Pos(2, 2)) && !v.Contains(new Pos(3, 2)), "a parede não tapou a vista");
+    m.Mapa.Obstaculos.Clear();
+    var opts = new System.Text.Json.JsonSerializerOptions(RpgTabuleiro.Infra.MesaStore.Json);
+    string Jogador() => System.Text.Json.JsonSerializer.Serialize(RpgTabuleiro.Infra.Visao.Para(m, false, 1), opts);
+    Verdade(Jogador().Contains("\"Lobo\"") && Jogador().Contains("\"Ogro\""), "jogador deveria ver o lobo e o ogro");
+    // o Bram vai embora: a névoa volta onde ele estava
+    m.Personagem(1)!.X = 15;
+    Verdade(!Jogador().Contains("\"Lobo\"") && !NevoaGuerra.Visiveis(m).Contains(new Pos(0, 2)), "a névoa não voltou");
+    // revelado pelo mestre fica sempre à vista
+    m.Mapa.Reveladas.Add(new Pos(6, 2));
+    Verdade(Jogador().Contains("\"Lobo\""), "a casa revelada pelo mestre não mostrou o lobo");
+    // herói caído não enxerga
+    foreach (var h in m.Personagens.Where(p => !p.Npc)) h.VidaAtual = 0;
+    Verdade(NevoaGuerra.Visiveis(m).Count == 1, "herói caído ainda enxerga");
 });
 Skill Chamar(int quantos, int turnos) => new()
 {

@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RadialBlurFilter } from "pixi-filters/radial-blur";
-import { Application, ColorMatrixFilter, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
+import { Application, ColorMatrixFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
 import type { ObjetoMapa, Personagem, Pos } from "../tipos";
-import { type Props, useAnguloGiro, useMiolo } from "../componentes/Tabuleiro";
+import { densidadeNevoa, type Props, useAnguloGiro, useMiolo } from "../componentes/Tabuleiro";
 import { Miniatura } from "../componentes/Miniatura";
 import { conteudoEmPe, DefsCenario, OBJETOS_NO_CHAO, vizinhos } from "../componentes/Cenario";
 import { chave, tamanhoDe } from "../jogo/grade";
@@ -102,6 +102,7 @@ type Golpe = { t0: number; tipo: "dano" | "cura" | "errou" };
 /** Um boneco no Pixi: imagem, base pulsando na vez, rastro do bote, brilho, barra de vida, condições e nome. */
 class NoBoneco {
   raiz = new Container();
+  sombra = new Sprite();
   aura = new Graphics();
   fantasma = new Sprite();
   corpo = new Container();
@@ -131,14 +132,40 @@ class NoBoneco {
     this.brilho.blendMode = "add";
     this.brilho.alpha = 0;
     this.fantasma.alpha = 0;
-    this.raiz.addChild(this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
+    this.sombra.anchor.set(0.5);
+    this.raiz.addChild(this.sombra, this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
     this.nome.anchor.set(0.5, 0);
     this.cond.anchor.set(0.5, 1);
   }
 }
 
 /** Faísca, brilho ou poeira: anda em "casas" e é projetada a cada quadro (acompanha zoom e giro). */
-type Particula = { g: Graphics; cx: number; cy: number; ox: number; oy: number; vx: number; vy: number; grav: number; vida: number; total: number; raio: number; cresce: number };
+type Particula = {
+  g: Graphics; cx: number; cy: number; ox: number; oy: number; vx: number; vy: number; grav: number; vida: number; total: number; raio: number; cresce: number;
+  /** Jeito de andar: folha balança, vagalume pisca, o resto só segue a velocidade. */
+  jeito?: "folha" | "vaga" | "poeira"; fase?: number; ambiente?: boolean;
+};
+
+/** Mancha macia (sombra no chão). */
+const texSombra = (() => {
+  let t: Texture | null = null;
+  return () => {
+    if (t) return t;
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const ctx = c.getContext("2d")!;
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(0,0,0,.75)"); g.addColorStop(0.55, "rgba(0,0,0,.4)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    t = Texture.from(c);
+    return t;
+  };
+})();
+
+/** O que vive no ar de cada fundo pronto. */
+const AMBIENTE: Record<string, "folha" | "vaga" | "poeira" | "areia" | undefined> = {
+  campo: "folha", floresta: "vaga", masmorra: "poeira", taverna: "poeira", deserto: "areia",
+};
 
 /** Interpola uma linha do tempo [[instante 0..1, valor], ...]. */
 function interp(pontos: number[][], f: number) {
@@ -161,7 +188,7 @@ export default function TabuleiroPixi(props: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const hospede = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
-  const camadas = useRef<{ emPe: Container; fx: Container } | null>(null);
+  const camadas = useRef<{ emPe: Container; fx: Container; chaoFx: Container; agua: Graphics } | null>(null);
   const quadro = useRef<() => void>(() => {});
   const nos = useRef(new Map<string, NoBoneco | Sprite>());
   const retangulos = useRef<Retangulo[]>([]);
@@ -171,6 +198,7 @@ export default function TabuleiroPixi(props: Props) {
   const [cam, setCam] = useState<Camera>({ zoom: 1, panX: 0, panY: 0 });
   const projecao = useRef<{ centroCasa: (x: number, y: number) => { X: number; Y: number }; casaPx: number }>({ centroCasa: () => ({ X: 0, Y: 0 }), casaPx: 1 });
   const particulas = useRef<Particula[]>([]);
+  const balanco = useRef(new Map<string, { tipo: string; fase: number }>());
   /** Último giro visto: girar troca as casas de todo mundo de uma vez, e aí ninguém desliza (a câmera é que gira). */
   const ultimoGiro = useRef<string>("");
   const calmo = useMemo(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
@@ -187,9 +215,14 @@ export default function TabuleiroPixi(props: Props) {
         const emPe = new Container();
         emPe.sortableChildren = true;
         const fx = new Container();
-        a.stage.addChild(emPe, fx);
+        // no plano do chão (mesma matriz do desenho do chão): brilho da água
+        const chaoFx = new Container();
+        const agua = new Graphics();
+        agua.blendMode = "add";
+        chaoFx.addChild(agua);
+        a.stage.addChild(chaoFx, emPe, fx);
         app.current = a;
-        camadas.current = { emPe, fx };
+        camadas.current = { emPe, fx, chaoFx, agua };
         a.ticker.add(() => quadro.current());
         setPronto(true);
       });
@@ -277,6 +310,80 @@ export default function TabuleiroPixi(props: Props) {
       particulas.current.push({ g, cx, cy, ox: Math.cos(ang) * 0.12, oy: Math.sin(ang) * 0.06, vx: Math.cos(ang) * 0.7, vy: Math.sin(ang) * 0.3 - 0.15,
         grav: 0, vida: 0.7, total: 0.7, raio: 0.06, cresce: 0.22 });
     }
+  }
+
+  // ------------------------------------------------------------ ambiente: água, superfícies e o que vive no ar
+  const casasAgua = useMemo(() => [
+    ...mapa.obstaculos.filter((o) => o.tipo === "agua").map((o) => ({ x: o.x, y: o.y, gelo: false })),
+    ...mapa.superficies.filter((q) => q.tipo === "agua" || q.tipo === "gelo").map((q) => ({ x: q.x, y: q.y, gelo: q.tipo === "gelo" })),
+  ], [mapa]);
+  const casasFogo = useMemo(() => mapa.superficies.filter((q) => q.tipo === "fogo" || q.tipo === "veneno"), [mapa]);
+  const presetAmbiente = !mapa.imagemFundo ? "campo" : mapa.imagemFundo.startsWith("preset:") ? mapa.imagemFundo.slice(7) : "";
+  const reveladasAmb = useMemo(() => {
+    // no ar só aparece o que os heróis enxergam agora (para jogador); o mestre vê tudo
+    if (props.mestre) return null;
+    return new Set((mesa.visiveis ?? []).map((r) => chave(r.x, r.y)));
+  }, [mesa.visiveis, props.mestre]);
+
+  function particula(p: Omit<Particula, "g">, cor: number, aditivo: boolean, forma: "bola" | "folha" = "bola") {
+    const fx = camadas.current?.fx;
+    if (!fx) return;
+    const g = new Graphics();
+    if (forma === "folha") g.ellipse(0, 0, 10, 5).fill(cor); else g.circle(0, 0, 10).fill(cor);
+    if (aditivo) g.blendMode = "add";
+    fx.addChild(g);
+    particulas.current.push({ g, ...p });
+  }
+
+  function ambienteQuadro(agora: number, dt: number) {
+    const cam_ = camadas.current;
+    if (!cam_) return;
+    // água: reflexos que brilham e andam devagar (no plano do chão, em pixels do mundo)
+    const ag = cam_.agua;
+    ag.clear();
+    for (const c of casasAgua) {
+      const f = (c.x * 1.7 + c.y * 2.9);
+      for (let i = 0; i < (c.gelo ? 1 : 3); i++) {
+        const t = agora / (c.gelo ? 1600 : 900) + f + i * 2.1;
+        const a = Math.max(0, Math.sin(t)) * (c.gelo ? 0.35 : 0.22);
+        if (a < 0.02) continue;
+        const px = (c.x + 0.25 + ((i * 0.31 + f * 0.13) % 0.5) + Math.sin(t * 0.5) * 0.06) * T;
+        const py = (c.y + 0.3 + ((i * 0.23 + f * 0.07) % 0.45)) * T;
+        ag.ellipse(px, py, T * (c.gelo ? 0.08 : 0.16), T * 0.025).fill({ color: c.gelo ? 0xffffff : 0xcfefff, alpha: a });
+      }
+    }
+    if (particulas.current.length > 260) return;
+    // fogo: labaredas e brasas; veneno: bolhas
+    for (const q of casasFogo) {
+      if (reveladasAmb && !reveladasAmb.has(chave(q.x, q.y)) && mapa.nevoa) continue;
+      const fogo = q.tipo === "fogo";
+      if (Math.random() > dt * (fogo ? 9 : 2.2)) continue;
+      const cx = q.x + 0.15 + Math.random() * 0.7, cy = q.y + 0.15 + Math.random() * 0.7;
+      const vida = fogo ? 0.45 + Math.random() * 0.35 : 1 + Math.random() * 0.6;
+      particula({ cx, cy, ox: 0, oy: 0, vx: (Math.random() - 0.5) * 0.15, vy: fogo ? -0.9 - Math.random() * 0.6 : -0.25,
+        grav: 0, vida, total: vida, raio: fogo ? 0.05 + Math.random() * 0.05 : 0.03 + Math.random() * 0.02, cresce: fogo ? -0.06 : 0.01 },
+        fogo ? [0xffb347, 0xff7a1a, 0xffe08a][Math.floor(Math.random() * 3)] : 0x8be36b, fogo);
+      if (fogo && Math.random() < 0.15)
+        particula({ cx, cy, ox: 0, oy: -0.1, vx: (Math.random() - 0.5) * 0.4, vy: -1.6, grav: 0.3, vida: 0.9, total: 0.9, raio: 0.015, cresce: 0 }, 0xffd27a, true);
+    }
+    // o que vive no ar, conforme o fundo
+    const tipo = AMBIENTE[presetAmbiente];
+    if (!tipo || (mapa.clima && mapa.clima !== "nenhum")) return;
+    const quantos = particulas.current.filter((p) => p.ambiente).length;
+    const alvo = Math.min(36, Math.round((mapa.largura * mapa.altura) / (tipo === "vaga" ? 22 : 14)));
+    if (quantos >= alvo || Math.random() > dt * 6) return;
+    const cx = Math.random() * mapa.largura, cy = Math.random() * mapa.altura;
+    if (reveladasAmb && mapa.nevoa && !reveladasAmb.has(chave(Math.floor(cx), Math.floor(cy)))) return;
+    const fase = Math.random() * 6.28;
+    if (tipo === "folha")
+      particula({ cx, cy, ox: 0, oy: -2.2, vx: 0.12, vy: 0.35, grav: 0, vida: 6, total: 6, raio: 0.045, cresce: 0, jeito: "folha", fase, ambiente: true },
+        [0x8fb85a, 0xc9a646, 0xa8c46a][Math.floor(Math.random() * 3)], false, "folha");
+    else if (tipo === "vaga")
+      particula({ cx, cy, ox: 0, oy: -0.6 - Math.random() * 0.8, vx: 0, vy: 0, grav: 0, vida: 7, total: 7, raio: 0.03, cresce: 0, jeito: "vaga", fase, ambiente: true }, 0xd8ff7a, true);
+    else if (tipo === "poeira")
+      particula({ cx, cy, ox: 0, oy: -0.4 - Math.random() * 1.2, vx: (Math.random() - 0.5) * 0.08, vy: -0.03, grav: 0, vida: 8, total: 8, raio: 0.018, cresce: 0, jeito: "poeira", fase, ambiente: true }, 0xe8dcc0, true);
+    else
+      particula({ cx, cy, ox: -0.5, oy: -0.15 - Math.random() * 0.3, vx: 0.9 + Math.random() * 0.6, vy: 0, grav: 0, vida: 2.2, total: 2.2, raio: 0.012, cresce: 0, ambiente: true }, 0xf2d79a, false);
   }
 
   // ------------------------------------------------------------ cada quadro: deslizar, bote, golpe, tombo, base pulsando, partículas
@@ -381,16 +488,32 @@ export default function TabuleiroPixi(props: Props) {
           .stroke({ color: 0xffe08a, width: Math.max(1.5, cp * 0.05), alpha: 0.35 + 0.5 * pulso });
       }
     }
+    // ---- ambiente (quem desligou animações no sistema não vê)
+    if (!calmo) {
+      // árvores e arbustos balançando, cada um no seu ritmo
+      for (const [k, b] of balanco.current) {
+        const sp = nos.current.get(k);
+        if (!sp || sp instanceof NoBoneco) { balanco.current.delete(k); continue; }
+        sp.skew.x = Math.sin(agora / (b.tipo === "arvore" ? 1300 : 900) + b.fase) * (b.tipo === "arvore" ? 0.035 : 0.025)
+          + Math.sin(agora / 370 + b.fase * 2) * 0.006;
+      }
+      ambienteQuadro(agora, dt);
+    }
     // partículas
     const vivas: Particula[] = [];
     for (const pt of particulas.current) {
       pt.vida -= dt;
       if (pt.vida <= 0) { pt.g.destroy(); continue; }
       pt.vy += pt.grav * dt; pt.ox += pt.vx * dt; pt.oy += pt.vy * dt; pt.raio += pt.cresce * dt;
+      let balX = 0, alfa = Math.min(1, (pt.vida / pt.total) * 1.6);
+      const nasceu = Math.min(1, (pt.total - pt.vida) / 0.4); // entra suave
+      if (pt.jeito === "folha") { balX = Math.sin(agora / 420 + (pt.fase ?? 0)) * 0.25; pt.g.rotation = Math.sin(agora / 300 + (pt.fase ?? 0)) * 0.9; }
+      if (pt.jeito === "vaga") { alfa *= 0.35 + 0.65 * Math.max(0, Math.sin(agora / 380 + (pt.fase ?? 0))); pt.vx += (Math.random() - 0.5) * dt * 0.8; pt.vy += (Math.random() - 0.5) * dt * 0.6; }
+      if (pt.ambiente) alfa *= nasceu;
       const c = proj(pt.cx, pt.cy);
-      pt.g.position.set(c.X + pt.ox * cp, c.Y + pt.oy * cp);
+      pt.g.position.set(c.X + (pt.ox + balX) * cp, c.Y + pt.oy * cp);
       pt.g.scale.set((pt.raio * cp) / 10);
-      pt.g.alpha = Math.min(1, (pt.vida / pt.total) * 1.6);
+      pt.g.alpha = alfa;
       vivas.push(pt);
     }
     particulas.current = vivas;
@@ -405,6 +528,17 @@ export default function TabuleiroPixi(props: Props) {
     const cam_ = camadas.current;
     if (!pronto || !cam_) return;
     const usados = new Set<string>();
+    // névoa (para jogador): o que está em pé fora da vista fica apagado; na forte, some
+    const vistas = new Set((mesa.visiveis ?? []).map((r) => chave(r.x, r.y)));
+    const dens = densidadeNevoa(mapa);
+    const naNevoa = (sp: Sprite, x: number, y: number) => {
+      if (!mapa.nevoa || props.mestre || vistas.has(chave(x, y))) { sp.tint = 0xffffff; return; }
+      if (dens === "forte") sp.visible = false;
+      else sp.tint = dens === "fraca" ? 0x6c6c74 : 0x3a3a42;
+    };
+    // o plano do chão no Pixi segue a mesma matriz do desenho do chão
+    cam_.chaoFx.setFromMatrix(new Matrix(s * M.a, s * M.b, s * M.c, s * M.d,
+      C.x - (s * M.a * W / 2 + s * M.c * H / 2), C.y - (s * M.b * W / 2 + s * M.d * H / 2)));
     const rets: Retangulo[] = [];
 
     // cenário em pé (só na vista inclinada; de cima ele está desenhado no chão)
@@ -423,6 +557,8 @@ export default function TabuleiroPixi(props: Props) {
         sp.position.set(c.X, c.Y);
         sp.width = OBJ_W * s; sp.height = OBJ_H * s;
         sp.zIndex = ((o.tipo === "arbusto" ? 12 : 10) + (o.x + o.y) * 2) * 10;
+        naNevoa(sp, o.x, o.y);
+        if (o.tipo === "arvore" || o.tipo === "arbusto") balanco.current.set(k, { tipo: o.tipo, fase: (o.x * 7.3 + o.y * 3.1) % 6.28 });
       }
       for (const sq of m.saques) {
         const k = `s${sq.id}`;
@@ -437,6 +573,7 @@ export default function TabuleiroPixi(props: Props) {
         sp.width = casaPx * 0.5; sp.height = casaPx * 0.55;
         sp.position.set(c.X, c.Y);
         sp.zIndex = (10 + (sq.x + sq.y) * 2) * 10;
+        naNevoa(sp, sq.x, sq.y);
       }
     }
 
@@ -511,6 +648,12 @@ export default function TabuleiroPixi(props: Props) {
       no.lw = lw; no.lh = lh;
       no.sprite.width = lw; no.sprite.height = lh;
       for (const sp of [no.brilho, no.fantasma]) { sp.anchor.copyFrom(no.sprite.anchor); sp.width = lw; sp.height = lh; }
+      // sombra macia no chão, puxada para a direita (luz vindo da esquerda, de cima)
+      no.sombra.texture = texSombra();
+      no.sombra.visible = vivo;
+      no.sombra.position.set(lw * 0.12, -lh * 0.01);
+      no.sombra.width = lw * 0.95; no.sombra.height = lw * (inclinada ? 0.3 : 0.38);
+      no.sombra.alpha = 0.5;
       no.raiz.alpha = vivo ? 1 : 0.6;
       no.corpo.filters = vivo || no.tombo ? [] : [filtroCaido];
       no.raiz.zIndex = inclinada
@@ -631,7 +774,7 @@ export default function TabuleiroPixi(props: Props) {
       {/* chão: o mesmo desenho do tabuleiro de sempre, na posição da câmera */}
       <div className="plano-pixi" style={{
         width: W, height: H, transform: matrizChao,
-        background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo),
+        background: fundoProprio(mapa.imagemFundo) ? "#1a1714" : fundoCss(mapa.imagemFundo, T),
       }}>
         <DefsCenario />
         {m.chao}

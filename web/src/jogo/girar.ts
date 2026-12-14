@@ -80,6 +80,7 @@ export function girarMesa(mesa: Mesa, g: Giro): Mesa {
   return {
     ...mesa,
     mapa: girarMapa(mesa.mapa, g),
+    visiveis: mesa.visiveis?.map((p) => girarPos(p, g, l, a)) ?? mesa.visiveis,
     personagens: mesa.personagens.map((p) => (p.x === null || p.y === null ? p : { ...p, ...girarAncora({ x: p.x, y: p.y }, p.tamanho ?? 1, g, l, a) })),
     log: mesa.log.map((e) => girarEntrada(e, g, l, a, (id) => mesa.personagens.find((p) => p.id === id)?.tamanho ?? 1)),
   };

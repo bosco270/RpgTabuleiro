@@ -1,4 +1,6 @@
-// Fundos prontos, desenhados só com CSS (não precisam de imagem).
+import { CASAS_POR_LADRILHO, texturaDoFundo } from "./texturas";
+
+// Fundos prontos (texturas desenhadas na hora; o degradê CSS fica de reserva).
 // O mestre também pode enviar uma imagem própria.
 
 export const FUNDOS: { id: string; nome: string; css: string }[] = [
@@ -44,9 +46,17 @@ export const FUNDOS: { id: string; nome: string; css: string }[] = [
   },
 ];
 
-export function fundoCss(imagem: string | null | undefined): string {
-  if (!imagem) return FUNDOS[0].css;
-  if (imagem.startsWith("preset:")) return (FUNDOS.find((f) => `preset:${f.id}` === imagem) ?? FUNDOS[0]).css;
+/**
+ * CSS do fundo. Os prontos usam a textura desenhada (jogo/texturas.ts), no tamanho das casas
+ * (`casa` = pixels de uma casa); sem ela, caem no degradê antigo.
+ */
+export function fundoCss(imagem: string | null | undefined, casa = 48): string {
+  const preset = !imagem ? FUNDOS[0] : imagem.startsWith("preset:") ? (FUNDOS.find((f) => `preset:${f.id}` === imagem) ?? FUNDOS[0]) : null;
+  if (preset) {
+    const tex = texturaDoFundo(preset.id);
+    const lado = casa * CASAS_POR_LADRILHO;
+    return tex ? `url("${tex}") 0 0 / ${lado}px ${lado}px repeat` : preset.css;
+  }
   return `center / cover no-repeat url("${imagem}")`;
 }
 

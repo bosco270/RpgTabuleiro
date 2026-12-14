@@ -732,7 +732,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
       <div className="fundos">
         {FUNDOS.map((f) => (
           <button type="button" key={f.id} className={mesa.mapa.imagemFundo === `preset:${f.id}` ? "ativo" : ""}
-            style={{ background: fundoCss(`preset:${f.id}`) }} onClick={() => mudarFundo(`preset:${f.id}`)}>
+            style={{ background: fundoCss(`preset:${f.id}`, 14) }} onClick={() => mudarFundo(`preset:${f.id}`)}>
             <span>{f.nome}</span>
           </button>
         ))}
