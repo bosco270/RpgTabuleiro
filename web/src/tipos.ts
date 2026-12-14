@@ -93,6 +93,8 @@ export interface Personagem {
   /** Tamanho em casas de lado: 1 (pequeno/médio), 2 (grande), 3 (enorme), 4 (imenso). x/y é a casa de cima à esquerda. */
   tamanho?: number;
   id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
+  /** Lado no combate (null = padrão: herói em Heróis, NPC em Inimigos). */
+  lado?: string | null;
   /** Jogador que criou este herói pelo convite. */
   criadoPor?: number | null;
   historia: string; imagem: string | null;
@@ -233,6 +235,8 @@ export interface Mesa {
   ambiente: string;
   /** Só o mestre: o caderno (tópicos com notas). */
   topicos?: TopicoNotas[] | null;
+  /** Lados do combate criados pelo mestre, além de Heróis e Inimigos. */
+  lados?: Lado[];
   /** Só o mestre: mapas de batalha guardados. */
   mapasSalvos?: MapaSalvo[] | null;
   /** Jogadores podem propor skills para os próprios personagens. */
@@ -329,3 +333,4 @@ export interface Arquetipo {
 
 export interface Nota { id: number; titulo: string; texto: string; fixada: boolean }
 export interface TopicoNotas { id: number; nome: string; notas: Nota[] }
+export interface Lado { id: string; nome: string; cor: string }

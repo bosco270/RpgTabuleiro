@@ -22,7 +22,8 @@ public static class NevoaGuerra
         var mapa = m.Mapa;
         var vistas = new HashSet<Pos>(mapa.Reveladas);
         int r = Alcance(mapa.NevoaDensidade);
-        foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && p.Vivo && !p.Npc))
+        // o lado dos heróis enxerga junto, NPC aliado também ("tem três atrás da árvore!")
+        foreach (var p in m.Personagens.Where(p => p.NoTabuleiro && p.Vivo && Lados.De(p) == Lados.Herois))
             foreach (var o in Grade.Corpo(p.Ancora, p.Tam))
             {
                 vistas.Add(o);

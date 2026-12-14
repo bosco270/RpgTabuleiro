@@ -977,6 +977,7 @@ public static class Endpoints
         p.Classe = Limitar(d.Classe ?? "guerreiro", 20);
         p.Cor = d.Cor ?? "#c0392b";
         p.Npc = d.Npc;
+        p.Lado = Lados.Validar(m, p, d.Lado);
         p.JogadorId = !p.Npc && m.Jogadores.Any(j => j.Id == d.JogadorId) ? d.JogadorId : null;
         p.Historia = Limitar(d.Historia ?? "", 1000);
         p.Level = d.Level;

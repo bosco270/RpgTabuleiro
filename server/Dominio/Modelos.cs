@@ -73,6 +73,8 @@ public class Mesa
     public string NotasMestre { get; set; } = "";
     /// <summary>Caderno do mestre: tópicos com notas dentro (dois níveis só). Só o mestre vê.</summary>
     public List<TopicoNotas> Topicos { get; set; } = new();
+    /// <summary>Lados do combate criados pelo mestre, além de Heróis e Inimigos.</summary>
+    public List<Lado> Lados { get; set; } = new();
     /// <summary>
     /// Sempre "dnd". O padrão "legado" fica só para reconhecer arquivo antigo (sem o campo) e convertê-lo
     /// ao carregar (RegrasDnd.ConverterLegado); o motor do Legado saiu do jogo.
@@ -218,6 +220,8 @@ public class Personagem
     public string Classe { get; set; } = "guerreiro"; // ícone do bonequinho
     public string Cor { get; set; } = "#c0392b";
     public bool Npc { get; set; }
+    /// <summary>Lado no combate (Lados). Null = o padrão: herói em Heróis, NPC em Inimigos.</summary>
+    public string? Lado { get; set; }
     public int? JogadorId { get; set; }
     public string Historia { get; set; } = "";
     /// <summary>Jogador que criou este herói pelo convite (conta para o limite de cada um).</summary>

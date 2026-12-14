@@ -59,7 +59,7 @@ public static class Regras
     public static int XpDe(Personagem npc) => 10 + 15 * Math.Max(1, npc.Level);
 
     // ---------------- Lados ----------------
-    public static bool Aliados(Personagem a, Personagem b) => a.Npc == b.Npc;
+    public static bool Aliados(Personagem a, Personagem b) => Lados.De(a) == Lados.De(b);
 
     public static string Sigla(Atributo a) => a switch
     {

@@ -1,3 +1,4 @@
+import { todosOsLados } from "../jogo/lados";
 import { useEffect, useRef, useState } from "react";
 import type { Atributo, Mesa, Personagem, Skill } from "../tipos";
 import type { Modo } from "./Tabuleiro";
@@ -251,6 +252,12 @@ function FormPersonagem({ mesa, inicial, chamar, aoFechar }: { mesa: Mesa; inici
       <div className="linha">
         <label>Cor<input type="color" value={p.cor} onChange={(e) => muda("cor", e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={p.npc} onChange={(e) => muda("npc", e.target.checked)} />NPC (você controla)</label>
+        <label title="Mesmo lado = aliados. Um NPC no lado Heróis luta com o grupo.">Lado no combate
+          <select value={p.lado ?? ""} onChange={(e) => muda("lado", e.target.value || null)}>
+            <option value="">Padrão ({p.npc ? "Inimigos" : "Heróis"})</option>
+            {todosOsLados(mesa).filter((l) => l.id !== (p.npc ? "inimigos" : "herois")).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+          </select>
+        </label>
         <label>Nível
           <select value={p.level} onChange={(e) => muda("level", Number(e.target.value))}>
             {Array.from({ length: mesa.limites.nivelMaximo }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}

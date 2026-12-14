@@ -1940,3 +1940,22 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .carta-item img.carta-arte-item { object-fit: contain; max-height: 180px; border: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cor-rar) 30%, transparent), transparent 70%); }
 .criar-equip-imagens { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
 .criar-equip-imagens figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .8rem; }
+
+/* ===================================================================== LADOS DO COMBATE */
+.secao-lados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 4px; }
+.secao-lados h3 { margin: 0; }
+.lista-lados, .quem-em-qual-lado ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista-lados li, .quem-em-qual-lado li { display: flex; align-items: center; gap: 8px; }
+.lista-lados input[type=color] { width: 34px; height: 28px; padding: 0; flex: none; }
+.lista-lados input:not([type=color]) { flex: 1; min-width: 0; }
+.lista-lados .conta-lado { margin-left: auto; min-width: 2ch; text-align: right; font-size: .85rem; }
+.secao-lados form input { flex: 1; min-width: 0; }
+.nome-lado-fixo { flex: 1; padding: 0 2px; }
+.pinta-lado { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+.quem-em-qual-lado summary { cursor: pointer; }
+.quem-em-qual-lado ul { margin-top: 8px; }
+.quem-em-qual-lado .nome-quem { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quem-em-qual-lado select { max-width: 50%; }
+.secao-lados input:not([type=color]) { flex: 1 1 0; width: auto; min-width: 0; }
+.secao-lados li, .secao-lados form { min-width: 0; }
+.secao-lados button, .secao-lados .conta-lado { flex: none; }

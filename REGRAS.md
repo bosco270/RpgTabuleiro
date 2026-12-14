@@ -307,3 +307,20 @@ Preparar → Mesa → Regras.
 
 **Derrubado:** quem ataca de perto tem vantagem; de longe, desvantagem; os ataques de quem está no chão têm
 desvantagem. Na vez dele, ele levanta gastando metade do movimento.
+
+
+## Lados do combate
+
+Quem está no mesmo lado é aliado; lados diferentes brigam entre si (cada um por si). Heróis e Inimigos sempre
+existem: herói começa em Heróis e NPC em Inimigos. O mestre cria até 6 lados a mais em Jogar → Combate → 🚩 Lados
+e escolhe o lado de cada boneco ali ou na ficha do personagem. Quando a mesa usa lados, cada boneco ganha um anel
+na cor do seu lado.
+
+- **NPC aliado:** um NPC no lado Heróis luta com o grupo. O mestre continua jogando por ele. Ele enxerga junto na
+  névoa, não é atingido pelas magias "só inimigos" do grupo e não dá XP se cair.
+- **Três ou mais lados:** "Bandidos do Corvo" contra "Lobos" contra os heróis. Ataques, flanco, Trespassar, áreas
+  "só aliados" ou "só inimigos" e os ataques de oportunidade seguem o lado.
+- **Fim do combate:** acaba quando só o lado dos Heróis fica de pé (vitória) ou quando ele cai inteiro (derrota).
+  Briga só entre NPCs, sem os heróis, o mestre encerra quando quiser.
+- **Mudar de lado no meio da luta** (o mercenário que trai o grupo): é só trocar na lista. A crônica avisa.
+- Lado é do combate; a facção do wiki é só a história do mundo. Um não depende do outro.

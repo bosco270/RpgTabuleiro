@@ -110,6 +110,11 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   de pasta não precisa). Busca, até 3 notas fixadas (vão para o painel da sessão), mover entre tópicos, salva sozinho.
   O texto antigo virou a nota "Anotações gerais" no tópico "Geral" (ajuste 4). Ficha de NPC e lugar fica no wiki,
   não nas notas (decidido: um lugar só para cada coisa).
+- Lados do combate (feito em 14/12, pedido do dono): Heróis e Inimigos de sempre mais até 6 lados criados pelo
+  mestre. Mesmo lado = aliados, lados diferentes brigam (cada um por si; decidido: sem alianças entre lados, quem
+  luta junto fica no mesmo lado). NPC no lado Heróis luta com o grupo, enxerga na névoa e não dá XP. Fim: só o lado
+  dos Heróis de pé (vitória) ou ele caído inteiro (derrota). Anel na cor do lado só quando a mesa usa lados.
+  Lado é do combate, não é a facção do wiki.
 - Gerador de NPC: cria o verbete no wiki já escondido dos jogadores (nome, aparência, jeito, segredo, gancho).
 - Painel da sessão: próximos encontros, NPCs da cena, itens a entregar e notas num lugar só.
 - Encontro com um clique: monstros posicionados, terreno e saque já ligados ao encontro.

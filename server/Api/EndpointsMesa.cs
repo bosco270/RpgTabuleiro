@@ -15,6 +15,7 @@ public record ResponderDto(int RevelacaoId, int Opcao);
 public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
 public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
 public record ValorTextoDto(string? Valor);
+public record LadoDto(string? Nome, string? Cor);
 public record NovaNotaDto(int? TopicoId, string? Titulo, string? Texto);
 public record NotaDto(string? Titulo, string? Texto, bool? Fixada, int? TopicoId);
 public record ClimaDto(string? Clima);
@@ -245,6 +246,43 @@ public static class EndpointsMesa
         {
             q.ExigirMestre();
             m.Mapa.Superficies.Clear();
+        }));
+
+        // ================================================================ LADOS DO COMBATE
+        mesa.MapPost("/lados", (string id, LadoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            if (m.Lados.Count >= Lados.MaxExtras) throw new RegraException($"No máximo {Lados.MaxExtras} lados além de Heróis e Inimigos.");
+            var nome = Caderno.Titulo(dto.Nome, "Novo lado");
+            if (nome.Length > 30) nome = nome[..30];
+            m.Lados.Add(new Lado { Id = $"l{m.NovoId()}", Nome = nome, Cor = Lados.CorValida(dto.Cor) ? dto.Cor! : "#8e44ad" });
+        }));
+        mesa.MapPut("/lados/{lid}", (string id, string lid, LadoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var l = m.Lados.FirstOrDefault(l => l.Id == lid) ?? throw new RegraException("Lado não encontrado.");
+            if (dto.Nome != null) { l.Nome = Caderno.Titulo(dto.Nome, l.Nome); if (l.Nome.Length > 30) l.Nome = l.Nome[..30]; }
+            if (Lados.CorValida(dto.Cor)) l.Cor = dto.Cor!;
+        }));
+        mesa.MapDelete("/lados/{lid}", (string id, string lid, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var l = m.Lados.FirstOrDefault(l => l.Id == lid) ?? throw new RegraException("Lado não encontrado.");
+            m.Lados.Remove(l);
+            // quem era desse lado volta para o padrão (NPC em Inimigos, herói em Heróis)
+            foreach (var p in m.Personagens.Where(p => p.Lado == lid)) p.Lado = null;
+            foreach (var p in m.Modelos.Where(p => p.Lado == lid)) p.Lado = null;
+        }));
+        // troca rápida pelo boneco, também no meio do combate (o mercenário que muda de lado)
+        mesa.MapPut("/personagens/{pid:int}/lado", (string id, int pid, ValorTextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            q.ExigirMestre();
+            var p = m.Personagem(pid) ?? throw new RegraException("Personagem não encontrado.");
+            if (!string.IsNullOrEmpty(dto.Valor) && !Lados.Existe(m, dto.Valor)) throw new RegraException("Lado não encontrado.");
+            p.Lado = Lados.Validar(m, p, dto.Valor);
+            foreach (var cria in m.Personagens.Where(c => c.InvocadoPor == p.Id)) cria.Lado = p.Lado;
+            MotorCombate.Registrar(m, "sistema", $"🚩 {p.Nome} agora luta com: {Lados.Nome(m, Lados.De(p))}.");
+            if (m.Combate?.Ativo == true) ctx.RequestServices.GetService<MotorCombate>()?.VerificarVitoria(m);
         }));
 
         // ================================================================ NOTAS DO MESTRE
@@ -705,6 +743,7 @@ public static class EndpointsMesa
                 var n = Copia(ini);
                 n.Id = m.NovoId();
                 n.VidaAtual = Regras.VidaMax(n, m); n.Dnd.Morto = false;
+                n.Lado = Lados.Validar(m, n, n.Lado); // o lado pode ter sido apagado depois de salvar o encontro
                 m.Personagens.Add(n);
             }
             // heróis que ficaram em cima de pedra ou fora do mapa vão para a esquerda

@@ -229,6 +229,8 @@ function Sessao() {
         <li>Na vez de um inimigo, quem joga é você: use a mesma barra de ações dos jogadores e depois <B>Passar</B>.</li>
         <li>Narre o que acontece! A crônica mostra os números; a história é com você.</li>
         <li>Quando os inimigos caem, o combate termina sozinho com um resumo, o saque e o XP.</li>
+        <li><strong>Lados:</strong> em <B>Combate → 🚩 Lados</B> você cria outros lados (bandidos, lobos, a guarda) e escolhe quem luta com quem.
+          Lados diferentes brigam entre si; um NPC no lado Heróis luta com o grupo. Cada boneco ganha um anel na cor do lado.</li>
       </ol>
 
       <h3>Ferramentas durante o jogo</h3>

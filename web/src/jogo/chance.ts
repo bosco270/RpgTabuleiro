@@ -1,3 +1,4 @@
+import { aliados } from "./lados";
 import type { AtributoDnd, Mesa, Personagem, Skill } from "../tipos";
 import { distanciaCorpos, tamanhoDe } from "./grade";
 import { MAESTRIAS } from "./itens";
@@ -26,7 +27,7 @@ function situacao(mesa: Mesa, atacante: Personagem, alvo: Personagem, aDistancia
   if (conds.some((c) => c.tipo === "derrubado")) { if (aDistancia) d++; else v++; }
   if ((mesa.combate?.estados?.[atacante.id]?.condicoes ?? []).some((c) => c.tipo === "derrubado")) d++;
   if (aDistancia && atacante.x !== null && atacante.y !== null) {
-    const colado = mesa.personagens.some((o) => o.vidaAtual > 0 && o.x !== null && o.y !== null && o.npc !== atacante.npc
+    const colado = mesa.personagens.some((o) => o.vidaAtual > 0 && o.x !== null && o.y !== null && !aliados(o, atacante)
       && distanciaCorpos({ x: atacante.x!, y: atacante.y! }, tamanhoDe(atacante), { x: o.x!, y: o.y! }, tamanhoDe(o)) <= 1);
     if (colado) d++;
   }

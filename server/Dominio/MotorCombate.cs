@@ -246,7 +246,7 @@ public partial class MotorCombate(Dados dados)
             var n = System.Text.Json.JsonSerializer.Deserialize<Personagem>(System.Text.Json.JsonSerializer.Serialize(modelo))!;
             n.Id = m.NovoId();
             n.Nome = qtd == 1 && ja == 0 ? $"{modelo.Nome} de {p.Nome}" : $"{modelo.Nome} {ja + i + 1} de {p.Nome}";
-            n.Npc = p.Npc; n.JogadorId = p.JogadorId; n.Cor = p.Cor;
+            n.Npc = p.Npc; n.Lado = p.Lado; n.JogadorId = p.JogadorId; n.Cor = p.Cor;
             n.InvocadoPor = p.Id; n.InvocacaoTurnos = Math.Max(0, skill.DuracaoBuff);
             n.Xp = 0; n.Ouro = 0; n.Inventario = new();
             n.X = casa.X; n.Y = casa.Y;
@@ -320,16 +320,18 @@ public partial class MotorCombate(Dados dados)
         }
     }
 
-    internal void VerificarVitoria(Mesa m)
+    public void VerificarVitoria(Mesa m)
     {
         var c = m.Combate!;
         var lutando = c.Ordem.Select(id => m.Personagem(id)).Where(p => p != null && p.InvocadoPor == null).Select(p => p!).ToList();
-        bool tinhaNpc = lutando.Any(p => p.Npc), tinhaHeroi = lutando.Any(p => !p.Npc);
-        if (!tinhaNpc || !tinhaHeroi) return;
+        // sem o lado dos heróis (só NPCs brigando entre si) o mestre encerra quando quiser
+        if (!lutando.Any(p => Lados.De(p) == Lados.Herois)) return;
+        if (lutando.Select(Lados.De).Distinct().Count() < 2) return;
 
-        bool npcsVivos = lutando.Any(p => p.Npc && p.Vivo);
-        bool heroisVivos = lutando.Any(p => !p.Npc && p.Vivo);
-        if (npcsVivos && heroisVivos) return;
+        // acaba quando caiu o lado dos heróis inteiro, ou quando só ele ficou de pé
+        bool heroisVivos = lutando.Any(p => Lados.De(p) == Lados.Herois && p.Vivo);
+        bool outrosVivos = lutando.Any(p => Lados.De(p) != Lados.Herois && p.Vivo);
+        if (heroisVivos && outrosVivos) return;
 
         c.Ativo = false;
         Registrar(m, "vitoria", Narrador.Vitoria(heroisVivos)).Som = heroisVivos ? "vitoria" : "derrota";

@@ -1,3 +1,4 @@
+import { aliados } from "../jogo/lados";
 // =============================================================
 //  O miolo do tabuleiro: o que o tabuleiro (pixi/TabuleiroPixi.tsx) precisa saber
 //  e mostrar, sem se importar com o desenho: quem está onde, prévias de alcance e
@@ -177,7 +178,7 @@ export function useMiolo(props: Props, tamanho: number) {
         if (o.id === ator.id || o.vidaAtual <= 0) continue;
         for (const c of corpo({ x: o.x!, y: o.y! }, tamanhoDe(o))) {
           ocupadas.add(chave(c.x, c.y));
-          if (o.npc !== ator.npc) inimigos.add(chave(c.x, c.y));
+          if (!aliados(o, ator)) inimigos.add(chave(c.x, c.y));
         }
       }
       const gratis = estadoAtor.movimentoRestante;
@@ -195,7 +196,7 @@ export function useMiolo(props: Props, tamanho: number) {
 
     if (modo.tipo === "atacar") {
       // D&D: herói caído também pode ser atacado (cada golpe é uma falha no teste contra a morte)
-      const atacavel = (o: Personagem) => o.npc !== ator.npc && (o.vidaAtual > 0 || !!o.dnd2?.caido);
+      const atacavel = (o: Personagem) => !aliados(o, ator) && (o.vidaAtual > 0 || !!o.dnd2?.caido);
       const arma = mesa.equipamentos.find((e) => e.id === ator.armaId);
       const alc = arma?.alcance ?? 1;
       // corpo grande: o alcance conta de qualquer casa do corpo

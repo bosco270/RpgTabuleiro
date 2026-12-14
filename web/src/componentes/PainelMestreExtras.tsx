@@ -11,6 +11,7 @@ import { Retrato } from "./Token";
 import { abrirResumo } from "./ResumoCombate";
 import { SecaoSistema } from "./Dnd";
 import { SecaoNotas } from "./Caderno";
+import { SecaoLados } from "./Lados";
 import { SEIS, avaliarConsumivel, custoDnd, skillsDoSistema } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
@@ -54,6 +55,8 @@ export function AbaCombate({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           )}
         </>
       )}
+
+      <SecaoLados mesa={mesa} chamar={chamar} />
 
       <h3>Tempo de turno</h3>
       <div className="linha">

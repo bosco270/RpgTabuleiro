@@ -1,3 +1,4 @@
+import { HEROIS, corDoLado, ladoDe, usaLados } from "../jogo/lados";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RadialBlurFilter } from "pixi-filters/radial-blur";
@@ -104,6 +105,8 @@ class NoBoneco {
   raiz = new Container();
   sombra = new Sprite();
   aura = new Graphics();
+  /** Anel na cor do lado, no chão (só quando a mesa usa lados). */
+  anel = new Graphics();
   fantasma = new Sprite();
   corpo = new Container();
   sprite = new Sprite();
@@ -134,7 +137,7 @@ class NoBoneco {
     this.brilho.alpha = 0;
     this.fantasma.alpha = 0;
     this.sombra.anchor.set(0.5);
-    this.raiz.addChild(this.sombra, this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
+    this.raiz.addChild(this.sombra, this.anel, this.aura, this.fantasma, this.corpo, this.vida, this.cond, this.nomeFundo, this.nome);
     this.nome.anchor.set(0.5, 0);
     this.cond.anchor.set(0.5, 1);
   }
@@ -763,6 +766,7 @@ export default function TabuleiroPixi(props: Props) {
       for (const pt of particulas.current) pt.g.destroy();
       particulas.current = [];
     }
+    const comLados = usaLados(mesa);
     for (const p of m.vivos) {
       const k = `p${p.id}`;
       let no = nos.current.get(k) as NoBoneco | undefined;
@@ -804,7 +808,7 @@ export default function TabuleiroPixi(props: Props) {
       no.alvo = { x: m.px(p) + (t - 1) / 2, y: m.py(p) + (t - 1) / 2 };
       no.andando = !!m.andando[p.id];
       no.ativo = ativo && vivo;
-      no.heroi = !p.npc && vivo;
+      no.heroi = ladoDe(p) === HEROIS && vivo;
       const c = centroCasa(no.alvo.x, no.alvo.y);
       let lw: number, lh: number;
       if (inclinada) {
@@ -823,6 +827,13 @@ export default function TabuleiroPixi(props: Props) {
       no.sombra.position.set(lw * 0.12, -lh * 0.01);
       no.sombra.width = lw * 0.95; no.sombra.height = lw * (inclinada ? 0.3 : 0.38);
       no.sombra.alpha = 0.5;
+      no.anel.clear();
+      if (comLados && vivo) {
+        const cor = parseInt(corDoLado(mesa, ladoDe(p)).slice(1), 16);
+        const rx = lw * 0.4, ry = lw * (inclinada ? 0.14 : 0.17);
+        no.anel.ellipse(0, -lh * 0.01, rx, ry).fill({ color: cor, alpha: 0.35 })
+          .stroke({ color: cor, width: Math.max(2.5, casaPx * 0.08), alpha: 1 });
+      }
       no.raiz.alpha = vivo ? 1 : 0.6;
       no.corpo.filters = vivo || no.tombo ? [] : [filtroCaido];
       no.raiz.zIndex = inclinada

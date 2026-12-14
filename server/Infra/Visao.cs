@@ -20,7 +20,7 @@ public static class Visao
         bool Ve(EntradaLog e) => mestre || !e.Privado || (jogadorId is int j && e.Jogadores.Contains(j));
         // névoa de guerra: o jogador só enxerga NPCs que algum herói vê agora (explorado não basta)
         var visiveis = m.Mapa.Nevoa ? NevoaGuerra.Visiveis(m) : null;
-        bool Enxerga(Personagem p) => mestre || !p.Npc || !p.NoTabuleiro || visiveis == null
+        bool Enxerga(Personagem p) => mestre || !p.Npc || Lados.De(p) == Lados.Herois || !p.NoTabuleiro || visiveis == null
             || Grade.Corpo(p.Ancora, p.Tam).Any(visiveis.Contains);
 
         return new
@@ -69,6 +69,7 @@ public static class Visao
             Bau = mestre ? m.Bau : null,
             m.Ambiente,
             Topicos = mestre ? m.Topicos : null,
+            m.Lados,
             MapasSalvos = mestre ? m.MapasSalvos : null,
             m.Sistema,
             m.SorteSuave,
@@ -105,7 +106,7 @@ public static class Visao
 
     private static object Personagem(Personagem p, Mesa m) => new
     {
-        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Tamanho, p.JogadorId, p.CriadoPor, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
+        p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Lado, p.Tamanho, p.JogadorId, p.CriadoPor, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
         p.Dnd,
         Dnd2 = new
         {

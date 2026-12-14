@@ -252,7 +252,7 @@ public partial class MotorCombate
 
     private void DarXpPelaMorte(Mesa m, Personagem npc)
     {
-        if (m.Combate == null) return;
+        if (m.Combate == null || Lados.De(npc) == Lados.Herois) return; // quem lutava junto com o grupo não dá XP
         var herois = m.Combate.Ordem.Select(id => m.Personagem(id)).Where(p => p is { Npc: false, Vivo: true }).Select(p => p!).ToList();
         if (herois.Count == 0) return;
         int xp = Regras.XpDe(npc);

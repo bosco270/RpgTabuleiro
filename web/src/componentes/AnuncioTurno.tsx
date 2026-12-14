@@ -1,3 +1,4 @@
+import { HEROIS, ladoDe } from "../jogo/lados";
 import { useEffect, useRef, useState } from "react";
 import type { Mesa, Personagem } from "../tipos";
 import { Retrato } from "./Token";
@@ -47,7 +48,7 @@ export function AnuncioTurno({ mesa, controla, papel, corAnel, esperar }: {
   const minha = papel === "jogador" && controla(p);
   const cor = corAnel(p);
   return (
-    <div className={`anuncio-turno ${minha ? "minha" : ""} ${p.npc ? "inimigo" : ""}`} key={mostrando.k} style={{ ["--cor-turno" as string]: cor }} aria-live="polite">
+    <div className={`anuncio-turno ${minha ? "minha" : ""} ${ladoDe(p) !== HEROIS ? "inimigo" : ""}`} key={mostrando.k} style={{ ["--cor-turno" as string]: cor }} aria-live="polite">
       <div className="anuncio-faixa">
         <Retrato p={p} cor={cor} tamanho={78} sufixo="anuncio" />
         <div>
