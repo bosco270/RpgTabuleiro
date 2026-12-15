@@ -324,3 +324,10 @@ na cor do seu lado.
   Briga só entre NPCs, sem os heróis, o mestre encerra quando quiser.
 - **Mudar de lado no meio da luta** (o mercenário que trai o grupo): é só trocar na lista. A crônica avisa.
 - Lado é do combate; a facção do wiki é só a história do mundo. Um não depende do outro.
+
+
+## Efeito visual das skills
+
+No editor da skill, "Efeito visual" muda só a aparência, nunca a regra. **Cor própria** pinta o efeito do elemento
+(fogo com preto vira fogo negro; o som continua o de fogo). **O que voa** troca o que sai de quem usa até o alvo:
+o do elemento, uma bola, uma flecha, um raio ou nada. O botão ▶ Ver mostra o efeito numa faixa de três casas.

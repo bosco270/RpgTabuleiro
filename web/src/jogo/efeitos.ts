@@ -27,9 +27,9 @@ export interface Cena {
   /** Números subindo em cima de cada um. */
   numeros: { chave: string; alvoId: number; valor: number; rotulo?: string }[];
   /** Casas onde o efeito do elemento aparece. */
-  casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number }[];
+  casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number; cor?: string | null }[];
   /** Flecha ou bola de magia voando de quem age até a mira. */
-  projetil: { chave: string; de: Pos; para: Pos; elemento: string; ms: number } | null;
+  projetil: { chave: string; de: Pos; para: Pos; elemento: string; ms: number; cor?: string | null; forma?: string | null } | null;
   /** Tranco na tela no impacto: crítico (forte) ou explosão que pega muita gente (leve). */
   tranco: { chave: string; forca: number } | null;
   /**
@@ -119,8 +119,10 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
     const saida = a.pose === "golpe" ? BOTE : BOTE + 120;
     const longe = a.de && alvo ? Math.hypot(alvo.x - a.de.x, alvo.y - a.de.y) : 0;
     const elemento = a.elemento || (a.pose === "golpe" ? "corte" : "arcano");
-    const voo = longe >= 1.5 && VOAM.has(elemento) && a.tipo !== "item" ? Math.round(Math.min(480, Math.max(160, longe * (elemento === "raio" ? 25 : 55)))) : 0;
-    if (voo) t(saida - 60, () => setCena((c) => ({ ...c, projetil: { chave: `${id}-p`, de: a.de!, para: alvo!, elemento, ms: voo } })));
+    // a skill pode escolher o que voa (ou que nada voe); sem escolha, voa o que o elemento usa
+    const voa = a.forma ? a.forma !== "nenhum" : VOAM.has(elemento);
+    const voo = longe >= 1.5 && voa && a.tipo !== "item" ? Math.round(Math.min(480, Math.max(160, longe * ((a.forma ?? elemento) === "raio" ? 25 : 55)))) : 0;
+    if (voo) t(saida - 60, () => setCena((c) => ({ ...c, projetil: { chave: `${id}-p`, de: a.de!, para: alvo!, elemento, ms: voo, cor: a.cor, forma: a.forma } })));
     const chegada = saida + voo;
     t(chegada, () => {
       somDaAcao(a, "impacto");
@@ -132,7 +134,7 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
       // a área se espalha a partir do centro da mira
       const centro = a.casas[0];
       const casas = a.casas.slice(0, 40).map((pos, i) => ({
-        chave: `${id}-${i}`, pos, elemento, centro: i === 0,
+        chave: `${id}-${i}`, pos, elemento, centro: i === 0, cor: a.cor,
         atraso: centro ? Math.round(Math.hypot(pos.x - centro.x, pos.y - centro.y) * 45) : 0,
       }));
       setCena((c) => ({ ...c, casas, projetil: null }));

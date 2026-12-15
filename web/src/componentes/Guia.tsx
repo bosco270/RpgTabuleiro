@@ -173,7 +173,7 @@ function Mestre() {
         <dt>🗡️ Encontros</dt>
         <dd>Lutas prontas: monte o mapa e os inimigos, clique em <B>Salvar o atual</B> e depois carregue com um clique, no Preparar ou no Jogar.</dd>
         <dt>✨ Skills</dt>
-        <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). As propostas dos jogadores também chegam aqui.</dd>
+        <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). Em "Efeito visual" você dá uma cor própria ao efeito e escolhe o que voa até o alvo (▶ Ver mostra antes). As propostas dos jogadores também chegam aqui.</dd>
         <dt>🎒 Itens</dt>
         <dd>Armas (uma ou duas mãos, leves, pesadas…), armaduras, escudos, itens mágicos, consumíveis, pergaminhos e livros.</dd>
         <dt>🗺️ Mapa</dt>

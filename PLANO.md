@@ -84,6 +84,12 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Acabamento (14/12): marcas da luta no chão (chamuscado, gelo, raio, veneno, sombra, sangue de quem cai, pegadas na
      neve, na areia e na lama), que somem no fim do combate e giram com o mapa; tranco curto na tela no crítico e na
      explosão que pega 5+ casas (desliga em ⚙ Ajustes); trilha pontilhada andando até a casa do mouse no modo mover.
+   - Condições no corpo (14/12): envenenado (bolhas verdes e brilho), queimando (chamas subindo), sangrando (gotas),
+     regenerando (faíscas verdes), congelado (azulado com cristais), lento/atrasado (acinzentado), atordoado (estrelas
+     girando na cabeça) e derrubado (deitado de lado). Os emojis continuam em cima da cabeça.
+   - Visual próprio das skills (14/12): no editor, "Efeito visual" com cor própria (pinta o efeito do elemento: fogo +
+     preto = fogo negro) e "o que voa" (do elemento, bola, flecha, raio ou nada), com prévia ▶ Ver. Som continua o do
+     elemento.
    - Decidido em 14/12: luz e sombra com paredes fazendo sombra ficou de fora (exagero para o projeto). Próximos:
      condições no corpo (bolhas, chamas, gelo, estrelinhas), mantendo os emojis em cima da cabeça; depois magias com
      efeito por tipo e customizável no editor de skill (o projeto é sandbox); altura do terreno mais para frente.

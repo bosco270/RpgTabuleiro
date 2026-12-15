@@ -1,3 +1,4 @@
+import { FORMAS_VISUAL, estiloDaCor, formaDoProjetil } from "../jogo/visual";
 import { todosOsLados } from "../jogo/lados";
 import { useEffect, useRef, useState } from "react";
 import type { Atributo, Mesa, Personagem, Skill } from "../tipos";
@@ -673,7 +674,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
       {s.categoria === "Dano" && (
         <div className="linha">
-          <label>Som
+          <label title="O elemento escolhe o som, o efeito na casa e o que voa até o alvo">Elemento (efeito e som)
             <select value={s.som} onChange={(e) => muda("som", e.target.value)}>
               {NOMES_SONS.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
             </select>
@@ -685,6 +686,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
         </div>
       )}
 
+      {s.categoria !== "Invocacao" && <VisualSkill s={s} muda={muda} />}
+
       <div className="form-botoes">
         <button type="submit" className="botao principal">{textoBotao ?? (novo ? "Criar" : "Salvar")}</button>
         <button type="button" className="botao" onClick={aoFechar}>Cancelar</button>
@@ -693,6 +696,47 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
         }}>Apagar</button>}
       </div>
     </form>
+  );
+}
+
+/** Cor própria e o que voa até o alvo, com uma prévia que roda o efeito numa faixa de 3 casas. */
+function VisualSkill({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K, v: Skill[K]) => void }) {
+  const [vez, setVez] = useState(0);
+  const elemento = s.categoria === "Dano" ? s.som || (s.atributo === "Int" ? "raio" : s.atributo === "Des" ? "flecha" : "impacto")
+    : s.categoria === "Cura" ? "cura" : s.categoria === "Buff" ? "buff" : s.categoria === "Teleporte" ? "teleporte" : "arcano";
+  const forma = s.visualForma ?? "";
+  const voa = forma ? forma !== "nenhum" : ["flecha", "fogo", "gelo", "raio", "sombra", "veneno", "luz"].includes(elemento);
+  const casa = 46, voo = 320;
+  return (
+    <fieldset className="visual-skill">
+      <legend>Efeito visual</legend>
+      <div className="linha">
+        <label className="check" title="Sem cor própria, o efeito usa a cor do elemento">
+          <input type="checkbox" checked={!!s.visualCor} onChange={(e) => muda("visualCor", e.target.checked ? "#3a1a4a" : null)} />Cor própria
+        </label>
+        {s.visualCor && <input type="color" value={s.visualCor} onChange={(e) => muda("visualCor", e.target.value)} aria-label="Cor do efeito" />}
+        <label>O que voa
+          <select value={forma} onChange={(e) => muda("visualForma", e.target.value || null)}>
+            {FORMAS_VISUAL.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+          </select>
+        </label>
+        <button type="button" className="botao" onClick={() => setVez((v) => v + 1)}>▶ Ver</button>
+      </div>
+      <div className="previa-efeito" style={{ width: casa * 3, height: casa }} aria-hidden>
+        {vez > 0 && (
+          <div key={vez}>
+            {voa && (
+              <div className={`projetil elem-${elemento} forma-${formaDoProjetil(elemento, s.visualForma)}`}
+                style={{ ...estiloDaCor(s.visualCor), left: casa / 2, top: casa / 2, ["--px" as string]: `${casa * 2}px`, ["--py" as string]: "0px",
+                  ["--ang" as string]: "0rad", ["--tam" as string]: `${casa}px`, animationDuration: `${voo}ms` }}><span /></div>
+            )}
+            <div className={`efeito-casa elem-${elemento} efeito-centro`}
+              style={{ left: casa * 2, top: 0, width: casa, height: casa, ["--atraso" as string]: `${voa ? voo : 0}ms`, ...estiloDaCor(s.visualCor) }} />
+          </div>
+        )}
+      </div>
+      <p className="sutil">A cor pinta o efeito do elemento (fogo + preto = fogo negro). O som continua o do elemento.</p>
+    </fieldset>
   );
 }
 

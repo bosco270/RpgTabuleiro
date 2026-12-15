@@ -509,6 +509,16 @@ Teste("ataque deixa o roteiro da animação na crônica", () =>
     Igual(10, an.AutorId); Igual("golpe", an.Pose); Igual(new Pos(1, 1), an.Casas[0]);
     Verdade(an.Vida.TryGetValue(11, out var d) && d == m.Personagem(11)!.VidaAtual - vida, "dano no roteiro");
 });
+Teste("skill com visual próprio leva a cor e o que voa para a animação", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Skills.Add(new Skill { Id = 4, Nome = "Fogo Negro", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Atributo = Atributo.Int,
+        Formato = FormatoArea.Alvo, Alcance = 6, Quantidade = 1, Faces = 6, Som = "fogo", VisualCor = "#111111", VisualForma = "flecha" });
+    m.Personagem(10)!.SkillIds.Add(4);
+    motor.UsarSkill(m, 10, 4, new Pos(1, 1));
+    var an = m.Log.Last(e => e.Animacao != null).Animacao!;
+    Igual("fogo", an.Elemento); Igual("#111111", an.Cor); Igual("flecha", an.Forma);
+});
 Teste("buff em si mesmo aplica a condição e \"1 turno\" dura até o fim do próximo turno dele", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

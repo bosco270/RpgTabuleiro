@@ -36,7 +36,7 @@ public partial class MotorCombate
         UsarSkillSemAnimar(m, personagemId, skillId, alvoPos);
         if (p == null || skill == null) return;
         string pose = skill.Categoria == CategoriaSkill.Dano && ElementosDeGolpe.Contains(skill.Som) ? "golpe" : "cast";
-        Animar(m, antes, "skill", p, casas, pose, de);
+        Animar(m, antes, "skill", p, casas, pose, de, skill.VisualCor, skill.VisualForma);
     }
 
     public void UsarItem(Mesa m, int personagemId, int itemId, Pos? alvoPos)
@@ -58,7 +58,8 @@ public partial class MotorCombate
     }
 
     /// <summary>Pendura o roteiro na primeira linha que a ação escreveu na crônica.</summary>
-    private static void Animar(Mesa m, (int ultimoId, Dictionary<int, int> vida) antes, string tipo, Personagem autor, List<Pos> casas, string pose, Pos? de = null)
+    private static void Animar(Mesa m, (int ultimoId, Dictionary<int, int> vida) antes, string tipo, Personagem autor, List<Pos> casas, string pose, Pos? de = null,
+        string? cor = null, string? forma = null)
     {
         var entrada = m.Log.FirstOrDefault(e => e.Id > antes.ultimoId && e.Tipo is "acao" or "cura" or "buff" or "movimento");
         if (entrada == null || entrada.Animacao != null) return;
@@ -72,6 +73,8 @@ public partial class MotorCombate
             De = de ?? (autor.NoTabuleiro ? new Pos(autor.X!.Value, autor.Y!.Value) : null),
             Casas = casas,
             Elemento = entrada.Som,
+            Cor = cor,
+            Forma = forma,
             Pose = pose,
             Vida = vida,
             Critico = entrada.Rolagens.Any(r => r.Faces == 20 && r.Naturais.FirstOrDefault() == 20 && !r.Rotulo.Contains("descartado") && r.Rotulo.StartsWith("Acerto")),

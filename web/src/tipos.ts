@@ -119,6 +119,8 @@ export interface Skill {
   id: number; nome: string; historia: string; categoria: CategoriaSkill; formato: FormatoArea;
   alcance: number; tamanhoArea: number; quantidade: number; faces: number; atributo: Atributo;
   afeta: AlvoPermitido; duracaoBuff: number; som: string; condicao: string; superficie: string;
+  /** Visual próprio: cor (#rrggbb) e o que voa (bola, flecha, raio, nenhum). Vazio = o do elemento. */
+  visualCor?: string | null; visualForma?: string | null;
   /** Invocação: criatura do bestiário que aparece. */
   modeloId?: number | null; modeloNome?: string | null;
   /** Formato Livre: casas relativas a quem usa, desenhadas olhando para cima (girar conforme a mira). */
@@ -207,6 +209,8 @@ export interface Animacao {
   /** Mudança de vida por personagem: negativo = dano, positivo = cura. */
   vida: Record<string, number>;
   critico?: boolean;
+  /** Visual próprio da skill (cor e o que voa). */
+  cor?: string | null; forma?: string | null;
   /** D&D: quem foi errado e quem passou na resistência. */
   errou?: number[]; resistiu?: number[];
 }

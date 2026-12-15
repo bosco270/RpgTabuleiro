@@ -1058,6 +1058,8 @@ public static class Endpoints
         if (s.Afeta == AlvoPermitido.Proprio) { s.Formato = FormatoArea.Alvo; s.Alcance = 0; s.TamanhoArea = 0; }
         s.DuracaoBuff = Math.Clamp(d.DuracaoBuff, 1, Regras.BuffDuracaoMax);
         s.Som = MotorCombate.SonsDeSkill.Contains(d.Som ?? "") ? d.Som! : "";
+        s.VisualCor = Lados.CorValida(d.VisualCor) ? d.VisualCor!.ToLowerInvariant() : null;
+        s.VisualForma = d.VisualForma is "bola" or "flecha" or "raio" or "nenhum" ? d.VisualForma : null;
         s.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
         s.Superficie = d.Categoria is CategoriaSkill.Dano or CategoriaSkill.Cura && Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
         s.DuracaoSuperficie = s.Superficie != "" ? Math.Clamp(d.DuracaoSuperficie, 0, Regras.SuperficieDuracaoMax) : 0;

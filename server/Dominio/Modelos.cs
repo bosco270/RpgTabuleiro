@@ -380,6 +380,10 @@ public class Skill
     public int DuracaoBuff { get; set; } = 2;    // só buff
     /// <summary>Som ao usar: fogo, gelo, raio, flecha, corte, impacto, sombra, veneno, luz. Vazio = automático.</summary>
     public string Som { get; set; } = "";
+    /// <summary>Cor própria do efeito (#rrggbb). Vazio = a cor do elemento. Bola de Fogo Negra = fogo + preto.</summary>
+    public string? VisualCor { get; set; }
+    /// <summary>O que voa até o alvo: bola, flecha, raio ou nenhum. Vazio = o do elemento.</summary>
+    public string? VisualForma { get; set; }
     /// <summary>Condição aplicada em quem é atingido (envenenado, queimando...). Vazio = nenhuma.</summary>
     public string Condicao { get; set; } = "";
     /// <summary>Superfície deixada nas casas da área (fogo, oleo, agua, gelo, veneno). Vazio = nenhuma.</summary>
@@ -533,6 +537,9 @@ public class Animacao
     public string Pose { get; set; } = "golpe";
     public Dictionary<int, int> Vida { get; set; } = new();
     public bool Critico { get; set; }
+    /// <summary>Visual escolhido na skill (cor própria e o que voa). Null = o do elemento.</summary>
+    public string? Cor { get; set; }
+    public string? Forma { get; set; }
     public List<int> Errou { get; set; } = new();
     public List<int> Resistiu { get; set; } = new();
 }

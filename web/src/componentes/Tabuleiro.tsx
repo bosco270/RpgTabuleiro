@@ -1,3 +1,4 @@
+import { estiloDaCor, formaDoProjetil } from "../jogo/visual";
 import { aliados } from "../jogo/lados";
 // =============================================================
 //  O miolo do tabuleiro: o que o tabuleiro (pixi/TabuleiroPixi.tsx) precisa saber
@@ -117,7 +118,7 @@ export function useMiolo(props: Props, tamanho: number) {
   };
   const efeitoCasas = cena.casas.map((c) => (
     <div key={c.chave} className={`efeito-casa elem-${c.elemento || "neutro"} ${c.centro ? "efeito-centro" : ""}`}
-      style={{ left: c.pos.x * tamanho, top: c.pos.y * tamanho, width: tamanho, height: tamanho, ["--atraso" as string]: `${c.atraso}ms` }} />
+      style={{ left: c.pos.x * tamanho, top: c.pos.y * tamanho, width: tamanho, height: tamanho, ["--atraso" as string]: `${c.atraso}ms`, ...estiloDaCor(c.cor) }} />
   ));
   /** O projétil anda em pixels da tela: cada vista passa sua conta de casa → tela. */
   const projetil = (tela: (x: number, y: number) => { X: number; Y: number }) => {
@@ -126,8 +127,8 @@ export function useMiolo(props: Props, tamanho: number) {
     const a = tela(pr.de.x, pr.de.y), b = tela(pr.para.x, pr.para.y);
     const ang = Math.atan2(b.Y - a.Y, b.X - a.X);
     return (
-      <div key={pr.chave} className={`projetil elem-${pr.elemento}`}
-        style={{ left: a.X, top: a.Y, ["--px" as string]: `${b.X - a.X}px`, ["--py" as string]: `${b.Y - a.Y}px`,
+      <div key={pr.chave} className={`projetil elem-${pr.elemento} forma-${formaDoProjetil(pr.elemento, pr.forma)}`}
+        style={{ ...estiloDaCor(pr.cor), left: a.X, top: a.Y, ["--px" as string]: `${b.X - a.X}px`, ["--py" as string]: `${b.Y - a.Y}px`,
           ["--ang" as string]: `${ang}rad`, ["--tam" as string]: `${tamanho}px`, animationDuration: `${pr.ms}ms` }}>
         <span />
       </div>
@@ -277,6 +278,8 @@ export function useMiolo(props: Props, tamanho: number) {
   const estadoDe = (id: number) => mesa.combate?.ativo ? mesa.combate.estados[String(id)] : undefined;
   const objetos = useMemo(() => mapa.obstaculos.map((o) => ({ o, viz: vizinhos(mapa, o) })), [mapa.obstaculos]);
   /** Barra de vida em cima do boneco: verde, amarela, vermelha. */
+  /** Ids das condições (envenenado, queimando...): o tabuleiro desenha cada uma no corpo do boneco. */
+  const condicoesIds = (id: number) => (estadoDe(id)?.condicoes ?? []).map((c) => c.tipo);
   const condicoesDe = (id: number) => {
     const conds = (estadoDe(id)?.condicoes ?? []).map((c) => mesa.efeitos.condicoes[c.tipo]?.emoji ?? "•").join("");
     const p = mesa.personagens.find((x) => x.id === id);
@@ -327,6 +330,6 @@ export function useMiolo(props: Props, tamanho: number) {
   return {
     mapa, andando, px, py, cena, emCena, efeitoCasas, projetil, numeroDe, hover, setHover, pintando, pincel, vivos, saques, porCasa,
     previa, casaDoEvento, largura, altura, atualId, mudarHover, clicar, comecarPintura, terminarPintura, apontar, estadoDe,
-    objetos, condicoesDe, chao,
+    objetos, condicoesDe, condicoesIds, chao,
   };
 }
