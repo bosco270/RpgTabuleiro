@@ -232,12 +232,16 @@ public class MesaStore
     public Task SairDaMesa(string id, Guid conta) => Mutar(id, m =>
     {
         foreach (var j in m.Jogadores.Where(j => j.ContaId == conta).ToList())
-        {
-            m.Jogadores.Remove(j);
-            foreach (var p in m.Personagens.Where(p => p.JogadorId == j.Id)) p.JogadorId = null;
-            MotorCombate.Registrar(m, "sistema", $"🚪 {j.Nome} saiu da mesa.");
-        }
+            RemoverJogador(m, j, $"🚪 {j.Nome} saiu da mesa.");
     });
+
+    /// <summary>Tira o lugar da mesa; os heróis ficam, sem jogador (o mestre devolve se a pessoa voltar).</summary>
+    public static void RemoverJogador(Mesa m, Jogador j, string aviso)
+    {
+        m.Jogadores.Remove(j);
+        foreach (var p in m.Personagens.Where(p => p.JogadorId == j.Id)) p.JogadorId = null;
+        MotorCombate.Registrar(m, "sistema", aviso);
+    }
 
     /// <summary>Antes de apagar uma conta: apaga as mesas dela e tira a conta das mesas dos outros.</summary>
     public async Task EsquecerConta(Guid conta)

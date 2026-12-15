@@ -12,7 +12,7 @@ import { Bau } from "./componentes/Bau";
 import { CriarPersonagem } from "./componentes/CriarPersonagem";
 import { type AbrirPrompts, JanelaPrompts } from "./componentes/PromptMapa";
 import { Inicio } from "./componentes/Inicio";
-import { Raiz } from "./componentes/Conta";
+import { Raiz, useConta } from "./componentes/Conta";
 import type { Modo } from "./componentes/Tabuleiro";
 import { Log } from "./componentes/Log";
 import { BarraAcoes } from "./componentes/BarraAcoes";
@@ -56,6 +56,7 @@ export default function App() {
 interface Aviso { id: number; texto: string; tipo: "erro" | "ok" }
 
 function MesaTela({ mesaId }: { mesaId: string }) {
+  const { conta } = useConta();
   const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, pings, apontar } = useMesa(mesaId);
   const [somLigado, setSomLigado] = useState(som.ligado);
   const [volume, setVolume] = useState(som.volume);
@@ -472,6 +473,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           );
         })()}
         <div className="topo-botoes">
+          {conta?.convidado && <a className="botao salvar-lugar" href="/conta" title="Sem salvar, seu lugar fica só neste navegador">💾 Salvar meu lugar</a>}
           <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
           {papel === "mestre" && <button onClick={copiarConvite} title="Link para os amigos entrarem na mesa com a conta deles">Copiar convite</button>}

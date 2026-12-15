@@ -157,6 +157,9 @@ O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina s
   cadastro/entrar/sair, cookie, PostgreSQL com migrations, mesas no banco, convite com código, "Minhas mesas",
   sair da mesa, apagar mesa, Minha conta (nome, senha, apagar conta), administração (senha provisória),
   privacidade. Saiu o "link do mestre" e o modo visitante (só assistir): quem não está na mesa não vê nada.
+  Decidido em 15/12: **jogador entra só com o nome** (convidado, sem senha, preso ao navegador) e salva o lugar com
+  e-mail e senha quando quiser; ser mestre exige conta salva. O mestre **tira alguém da mesa** (Preparar → Mesa).
+  Para depois: apagar convidados parados há muito tempo (LGPD, minimizar dados).
   Falta: aprovação do dono, ir ao ar (backup do banco no lugar dos JSON) e o teste de carga.
   - Conta com e-mail e senha. Login pelo cookie de sessão do ASP.NET (httpOnly, Secure, SameSite), **sem JWT**:
     é um site e um servidor só, e o SignalR usa o mesmo cookie. Senha com o hash do ASP.NET Identity e espera

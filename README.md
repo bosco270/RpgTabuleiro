@@ -135,7 +135,9 @@ sudo ufw allow 8090/tcp
 1. Crie a sua conta. Com o e-mail do `ADMIN_EMAIL`, ela vira a conta de administrador.
 2. Na página inicial, escolha a aventura de apresentação (pronta para jogar) ou uma mesa limpa.
    Quem cria a mesa é o mestre dela.
-3. Mande para os jogadores o **convite** (botão "Copiar convite"). Quem abre o link cria a conta e senta à mesa.
+3. Mande para os jogadores o **convite** (botão "Copiar convite"). Quem abre o link digita o nome e senta à mesa, sem
+   senha (fica guardado no navegador). Quando quiser, a pessoa salva o lugar com e-mail e senha. Só quem tem conta
+   salva cria mesas. Em **Preparar → Mesa → Jogadores da mesa**, o mestre tira alguém da mesa e troca o link.
 
 Quem esquecer a senha pede ao administrador: em **Minha conta → Administração das contas**, ele gera uma
 senha provisória (ainda não há e-mail de recuperação).

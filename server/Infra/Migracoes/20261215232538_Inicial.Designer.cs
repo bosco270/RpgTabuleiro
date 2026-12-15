@@ -12,7 +12,7 @@ using RpgTabuleiro.Infra;
 namespace RpgTabuleiro.Server.Infra.Migracoes
 {
     [DbContext(typeof(Banco))]
-    [Migration("20261215223905_Inicial")]
+    [Migration("20261215232538_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -51,7 +51,6 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                         .HasColumnName("criada_em");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");

@@ -3,7 +3,8 @@ import { chamar } from "../api";
 import { Dado, SKINS } from "./Dados";
 
 /** A conta de quem está usando (null: ninguém entrou). */
-export interface Conta { id: string; nome: string; email: string; admin: boolean }
+/** Convidado: entrou só com o nome pelo convite (sem e-mail nem senha); fica preso a este navegador. */
+export interface Conta { id: string; nome: string; email: string | null; admin: boolean; convidado: boolean }
 
 const ContaContexto = createContext<{ conta: Conta | null; setConta: (c: Conta | null) => void }>({ conta: null, setConta: () => {} });
 export const useConta = () => useContext(ContaContexto);
@@ -108,6 +109,8 @@ function Convite({ mesaId, codigo, conta, aoEntrar }: { mesaId: string; codigo: 
   const [info, setInfo] = useState<{ nome: string; mestre: string; jaEsta: boolean } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
+  const [comConta, setComConta] = useState(false);
+  const [nome, setNome] = useState("");
 
   useEffect(() => {
     chamar<{ nome: string; mestre: string; jaEsta: boolean }>(null, "GET", `/convites/${mesaId}/${codigo}`)
@@ -123,19 +126,43 @@ function Convite({ mesaId, codigo, conta, aoEntrar }: { mesaId: string; codigo: 
     } catch (e) { setErro((e as Error).message); setEntrando(false); }
   };
 
+  // sem conta: entra só com o nome (vira convidado); quem quiser, entra ou cria conta
+  const soNome = async () => {
+    setErro(null);
+    setEntrando(true);
+    try {
+      await chamar(null, "POST", `/convites/${mesaId}/${codigo}/convidado`, { nome });
+      location.href = `/mesa/${mesaId}`;
+    } catch (e) { setErro((e as Error).message); setEntrando(false); }
+  };
+
   const titulo = info && (
-    <p className="inicio-sub"><strong>{info.mestre || "O mestre"}</strong> te convidou para a mesa <strong>"{info.nome}"</strong>.
-      {!conta && " Entre na sua conta ou crie uma (é rapidinho) para sentar à mesa."}</p>
+    <p className="inicio-sub"><strong>{info.mestre || "O mestre"}</strong> te convidou para a mesa <strong>"{info.nome}"</strong>.</p>
   );
-  if (erro) return <main className="inicio"><Cabecalho /><p className="erro">{erro}</p><p><a href="/">Ir para o início</a></p></main>;
+  if (erro && !info) return <main className="inicio"><Cabecalho /><p className="erro">{erro}</p><p><a href="/">Ir para o início</a></p></main>;
   if (!info) return <main className="inicio"><p className="sutil">Carregando o convite…</p></main>;
-  if (!conta) return <TelaEntrar aoEntrar={aoEntrar} acima={titulo} />;
+  if (!conta && comConta) return <TelaEntrar aoEntrar={aoEntrar} acima={titulo} />;
+  if (!conta) return (
+    <main className="inicio">
+      <Cabecalho />
+      {titulo}
+      <form className="inicio-opcao inicio-form conta-caixa" onSubmit={(e) => { e.preventDefault(); soNome(); }}>
+        <label>Seu nome<input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={30} autoFocus required placeholder="Como os amigos te chamam" /></label>
+        {erro && <p className="erro">{erro}</p>}
+        <button className="botao principal" disabled={entrando}>{entrando ? "Entrando…" : "Sentar à mesa"}</button>
+        <p className="sutil">Sem senha: seu lugar fica guardado neste navegador. Para jogar de outro aparelho, salve depois em "Minha conta".</p>
+        <p className="sutil">Já tem conta? <button type="button" className="link" onClick={() => setComConta(true)}>Entrar ou criar conta</button></p>
+      </form>
+      <p className="sutil inicio-rodape"><a href="/privacidade">Privacidade</a></p>
+    </main>
+  );
   return (
     <main className="inicio">
       <Cabecalho />
       {titulo}
       <div className="inicio-opcao conta-caixa">
         <p>Você vai entrar como <strong>{conta.nome}</strong>. Dentro da mesa, você escolhe sua cor, seus dados e o seu herói.</p>
+        {erro && <p className="erro">{erro}</p>}
         <button className="botao principal" disabled={entrando} onClick={sentar}>{entrando ? "Entrando…" : "Sentar à mesa"}</button>
         <p className="sutil">Não é você? <button className="link" onClick={sair}>Sair desta conta</button></p>
       </div>
@@ -149,6 +176,7 @@ function MinhaConta() {
   const [atual, setAtual] = useState("");
   const [nova, setNova] = useState("");
   const [senhaApagar, setSenhaApagar] = useState("");
+  const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
   if (!conta) return null;
 
@@ -160,7 +188,7 @@ function MinhaConta() {
   return (
     <main className="inicio">
       <Cabecalho />
-      <p className="inicio-sub">Sua conta: {conta.email}</p>
+      <p className="inicio-sub">{conta.convidado ? `Você está como convidado (${conta.nome}): seu lugar fica só neste navegador.` : `Sua conta: ${conta.email}`}</p>
       {msg && <p className={msg.erro ? "erro" : "ok"} role="status">{msg.texto}</p>}
       <div className="inicio-opcoes">
         <form className="inicio-opcao inicio-form" onSubmit={(e) => { e.preventDefault(); tentar(async () => setConta(await chamar<Conta>(null, "PUT", "/conta/eu", { nome })), "Nome salvo."); }}>
@@ -169,6 +197,18 @@ function MinhaConta() {
           <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} required />
           <button className="botao">Salvar nome</button>
         </form>
+        {conta.convidado ? (
+          <form className="inicio-opcao inicio-form" onSubmit={(e) => {
+            e.preventDefault();
+            tentar(async () => { setConta(await chamar<Conta>(null, "POST", "/conta/salvar", { email, senha: nova })); setNova(""); }, "Pronto! Agora você entra com e-mail e senha em qualquer aparelho.");
+          }}>
+            <h2>💾 Salvar meu lugar</h2>
+            <p className="sutil">Crie e-mail e senha para entrar de qualquer aparelho, sem perder suas mesas e heróis. Com a conta salva, você também pode criar mesas e ser mestre.</p>
+            <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoComplete="email" required /></label>
+            <label>Senha<input type="password" value={nova} onChange={(e) => setNova(e.target.value)} minLength={8} maxLength={128} autoComplete="new-password" required /></label>
+            <button className="botao principal">Salvar meu lugar</button>
+          </form>
+        ) : (
         <form className="inicio-opcao inicio-form" onSubmit={(e) => {
           e.preventDefault();
           tentar(async () => { await chamar(null, "POST", "/conta/senha", { atual, nova }); setAtual(""); setNova(""); }, "Senha trocada. Os outros aparelhos vão pedir para entrar de novo.");
@@ -178,11 +218,12 @@ function MinhaConta() {
           <label>Senha nova<input type="password" value={nova} onChange={(e) => setNova(e.target.value)} minLength={8} maxLength={128} autoComplete="new-password" required /></label>
           <button className="botao">Trocar a senha</button>
         </form>
+        )}
       </div>
       <div className="inicio-opcoes">
         <section className="inicio-opcao">
           <h2>Sair</h2>
-          <p className="sutil">Sai da conta neste aparelho.</p>
+          <p className="sutil">{conta.convidado ? "Cuidado: sem salvar o lugar, sair faz você perder o acesso. Para voltar, use o convite de novo e peça ao mestre o seu herói." : "Sai da conta neste aparelho."}</p>
           <button className="botao" onClick={sair}>Sair da conta</button>
           {conta.admin && <p><a href="/admin">Administração das contas</a></p>}
           <p><a href="/privacidade">Política de privacidade</a></p>
@@ -194,7 +235,7 @@ function MinhaConta() {
         }}>
           <h2>Apagar a conta</h2>
           <p className="sutil">Apaga a conta, as mesas em que você é o mestre e as imagens delas. Nas mesas dos outros, seus heróis ficam sem jogador.</p>
-          <label>Sua senha, para confirmar<input type="password" value={senhaApagar} onChange={(e) => setSenhaApagar(e.target.value)} autoComplete="current-password" required /></label>
+          {!conta.convidado && <label>Sua senha, para confirmar<input type="password" value={senhaApagar} onChange={(e) => setSenhaApagar(e.target.value)} autoComplete="current-password" required /></label>}
           <button className="botao perigo">Apagar minha conta</button>
         </form>
       </div>
@@ -203,7 +244,7 @@ function MinhaConta() {
   );
 }
 
-interface ContaAdmin { id: string; nome: string; email: string; admin: boolean; criadaEm: string; mesas: number; bloqueada: boolean }
+interface ContaAdmin { id: string; nome: string; email: string | null; admin: boolean; convidado: boolean; criadaEm: string; mesas: number; bloqueada: boolean }
 
 function Admin() {
   const [contas, setContas] = useState<ContaAdmin[] | null>(null);
@@ -242,10 +283,10 @@ function Admin() {
             {contas.map((c) => (
               <tr key={c.id}>
                 <td>{c.nome}{c.admin && <span className="sutil"> · admin</span>}{c.bloqueada && <span className="sutil"> · travada por senhas erradas</span>}</td>
-                <td>{c.email}</td>
+                <td>{c.convidado ? <span className="sutil">convidado (sem e-mail)</span> : c.email}</td>
                 <td>{new Date(c.criadaEm).toLocaleDateString("pt-BR")}</td>
                 <td>{c.mesas}</td>
-                <td><button className="botao" onClick={() => novaSenha(c)}>Senha provisória</button></td>
+                <td>{!c.convidado && <button className="botao" onClick={() => novaSenha(c)}>Senha provisória</button>}</td>
               </tr>
             ))}
           </tbody>
@@ -264,7 +305,7 @@ function Privacidade() {
       <p>Este jogo guarda só o necessário para você jogar.</p>
       <h3>O que guardamos</h3>
       <ul>
-        <li><strong>Conta:</strong> nome, e-mail e senha. A senha fica guardada embaralhada (hash), e ninguém consegue lê-la, nem quem cuida do servidor.</li>
+        <li><strong>Conta:</strong> nome, e-mail e senha (quem entra só com o nome pelo convite tem só o nome). A senha fica guardada embaralhada (hash), e ninguém consegue lê-la, nem quem cuida do servidor.</li>
         <li><strong>Mesas:</strong> o que você e seu grupo criam nelas (heróis, mapas, crônica, anotações) e as imagens que vocês enviam.</li>
         <li><strong>Cookie de sessão:</strong> um só, para você continuar dentro da conta. Não usamos cookies de propaganda nem de rastreamento.</li>
         <li><strong>Erros da tela:</strong> quando algo quebra, a tela manda o erro técnico para o servidor, para a gente consertar.</li>

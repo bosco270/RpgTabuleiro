@@ -48,7 +48,6 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                         .HasColumnName("criada_em");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");

@@ -14,6 +14,8 @@ public record NomeContaDto(string? Nome);
 public record TrocarSenhaDto(string? Atual, string? Nova);
 public record ApagarContaDto(string? Senha);
 public record AceitarConviteDto(string? Cor, string? Skin);
+public record ConvidadoDto(string? Nome, string? Cor, string? Skin);
+public record SalvarLugarDto(string? Email, string? Senha);
 
 /// <summary>Conta (cadastro, entrar, sair, senha, apagar), administração, "minhas mesas" e convites.</summary>
 public static class EndpointsConta
@@ -48,7 +50,7 @@ public static class EndpointsConta
             if (c != null) await db.SaveChangesAsync(); // contador de erros
             if (r == Contas.Login.Bloqueada) throw new RegraException(Contas.MensagemBloqueio(c!, agora));
             if (r == Contas.Login.SenhaErrada) throw new RegraException("E-mail ou senha incorretos.");
-            if (!c!.Admin && EhAdmin(cfg, c.Email)) { c.Admin = true; await db.SaveChangesAsync(); }
+            if (!c!.Admin && EhAdmin(cfg, c.Email!)) { c.Admin = true; await db.SaveChangesAsync(); }
             await AbrirSessao(ctx, c);
             return Results.Ok(Resumo(c));
         })).AllowAnonymous().RequireRateLimiting(LimiteSenha);
@@ -70,9 +72,26 @@ public static class EndpointsConta
             return Results.Ok(Resumo(c));
         }));
 
+        // convidado vira conta de verdade (e-mail e senha), com os mesmos lugares e heróis
+        conta.MapPost("/salvar", (SalvarLugarDto dto, HttpContext ctx, Banco db, IConfiguration cfg) => Tratar(async () =>
+        {
+            var c = await Eu(ctx, db);
+            var email = Contas.ValidarSalvarLugar(c, dto.Email, dto.Senha);
+            if (await db.Contas.AnyAsync(x => x.Email == email))
+                throw new RegraException("Já existe uma conta com esse e-mail. Use outro (ou peça ajuda a quem cuida do servidor).");
+            c.Email = email;
+            c.Admin = EhAdmin(cfg, email);
+            Contas.DefinirSenha(c, dto.Senha!);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) { throw new RegraException("Já existe uma conta com esse e-mail."); }
+            await AbrirSessao(ctx, c);
+            return Results.Ok(Resumo(c));
+        })).RequireRateLimiting(LimiteSenha);
+
         conta.MapPost("/senha", (TrocarSenhaDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
         {
             var c = await Eu(ctx, db);
+            if (c.Convidado) throw new RegraException("Você ainda não tem senha. Use \"Salvar meu lugar\".");
             if (Contas.Conferir(c, dto.Atual, DateTimeOffset.UtcNow) != Contas.Login.Ok)
             {
                 await db.SaveChangesAsync();
@@ -89,7 +108,8 @@ public static class EndpointsConta
         conta.MapPost("/apagar", (ApagarContaDto dto, HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
         {
             var c = await Eu(ctx, db);
-            if (Contas.Conferir(c, dto.Senha, DateTimeOffset.UtcNow) != Contas.Login.Ok)
+            // convidado não tem senha: a sessão deste navegador já basta para confirmar
+            if (!c.Convidado && Contas.Conferir(c, dto.Senha, DateTimeOffset.UtcNow) != Contas.Login.Ok)
             {
                 await db.SaveChangesAsync();
                 throw new RegraException("A senha não confere.");
@@ -110,7 +130,7 @@ public static class EndpointsConta
             var lista = await db.Contas.AsNoTracking().OrderBy(c => c.CriadaEm).ToListAsync();
             return Results.Ok(lista.Select(c => new
             {
-                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm,
+                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado,
                 Mesas = store.DaConta(c.Id).Count(m => m.DonoId == c.Id),
                 Bloqueada = c.BloqueadaAte > DateTimeOffset.UtcNow
             }));
@@ -121,6 +141,7 @@ public static class EndpointsConta
         {
             await ExigirAdmin(ctx, db);
             var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
+            if (c.Convidado) throw new RegraException("Convidado não tem senha: ele entra pelo navegador dele (ou de novo pelo convite).");
             var senha = Contas.SenhaProvisoria();
             Contas.DefinirSenha(c, senha);
             await db.SaveChangesAsync();
@@ -136,17 +157,18 @@ public static class EndpointsConta
             return Task.FromResult(Results.Ok(lista));
         }));
 
-        app.MapPost("/api/mesas", (CriarMesaDto dto, HttpContext ctx, MesaStore store) => Tratar(async () =>
+        app.MapPost("/api/mesas", (CriarMesaDto dto, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
         {
-            var m = await store.Criar(Contas.IdDe(ctx.User)!.Value, dto.Nome, dto.Tipo);
+            var m = await store.Criar((await Mestre(ctx, db)).Id, dto.Nome, dto.Tipo);
             return Results.Ok(new { m.Id });
         }));
 
         // criar uma mesa nova a partir de um backup
-        app.MapPost("/api/mesas/importar", async (HttpContext ctx, MesaStore store) =>
+        app.MapPost("/api/mesas/importar", async (HttpContext ctx, MesaStore store, Banco db) =>
         {
             try
             {
+                await Mestre(ctx, db);
                 var m = await JsonSerializer.DeserializeAsync<Mesa>(ctx.Request.Body, MesaStore.Json)
                         ?? throw new RegraException("Arquivo vazio.");
                 var nova = await store.Importar(Contas.IdDe(ctx.User)!.Value, m);
@@ -154,6 +176,7 @@ public static class EndpointsConta
             }
             catch (JsonException) { return Results.BadRequest(new { mensagem = "Esse arquivo não é um backup de mesa." }); }
             catch (RegraException ex) { return Results.BadRequest(new { mensagem = ex.Message }); }
+            catch (UnauthorizedAccessException ex) { return Results.Json(new { mensagem = ex.Message }, statusCode: 403); }
         });
 
         app.MapDelete("/api/mesas/{id}", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
@@ -181,6 +204,15 @@ public static class EndpointsConta
                 m.CodigoConvite = Contas.NovoCodigoConvite();
             }));
 
+        // o mestre tira alguém da mesa (os heróis ficam, sem jogador)
+        app.MapPost("/api/mesas/{id}/jogadores/{jogadorId:int}/remover", (string id, int jogadorId, HttpContext ctx, MesaStore store) =>
+            Mutacao(store, id, ctx, (m, q) =>
+            {
+                q.ExigirMestre();
+                var j = m.Jogadores.FirstOrDefault(x => x.Id == jogadorId) ?? throw new RegraException("Esse jogador não está mais na mesa.");
+                MesaStore.RemoverJogador(m, j, $"🚪 O mestre tirou {j.Nome} da mesa.");
+            }));
+
         // ------------------------------------------------------------ convites
         // o que aparece para quem abre o link (antes de entrar ou criar conta)
         app.MapGet("/api/convites/{id}/{codigo}", (string id, string codigo, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
@@ -191,11 +223,35 @@ public static class EndpointsConta
             return Results.Ok(new { m.Nome, Mestre = dono ?? "", JaEsta = q.Membro });
         })).AllowAnonymous();
 
+        // entrar só com o nome: cria um convidado (sem e-mail nem senha), abre a sessão e senta à mesa
+        app.MapPost("/api/convites/{id}/{codigo}/convidado", (string id, string codigo, ConvidadoDto dto, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
+        {
+            Convite(store, id, codigo);
+            Contas.ValidarNome(dto.Nome);
+            var c = Contas.IdDe(ctx.User) is Guid ja ? await db.Contas.FindAsync(ja) : null;
+            if (c == null)
+            {
+                c = new Conta { Nome = dto.Nome!.Trim() };
+                db.Contas.Add(c);
+                await db.SaveChangesAsync();
+                await AbrirSessao(ctx, c);
+            }
+            await Sentar(store, id, codigo, c, dto.Cor, dto.Skin);
+            return Results.Ok(Resumo(c));
+        })).AllowAnonymous().RequireRateLimiting(LimiteSenha);
+
         app.MapPost("/api/convites/{id}/{codigo}", (string id, string codigo, AceitarConviteDto dto, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
         {
             Convite(store, id, codigo);
-            var c = await Eu(ctx, db);
-            await store.Mutar(id, m =>
+            await Sentar(store, id, codigo, await Eu(ctx, db), dto.Cor, dto.Skin);
+            return Results.Ok(new { ok = true });
+        }));
+    }
+
+    // ================================================================ ajudantes
+
+    private static Task Sentar(MesaStore store, string id, string codigo, Conta c, string? cor, string? skin) =>
+        store.Mutar(id, m =>
             {
                 if (!Contas.MesmoCodigo(m.CodigoConvite, codigo)) throw new KeyNotFoundException();
                 var q = Quem.De(m, c.Id);
@@ -203,17 +259,12 @@ public static class EndpointsConta
                 if (q.Jogador != null) return; // já estava: só abre a mesa
                 var j = new Jogador
                 {
-                    Id = m.NovoId(), Nome = Limitar(c.Nome, 30), Cor = dto.Cor ?? "#3fa34d",
-                    Skin = dto.Skin ?? "esmeralda", ContaId = c.Id
+                    Id = m.NovoId(), Nome = Limitar(c.Nome, 30), Cor = cor ?? "#3fa34d",
+                    Skin = skin ?? "esmeralda", ContaId = c.Id
                 };
                 m.Jogadores.Add(j);
                 MotorCombate.Registrar(m, "sistema", $"🚪 {j.Nome} sentou-se à mesa.");
             });
-            return Results.Ok(new { ok = true });
-        }));
-    }
-
-    // ================================================================ ajudantes
 
     private static Mesa Convite(MesaStore store, string id, string codigo)
     {
@@ -230,12 +281,20 @@ public static class EndpointsConta
         await db.Contas.FindAsync(Contas.IdDe(ctx.User) ?? Guid.Empty)
         ?? throw new UnauthorizedAccessException("Entre na sua conta de novo.");
 
+    /// <summary>Para ser mestre (criar ou restaurar mesa) precisa de conta de verdade, não de convidado.</summary>
+    private static async Task<Conta> Mestre(HttpContext ctx, Banco db)
+    {
+        var c = await Eu(ctx, db);
+        if (c.Convidado) throw new UnauthorizedAccessException("Para criar uma mesa, salve sua conta com e-mail e senha em \"Minha conta\".");
+        return c;
+    }
+
     private static async Task ExigirAdmin(HttpContext ctx, Banco db)
     {
         if (!(await Eu(ctx, db)).Admin) throw new UnauthorizedAccessException("Só o administrador pode fazer isso.");
     }
 
-    private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin };
+    private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin, c.Convidado };
 
     private static Task AbrirSessao(HttpContext ctx, Conta c) =>
         ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Contas.Sessao(c),

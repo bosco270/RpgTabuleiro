@@ -69,7 +69,8 @@ Mudou regra: acrescente ou ajuste um teste em `tests/Program.cs`.
   `RegraException` com uma mensagem em português que vai direto para a tela.
 - **Quem é quem**: login por cookie (`EndpointsConta.cs`, regras em `Infra/Contas.cs`). Na mesa, `Quem.De(mesa, conta)`:
   o dono (`Mesa.DonoId`) é o mestre; o jogador é o `Jogador` com `ContaId` igual à conta. `Mutacao` e `Membro(...)`
-  recusam quem é de fora com 404. Tudo exige login, menos o que tem `AllowAnonymous` (cadastro, entrar, ver convite).
+  recusam quem é de fora com 404. Tudo exige login, menos o que tem `AllowAnonymous` (cadastro, entrar, convite).
+  **Convidado** = `Conta` sem e-mail (entrou só com o nome pelo convite): joga, mas não cria mesa até salvar o lugar.
 - **Banco**: mudou `Infra/Banco.cs`? Gere a migração (`dotnet ef migrations add Nome -o Infra/Migracoes`); ela roda
   sozinha quando o servidor sobe. Campo novo da mesa não precisa de migração: vai dentro do documento jsonb.
 - **`Infra/Visao.cs` mapeia os campos à mão** para cada pessoa (mestre, jogador, visitante). **Campo novo no modelo

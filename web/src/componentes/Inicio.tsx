@@ -48,6 +48,13 @@ export function Inicio() {
       <button className="botao inicio-guia" onClick={() => setGuia(true)}>📖 Como funciona? Abrir o guia</button>
       {guia && <Guia aoFechar={() => setGuia(false)} />}
 
+      {conta?.convidado ? (
+        <section className="inicio-opcao conta-caixa">
+          <h2>Quer ser mestre?</h2>
+          <p>Você entrou como convidado. Para criar mesas, salve sua conta com e-mail e senha: suas mesas e heróis continuam.</p>
+          <a className="botao principal" href="/conta">💾 Salvar meu lugar</a>
+        </section>
+      ) : <>
       <div className="inicio-opcoes">
         <section className="inicio-opcao inicio-aventura">
           <h2>🔔 O Sino de Pedravelha</h2>
@@ -66,7 +73,6 @@ export function Inicio() {
           <button className="botao" disabled={!!criando}>{criando === "limpa" ? "Criando…" : "Criar mesa limpa"}</button>
         </form>
       </div>
-      {erro && <p className="erro">{erro}</p>}
 
       <label className="upload inicio-restaurar">
         Restaurar backup de uma mesa (arquivo .json baixado na aba Mesa do mestre)
@@ -81,6 +87,9 @@ export function Inicio() {
           } catch (ex) { setErro((ex as Error).message); }
         }} />
       </label>
+
+      </>}
+      {erro && <p className="erro">{erro}</p>}
 
       {mesas && mesas.length > 0 && (
         <section className="inicio-mesas">

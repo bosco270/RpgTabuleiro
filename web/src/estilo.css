@@ -2141,3 +2141,8 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .tabela-admin th, .tabela-admin td { padding: 6px 8px; border-bottom: 1px solid var(--latao-escuro); }
 .texto-legal { text-align: left; max-width: 720px; }
 .texto-legal li { margin: 6px 0; }
+.lista-jogadores { list-style: none; padding: 0; margin: 0 0 10px; }
+.lista-jogadores li { display: flex; align-items: center; gap: 6px; padding: 4px 0; flex-wrap: wrap; }
+.lista-jogadores .bolinha { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lista-jogadores .link { margin-left: auto; }
+.topo-botoes .salvar-lugar { text-decoration: none; }

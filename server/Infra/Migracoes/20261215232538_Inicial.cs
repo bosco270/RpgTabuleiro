@@ -16,7 +16,7 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
+                    email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
                     nome = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
                     senha_hash = table.Column<string>(type: "text", nullable: false),
                     admin = table.Column<bool>(type: "boolean", nullable: false),

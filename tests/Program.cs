@@ -1639,7 +1639,7 @@ Teste("conta: cadastro confere nome, e-mail e tamanho da senha", () =>
 });
 Teste("conta: senha guardada só como hash, e confere certo e errado", () =>
 {
-    var c = new RpgTabuleiro.Infra.Conta();
+    var c = new RpgTabuleiro.Infra.Conta { Email = "ana@ex.com" };
     RpgTabuleiro.Infra.Contas.DefinirSenha(c, "segredo-bom");
     Verdade(!c.SenhaHash.Contains("segredo-bom"), "senha em texto no hash");
     var agora = DateTimeOffset.UtcNow;
@@ -1656,7 +1656,7 @@ Teste("conta: 5 erros seguidos travam; a espera cresce e para em 60 min", () =>
     Igual<TimeSpan?>(TimeSpan.FromMinutes(1), RpgTabuleiro.Infra.Contas.Espera(5));
     Igual<TimeSpan?>(TimeSpan.FromMinutes(4), RpgTabuleiro.Infra.Contas.Espera(7));
     Igual<TimeSpan?>(TimeSpan.FromMinutes(60), RpgTabuleiro.Infra.Contas.Espera(30));
-    var c = new RpgTabuleiro.Infra.Conta();
+    var c = new RpgTabuleiro.Infra.Conta { Email = "ana@ex.com" };
     RpgTabuleiro.Infra.Contas.DefinirSenha(c, "segredo-bom");
     var agora = DateTimeOffset.UtcNow;
     for (int i = 0; i < 5; i++) RpgTabuleiro.Infra.Contas.Conferir(c, "errada", agora);
@@ -1707,6 +1707,37 @@ Teste("mesa: só o mestre recebe o código do convite", () =>
     string Codigo(object v) => System.Text.Json.JsonSerializer.Serialize(v, RpgTabuleiro.Infra.MesaStore.Json);
     Verdade(Codigo(RpgTabuleiro.Infra.Visao.Para(m, true, null)).Contains("segredo"), "mestre não recebeu");
     Verdade(!Codigo(RpgTabuleiro.Infra.Visao.Para(m, false, 1)).Contains("segredo"), "jogador recebeu o código");
+});
+
+
+Teste("convidado: não tem senha, então nunca entra por e-mail e senha", () =>
+{
+    var c = new RpgTabuleiro.Infra.Conta { Nome = "Bia" };
+    Verdade(c.Convidado, "conta sem e-mail devia ser convidado");
+    Igual(RpgTabuleiro.Infra.Contas.Login.SenhaErrada, RpgTabuleiro.Infra.Contas.Conferir(c, "", DateTimeOffset.UtcNow));
+});
+Teste("convidado: salvar o lugar pede e-mail válido e senha; conta salva não salva de novo", () =>
+{
+    var c = new RpgTabuleiro.Infra.Conta { Nome = "Bia" };
+    Recusa(() => RpgTabuleiro.Infra.Contas.ValidarSalvarLugar(c, "bia", "12345678"), "e-mail");
+    Recusa(() => RpgTabuleiro.Infra.Contas.ValidarSalvarLugar(c, "bia@ex.com", "123"), "pelo menos 8");
+    Igual("bia@ex.com", RpgTabuleiro.Infra.Contas.ValidarSalvarLugar(c, " Bia@Ex.com ", "12345678"));
+    c.Email = "bia@ex.com";
+    Recusa(() => RpgTabuleiro.Infra.Contas.ValidarSalvarLugar(c, "outro@ex.com", "12345678"), "já está salva");
+});
+Teste("mesa: tirar um jogador tira o lugar e deixa os heróis dele sem dono", () =>
+{
+    var m = new Mesa();
+    var bia = new Jogador { Id = 5, Nome = "Bia", ContaId = Guid.NewGuid() };
+    m.Jogadores.Add(bia); m.Jogadores.Add(new Jogador { Id = 6, Nome = "Caio" });
+    m.Personagens.Add(new Personagem { Id = 1, Nome = "Heroína", JogadorId = 5 });
+    m.Personagens.Add(new Personagem { Id = 2, Nome = "Herói", JogadorId = 6 });
+    RpgTabuleiro.Infra.MesaStore.RemoverJogador(m, bia, "🚪 O mestre tirou Bia da mesa.");
+    Verdade(m.Jogadores.All(j => j.Id != 5), "Bia continua na mesa");
+    Igual<int?>(null, m.Personagens[0].JogadorId, "herói da Bia");
+    Igual<int?>(6, m.Personagens[1].JogadorId, "herói do Caio não podia mudar");
+    Verdade(!RpgTabuleiro.Api.Quem.De(m, bia.ContaId).Membro, "Bia ainda é membro");
+    Verdade(m.Log.Last().Texto.Contains("tirou Bia"), "crônica não registrou");
 });
 
 

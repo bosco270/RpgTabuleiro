@@ -58,6 +58,16 @@ public static class Contas
         return e;
     }
 
+    /// <summary>Convidado vira conta de verdade: ganha e-mail e senha, e continua com os mesmos lugares e heróis.</summary>
+    public static string ValidarSalvarLugar(Conta c, string? email, string? senha)
+    {
+        if (!c.Convidado) throw new RegraException("Sua conta já está salva.");
+        var e = NormalizarEmail(email);
+        if (!EmailValido(e)) throw new RegraException("Esse e-mail não parece certo. Confira e tente de novo.");
+        ValidarSenha(senha);
+        return e;
+    }
+
     public static void DefinirSenha(Conta c, string senha)
     {
         c.SenhaHash = Hasher.HashPassword(c, senha);
@@ -83,6 +93,7 @@ public static class Contas
             Hasher.VerifyHashedPassword(new Conta(), HashFalso, senha ?? "");
             return Login.SenhaErrada;
         }
+        if (c.Convidado) return Login.SenhaErrada; // convidado não tem senha: só entra pelo cookie
         if (c.BloqueadaAte is DateTimeOffset ate && ate > agora) return Login.Bloqueada;
         var r = Hasher.VerifyHashedPassword(c, c.SenhaHash, senha ?? "");
         if (r == PasswordVerificationResult.Failed)

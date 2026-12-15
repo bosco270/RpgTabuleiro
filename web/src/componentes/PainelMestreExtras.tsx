@@ -262,6 +262,41 @@ export function SecaoAmbiente({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
 }
 
 
+/** Quem está na mesa, o convite e "tirar da mesa". */
+export function SecaoJogadores({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
+  const link = mesa.codigoConvite ? `${location.origin}/convite/${mesa.id}/${mesa.codigoConvite}` : "";
+  const [copiado, setCopiado] = useState(false);
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(link); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }
+    catch { prompt("Copie o link:", link); }
+  };
+  return (
+    <section className="secao">
+      <h3>Jogadores da mesa</h3>
+      {mesa.jogadores.length === 0 && <p className="sutil">Ninguém entrou ainda. Mande o convite.</p>}
+      <ul className="lista-jogadores">
+        {mesa.jogadores.map((j) => {
+          const herois = mesa.personagens.filter((p) => p.jogadorId === j.id).map((p) => p.nome);
+          return (
+            <li key={j.id}>
+              <span className="bolinha" style={{ background: j.cor }} aria-hidden />
+              <strong>{j.nome}</strong>{herois.length > 0 && <span className="sutil"> · {herois.join(", ")}</span>}
+              <button className="link perigo" onClick={() => confirm(`Tirar ${j.nome} da mesa? Os heróis ficam, sem jogador. Se o convite vazou, troque o link também, senão a pessoa pode voltar por ele.`)
+                && chamar("POST", `/jogadores/${j.id}/remover`, undefined, `${j.nome} saiu da mesa`)}>tirar da mesa</button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="linha">
+        <button className="botao" onClick={copiar} disabled={!link}>{copiado ? "Copiado!" : "Copiar convite"}</button>
+        <button className="botao" onClick={() => confirm("Trocar o link de convite? O link antigo para de funcionar. Quem já entrou continua na mesa.")
+          && chamar("POST", "/convite", undefined, "Link novo criado. Copie e mande de novo.")}>Trocar o link</button>
+      </div>
+      <p className="sutil">Quem abre o convite entra só com o nome (ou com a conta, se tiver). Mande o link só para quem vai jogar.</p>
+    </section>
+  );
+}
+
 export function SecaoBackup({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const baixar = async (caminho: string, nome: string) => {
     const r = await fetch(`/api/mesas/${mesa.id}${caminho}`);
@@ -332,6 +367,7 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <p className="sutil">Eles montam no mesmo construtor, pela ficha, com a mesma ajuda de equilíbrio. A proposta chega em Preparar → Skills,
           e você aprova, ajusta ou recusa. Até lá, ninguém usa. Cada jogador pode ter até 3 propostas esperando.</p>
       </section>
+      <SecaoJogadores mesa={mesa} chamar={chamar} />
       <SecaoNotas mesa={mesa} chamar={chamar} linhas={14} />
       <SecaoBackup mesa={mesa} chamar={chamar} />
     </div>

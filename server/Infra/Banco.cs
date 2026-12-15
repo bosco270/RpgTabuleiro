@@ -19,7 +19,8 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.ToTable("contas");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
-            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(Infra.Contas.EmailMax).IsRequired();
+            // convidado (jogador que entrou só com o nome) não tem e-mail: null não conflita no índice único
+            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(Infra.Contas.EmailMax);
             e.HasIndex(x => x.Email).IsUnique();
             e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(Infra.Contas.NomeMax).IsRequired();
             e.Property(x => x.SenhaHash).HasColumnName("senha_hash").IsRequired();
@@ -28,6 +29,7 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.Property(x => x.FalhasSeguidas).HasColumnName("falhas_seguidas");
             e.Property(x => x.BloqueadaAte).HasColumnName("bloqueada_ate");
             e.Property(x => x.Carimbo).HasColumnName("carimbo").HasMaxLength(32).IsRequired();
+            e.Ignore(x => x.Convidado);
         });
         b.Entity<MesaRegistro>(e =>
         {
@@ -48,8 +50,10 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
 public class Conta
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    /// <summary>Sempre minúsculo e sem espaços nas pontas (Contas.NormalizarEmail).</summary>
-    public string Email { get; set; } = "";
+    /// <summary>Sempre minúsculo e sem espaços nas pontas (Contas.NormalizarEmail). Null: convidado.</summary>
+    public string? Email { get; set; }
+    /// <summary>Jogador que entrou só com o nome, pelo convite: não cria mesa e só entra pelo cookie deste navegador.</summary>
+    public bool Convidado => Email == null;
     public string Nome { get; set; } = "";
     public string SenhaHash { get; set; } = "";
     public bool Admin { get; set; }
