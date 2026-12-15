@@ -170,8 +170,14 @@ O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina s
   - As mesas e imagens que já existem passam para a conta do dono do servidor.
   - LGPD: página de privacidade e apagar a própria conta.
   - Ao terminar: teste de carga para saber quantas mesas jogam ao mesmo tempo no servidor.
-- **Etapa 2: espaço por conta** (1 a 2 sessões): cota em MB na conta do mestre (ex.: 250 MB grátis), contando as
-  imagens enviadas e as mesas. Barra "usado X de Y" e envio bloqueado acima do limite. Um plano maior só muda o número.
+- **Etapa 2: espaço por conta** (1 a 2 sessões). Decidido em 15/12: **60 MB no plano grátis, 512 MB no Apoiador**.
+  - Conta só o espaço do mestre (dono das mesas): imagens enviadas e as mesas. Jogadores não gastam nada.
+  - **Compressão das imagens no navegador antes de enviar** (até 2048 px, WebP): obrigatória com 60 MB, e deixa a
+    mesa mais leve para carregar. Medido em 15/12: mapa ~900 KB (até 2,3 MB), bonequinho ~70 KB, a mesa em si ~200 KB.
+  - Barra "usado X de Y" a partir de 80%, com o convite para apoiar. Cheio, o jogo nunca para: só bloqueia imagem
+    nova, nada é apagado. Mostrar o que ocupa mais, para dar para limpar.
+  - O limite é um número na conta: o plano maior só troca o número. Diminuir depois é ruim (quem usa se sente
+    roubado); subir é fácil.
 - **Etapa 3: pagamento**, só se o jogo pegar. Ideia: plano Apoiador com mais espaço (é venda, não doação: nota e
   imposto; ver com contador). Não limitar jogadores por mesa (Foundry e Owlbear não limitam).
 - **Versão para Windows: parada** (15/12). Foi um teste; não ganha login nem modo local.
