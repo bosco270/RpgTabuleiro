@@ -524,6 +524,126 @@ Teste("skill escolhe quantos turnos dura a condição (0 = padrão da condição
         Igual(esperado, c!.Turnos, $"duração {dur}:");
     }
 });
+Teste("condições novas: preso não anda, acelerado anda o dobro", () =>
+{
+    foreach (var (cond, esperado) in new[] { ("preso", 0), ("acelerado", -2) })
+    {
+        var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+        int normal = Regras.Movimento(m.Personagem(10)!, m);
+        motor.AplicarCondicao(m, m.Personagem(10)!, cond, 3);
+        motor.Passar(m, 10); motor.Passar(m, 11);
+        Igual(esperado < 0 ? normal * 2 : esperado, m.Combate!.Estado(10).MovimentoRestante, $"{cond}:");
+    }
+});
+Teste("condições novas: invisível dá vantagem e some ao atacar; silenciado não usa skill; provocado só ataca quem provocou", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var heroi = m.Personagem(10)!;
+    motor.AplicarCondicao(m, heroi, "invisivel", 3);
+    motor.Atacar(m, 10, new Pos(1, 1));
+    Verdade(m.Log.Any(l => l.Texto.Contains("ataca sem ser visto")), "a vantagem do invisível não apareceu");
+    Verdade(!m.Combate!.Estado(10).Condicoes.Any(c => c.Tipo == "invisivel"), "continuou invisível depois de atacar");
+
+    (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    motor.AplicarCondicao(m, m.Personagem(10)!, "silenciado", 2);
+    try { motor.UsarSkill(m, 10, 2, new Pos(0, 1)); throw new Exception("silenciado usou skill"); } catch (RegraException) { }
+
+    (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Capanga", Npc = true, X = 0, Y = 0, Dnd = new FichaDnd { VidaMax = 8, Ca = 1 }, VidaAtual = 8 });
+    m.Combate!.Ordem.Add(12);
+    Ordem(m, motor, 10, 11, 12);
+    motor.AplicarCondicao(m, m.Personagem(10)!, "provocado", 2, de: 11);
+    try { motor.Atacar(m, 10, new Pos(0, 0)); throw new Exception("provocado atacou outro"); } catch (RegraException ex) { Verdade(ex.Message.Contains("Vilão"), ex.Message); }
+    motor.Atacar(m, 10, new Pos(1, 1)); // em quem provocou pode
+});
+Teste("abençoado soma 1d4 no acerto (aparece na rolagem)", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    motor.AplicarCondicao(m, m.Personagem(10)!, "abencoado", 3);
+    motor.Atacar(m, 10, new Pos(1, 1));
+    Verdade(m.Log.SelectMany(l => l.Rolagens).Any(r => r.Rotulo.Contains("bênção +")), "o d4 da bênção não apareceu");
+});
+Skill SkillTeste(int id, CategoriaSkill cat, int alcance = 6) => new() { Id = id, Nome = $"Teste {id}", Sistema = Sistemas.Dnd, Categoria = cat,
+    Atributo = Atributo.Int, Formato = FormatoArea.Alvo, Alcance = alcance, Quantidade = 2, Faces = 1, Teste = "nenhum", Afeta = cat == CategoriaSkill.Dano ? AlvoPermitido.Inimigos : AlvoPermitido.Aliados };
+Teste("efeitos novos: escudo apanha antes da vida e some no fim da luta", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var s = SkillTeste(20, CategoriaSkill.Cura); s.ModoCura = "escudo"; s.Quantidade = 5; m.Skills.Add(s); m.Personagem(10)!.SkillIds.Add(20);
+    motor.UsarSkill(m, 10, 20, new Pos(0, 1));
+    var h = m.Personagem(10)!;
+    Verdade(h.VidaTemp >= 5, $"escudo {h.VidaTemp}");
+    int vida = h.VidaAtual, escudo = h.VidaTemp;
+    var dano = SkillTeste(21, CategoriaSkill.Dano); dano.Quantidade = 3; m.Skills.Add(dano); m.Personagem(11)!.SkillIds.Add(21);
+    motor.Passar(m, 10);
+    motor.UsarSkill(m, 11, 21, new Pos(0, 1));
+    Igual(vida, h.VidaAtual, "a vida não deveria mudar:"); Igual(escudo - 3, h.VidaTemp, "escudo:");
+    motor.Encerrar(m);
+    Igual(0, h.VidaTemp, "escudo depois da luta:");
+});
+Teste("efeitos novos: roubo de vida cura quem usou; empurrar afasta; puxar aproxima", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var h = m.Personagem(10)!; var v = m.Personagem(11)!;
+    h.VidaAtual = 5; v.VidaAtual = 50;
+    var s = SkillTeste(22, CategoriaSkill.Dano); s.Quantidade = 4; s.RouboVida = 50; s.Empurrar = 2; m.Skills.Add(s); h.SkillIds.Add(22);
+    motor.UsarSkill(m, 10, 22, new Pos(1, 1));
+    Igual(7, h.VidaAtual, "vida depois de roubar metade de 4:");
+    Igual(3, v.X!.Value, "vilão empurrado 2 casas:");
+    (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Personagem(11)!.X = 5; m.Personagem(11)!.VidaAtual = 50;
+    var pu = SkillTeste(23, CategoriaSkill.Dano); pu.Empurrar = -3; m.Skills.Add(pu); m.Personagem(10)!.SkillIds.Add(23);
+    motor.UsarSkill(m, 10, 23, new Pos(5, 1));
+    Igual(2, m.Personagem(11)!.X!.Value, "vilão puxado 3 casas:");
+});
+Teste("efeitos novos: vários projéteis rolam um por um e se espalham pelos inimigos", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Personagens.Add(new Personagem { Id = 12, Nome = "Capanga", Npc = true, X = 2, Y = 1, Dnd = new FichaDnd { VidaMax = 30 }, VidaAtual = 30 });
+    m.Combate!.Ordem.Add(12); Ordem(m, motor, 10, 11, 12);
+    m.Personagem(11)!.VidaAtual = 30;
+    var s = SkillTeste(24, CategoriaSkill.Dano); s.Quantidade = 1; s.Projeteis = 3; s.Espalhar = true; m.Skills.Add(s); m.Personagem(10)!.SkillIds.Add(24);
+    motor.UsarSkill(m, 10, 24, new Pos(1, 1));
+    Igual(28, m.Personagem(11)!.VidaAtual, "vilão (mirado) leva 2 dardos:");
+    Igual(29, m.Personagem(12)!.VidaAtual, "capanga leva 1 dardo:");
+});
+Teste("efeitos novos: limpar tira condição ruim; reviver traz herói morto", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var h = m.Personagem(10)!;
+    motor.AplicarCondicao(m, h, "envenenado", 3);
+    var s = SkillTeste(25, CategoriaSkill.Cura, 0); s.ModoCura = "limpar"; m.Skills.Add(s); h.SkillIds.Add(25);
+    motor.UsarSkill(m, 10, 25, new Pos(0, 1));
+    Verdade(!m.Combate!.Estado(10).Condicoes.Any(c => c.Tipo == "envenenado"), "continuou envenenado");
+
+    (m, motor) = Duelo(); motor.Iniciar(m);
+    m.Personagens.Add(new Personagem { Id = 13, Nome = "Clériga", X = 0, Y = 2, Dnd = new FichaDnd { VidaMax = 10, Sab = 16 }, VidaAtual = 10 });
+    m.Combate!.Ordem.Add(13); Ordem(m, motor, 13, 10, 11);
+    var morto = m.Personagem(10)!; morto.VidaAtual = 0; morto.Dnd.Morto = true;
+    var rv = SkillTeste(26, CategoriaSkill.Cura, 1); rv.ModoCura = "reviver"; m.Skills.Add(rv); m.Personagem(13)!.SkillIds.Add(26);
+    motor.UsarSkill(m, 13, 26, new Pos(0, 1));
+    Verdade(!morto.Dnd.Morto && morto.VidaAtual > 0, $"não reviveu (morto {morto.Dnd.Morto}, vida {morto.VidaAtual})");
+});
+Teste("golpe de arma na tela: corte, estocada ou pancada pelo nome da arma", () =>
+{
+    Igual("corte", MotorCombate.SomDaArma(new Equipamento { Nome = "Espada Longa", Faces = 8 }));
+    Igual("estocada", MotorCombate.SomDaArma(new Equipamento { Nome = "Lança", Faces = 6 }));
+    Igual("estocada", MotorCombate.SomDaArma(new Equipamento { Nome = "Adaga", Faces = 4 }));
+    Igual("impacto", MotorCombate.SomDaArma(new Equipamento { Nome = "Maça", Faces = 6 }));
+    Igual("impacto", MotorCombate.SomDaArma(null));
+    Igual("corte", MotorCombate.SomDaArma(new Equipamento { Nome = "Coisa Estranha", Faces = 6 }));
+});
+Teste("skill com vantagem rola dois d20 no ataque e fica com o maior", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Skills.Add(new Skill { Id = 6, Nome = "Golpe Habilidoso", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Atributo = Atributo.For,
+        Formato = FormatoArea.Alvo, Alcance = 1, Quantidade = 1, Faces = 6, Rolagem = "vantagem" });
+    m.Personagem(10)!.SkillIds.Add(6);
+    m.Personagem(11)!.VidaAtual = 50;
+    motor.UsarSkill(m, 10, 6, new Pos(1, 1));
+    var e = m.Log.Last(l => l.Texto.Contains("Golpe Habilidoso"));
+    Verdade(e.Texto.Contains("rola com vantagem"), "o motivo da vantagem não apareceu");
+    Igual(2, e.Rolagens.Count(r => r.Rotulo.StartsWith("Acerto")), "rolagens de acerto:");
+});
 Teste("skill com visual próprio leva a cor e o que voa para a animação", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

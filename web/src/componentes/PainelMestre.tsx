@@ -1,5 +1,8 @@
+import { IconeSkill } from "./BarraAcoes";
+import { EnviarImagemItem } from "./ImagemItem";
 import { AbaSessao } from "./Sessao";
-import { FORMAS_VISUAL, estiloDaCor, formaDoProjetil } from "../jogo/visual";
+import { FORMAS_VISUAL, estiloDaCor } from "../jogo/visual";
+import { Projetil } from "./Projetil";
 import { todosOsLados } from "../jogo/lados";
 import { useEffect, useRef, useState } from "react";
 import type { Atributo, Mesa, Personagem, Skill } from "../tipos";
@@ -339,7 +342,7 @@ const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Ferimentos"
 function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
   const [busca, setBusca] = useState("");
-  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} />;
+  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} mesaId={mesa.id} />;
   const lista = skillsDoSistema(mesa);
   // procura no nome, na história, no que ela faz (dano, cura, área, condição...) e em quem tem
   const quemTem = (s: Skill) => mesa.personagens.filter((p) => p.skillIds.includes(s.id)).map((p) => p.nome).join(" ");
@@ -367,7 +370,8 @@ function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       {busca && achadas.length === 0 && <NadaAchado busca={busca} />}
       <ul className="lista-itens">
         {achadas.map((s) => (
-          <li key={s.id}>
+          <li key={s.id} className="skill-na-lista">
+            <span className="skill-lista-icone" aria-hidden><IconeSkill s={s} tamanho={34} /></span>
             <div className="item-texto">
               <strong>{s.nome} <span className="sutil">· {custoDnd(s, true)}</span></strong>
               <span className="sutil">{descreverDnd(s)}</span>
@@ -498,8 +502,10 @@ function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
   );
 }
 
-export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, aoSalvar, titulo, textoBotao }: {
+export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, aoSalvar, titulo, textoBotao, mesaId }: {
   inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[];
+  /** Com a mesa, o mestre pode subir o ícone da skill (só depois de salva). */
+  mesaId?: string;
   /** Troca o salvar normal (ex.: jogador propondo uma skill). */
   aoSalvar?: (s: Skill) => Promise<boolean>;
   titulo?: string; textoBotao?: string;
@@ -641,48 +647,107 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
       <CamposSkillDnd s={s} muda={muda} />
 
       {(s.categoria === "Dano" || s.categoria === "Cura" || s.categoria === "Buff") && (
-        <div className="linha">
-          <label>Condição nos atingidos
-            <select value={s.condicao} onChange={(e) => muda("condicao", e.target.value)}>
-              <option value="">Nenhuma</option>
-              {Object.entries(efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}{s.categoria === "Buff" ? "" : ` (${c.turnos}t)`}</option>)}
-            </select>
-            {s.condicao && s.categoria === "Buff" && <span className="sutil">Dura o mesmo que o buff ({s.duracaoBuff}t).</span>}
-          </label>
-          {s.condicao && s.categoria !== "Buff" && (
-            <label>Condição dura (turnos)
-              <input type="number" min={0} max={10} value={s.duracaoCondicao ?? 0}
-                onChange={(e) => muda("duracaoCondicao", Math.max(0, Math.min(10, Number(e.target.value) || 0)))} />
-              <span className="sutil">0 = padrão ({efeitos.condicoes[s.condicao]?.turnos ?? 1}t)</span>
-            </label>
-          )}
-          {s.categoria !== "Buff" && (
-            <label>Deixa no chão
-              <select value={s.superficie} onChange={(e) => muda("superficie", e.target.value)}>
-                <option value="">Nada</option>
-                {Object.entries(efeitos.superficies).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
+        // duas linhas iguais: o que fica em quem foi atingido e o que fica no chão, cada um com a sua duração ao lado
+        <fieldset className="efeitos-skill">
+          <legend>Depois do golpe</legend>
+          <div className="efeito-linha">
+            <label>Condição nos atingidos
+              <select value={s.condicao} onChange={(e) => muda("condicao", e.target.value)}>
+                <option value="">Nenhuma</option>
+                {Object.entries(efeitos.condicoes).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
               </select>
+            </label>
+            {s.condicao && s.categoria !== "Buff" && (
+              <label>Dura (turnos)
+                <input type="number" min={0} max={10} value={s.duracaoCondicao ?? 0}
+                  onChange={(e) => muda("duracaoCondicao", Math.max(0, Math.min(10, Number(e.target.value) || 0)))} />
+              </label>
+            )}
+            {s.condicao && (
+              <p className="sutil efeito-nota">{efeitos.condicoes[s.condicao]?.descricao}{" "}
+                {s.categoria === "Buff" ? `Dura o mesmo que o buff (${s.duracaoBuff}t).`
+                  : `0 turnos = o padrão (${efeitos.condicoes[s.condicao]?.turnos ?? 1}t).`}</p>
+            )}
+          </div>
+          {s.categoria !== "Buff" && (
+            <div className="efeito-linha">
+              <label>Deixa no chão
+                <select value={s.superficie} onChange={(e) => muda("superficie", e.target.value)}>
+                  <option value="">Nada</option>
+                  {Object.entries(efeitos.superficies).map(([id, c]) => <option key={id} value={id}>{c.emoji} {c.nome}</option>)}
+                </select>
+              </label>
+              {s.superficie && (
+                <label>Fica (rodadas)
+                  <input type="number" min={0} max={10} value={s.duracaoSuperficie ?? 0}
+                    onChange={(e) => muda("duracaoSuperficie", Math.max(0, Math.min(10, Number(e.target.value))))} />
+                </label>
+              )}
               {s.superficie && efeitos.superficies[s.superficie] && (() => {
                 const sup = efeitos.superficies[s.superficie];
+                const padrao = sup.rodadas;
                 const partes = [
                   sup.dificil ? "terreno difícil (cada casa custa o dobro de movimento)" : "",
                   sup.condicao ? `deixa ${efeitos.condicoes[sup.condicao]?.nome.toLowerCase() ?? sup.condicao} quem passa por cima ou começa o turno nela` : "",
                 ].filter(Boolean);
-                return <span className="sutil">{partes.length ? `No chão: ${partes.join("; ")}.` : "Sozinha não faz nada: reage com gelo, raio e fogo."}</span>;
+                return <p className="sutil efeito-nota">{partes.length ? `No chão: ${partes.join("; ")}.` : "Sozinha não faz nada: reage com gelo, raio e fogo."}
+                  {" "}0 rodadas = o padrão ({padrao > 0 ? `${padrao} rodadas` : "até alguém apagar"}).</p>;
               })()}
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {s.categoria === "Cura" && (
+        <fieldset className="efeitos-skill">
+          <legend>O que a cura faz</legend>
+          <div className="efeito-linha">
+            <label>Efeito
+              <select value={s.modoCura ?? ""} onChange={(e) => muda("modoCura", e.target.value as Skill["modoCura"])}>
+                <option value="">Cura vida (levanta quem caiu)</option>
+                <option value="escudo">Escudo: vida temporária</option>
+                <option value="limpar">Tira as condições ruins</option>
+                <option value="reviver">Revive quem morreu</option>
+              </select>
+            </label>
+            <p className="sutil efeito-nota">{
+              s.modoCura === "escudo" ? "Os dados viram um escudo que apanha antes da vida até o fim da luta. Escudo não soma: fica o maior."
+              : s.modoCura === "limpar" ? "Tira envenenado, queimando, lento, preso, amaldiçoado e as outras ruins. Os dados não contam."
+              : s.modoCura === "reviver" ? "Mire em quem morreu (do mesmo lado): ele volta com a vida dos dados."
+              : "Cura a vida pelos dados; herói caído levanta."}</p>
+          </div>
+        </fieldset>
+      )}
+
+      {s.categoria === "Dano" && (
+        <fieldset className="efeitos-skill">
+          <legend>Efeitos extras</legend>
+          <div className="efeitos-extras">
+            <label title="Parte do dano causado volta como cura para quem usou (Toque Vampírico)">Roubo de vida
+              <select value={s.rouboVida ?? 0} onChange={(e) => muda("rouboVida", Number(e.target.value))}>
+                <option value={0}>Nenhum</option><option value={25}>25% do dano</option><option value={50}>Metade do dano</option><option value={100}>Todo o dano</option>
+              </select>
+            </label>
+            <label title="Positivo empurra para longe de quem usou; negativo puxa para perto (Onda Trovejante, Chicote de Espinhos)">Empurra / puxa
+              <select value={s.empurrar ?? 0} onChange={(e) => muda("empurrar", Number(e.target.value))}>
+                {[-4, -3, -2, -1].map((n) => <option key={n} value={n}>Puxa {-n} casa{n < -1 ? "s" : ""}</option>)}
+                <option value={0}>Nada</option>
+                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>Empurra {n} casa{n > 1 ? "s" : ""}</option>)}
+              </select>
+            </label>
+            {s.formato === "Alvo" && (
+              <label title="Cada projétil rola o próprio acerto e os dados da skill (Mísseis Mágicos: 3 dardos de 1d4+1)">Projéteis
+                <input type="number" min={1} max={10} value={s.projeteis ?? 1} onChange={(e) => muda("projeteis", Math.max(1, Math.min(10, Number(e.target.value) || 1)))} />
+              </label>
+            )}
+          </div>
+          {s.formato === "Alvo" && (s.projeteis ?? 1) > 1 && (
+            <label className="check" title="Começa pelo da mira e segue pelos inimigos mais perto dela, dentro do alcance">
+              <input type="checkbox" checked={!!s.espalhar} onChange={(e) => muda("espalhar", e.target.checked)} />Espalhar pelos inimigos perto da mira
             </label>
           )}
-          {s.categoria !== "Buff" && s.superficie && (() => {
-            const padrao = efeitos.superficies[s.superficie]?.rodadas ?? -1;
-            return (
-              <label>Fica no chão (rodadas)
-                <input type="number" min={0} max={10} value={s.duracaoSuperficie ?? 0}
-                  onChange={(e) => muda("duracaoSuperficie", Math.max(0, Math.min(10, Number(e.target.value))))} />
-                <span className="sutil">0 = padrão ({padrao > 0 ? `${padrao} rodadas` : "até alguém apagar"})</span>
-              </label>
-            );
-          })()}
-        </div>
+          {s.formato === "Alvo" && (s.projeteis ?? 1) > 1 && <p className="sutil efeito-nota">Os dados acima valem para cada projétil.</p>}
+        </fieldset>
       )}
 
       {s.categoria === "Dano" && (
@@ -700,6 +765,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
       )}
 
       {s.categoria !== "Invocacao" && <VisualSkill s={s} muda={muda} />}
+      {mesaId && !aoSalvar && <EnviarImagemItem mesaId={mesaId} tipo="skill" item={s} chamar={chamar} aoMudar={(url) => muda("imagem", url)} />}
 
       <div className="form-botoes">
         <button type="submit" className="botao principal">{textoBotao ?? (novo ? "Criar" : "Salvar")}</button>
@@ -717,9 +783,11 @@ function VisualSkill({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K
   const [vez, setVez] = useState(0);
   const elemento = s.categoria === "Dano" ? s.som || (s.atributo === "Int" ? "raio" : s.atributo === "Des" ? "flecha" : "impacto")
     : s.categoria === "Cura" ? "cura" : s.categoria === "Buff" ? "buff" : s.categoria === "Teleporte" ? "teleporte" : "arcano";
-  const forma = s.visualForma ?? "";
+  const n = s.categoria === "Dano" && s.formato === "Alvo" ? Math.max(1, s.projeteis ?? 1) : 1;
+  const forma = s.visualForma ?? (n > 1 ? "dardo" : "");
   const voa = forma ? forma !== "nenhum" : ["flecha", "fogo", "gelo", "raio", "sombra", "veneno", "luz"].includes(elemento);
-  const casa = 46, voo = 320;
+  const casa = 46, voo = forma === "meteoro" ? 430 : forma === "feixe" ? 300 : forma === "onda" ? 320 : 320, passo = 110;
+  const chega = voa ? voo + (n - 1) * passo : 0;
   return (
     <fieldset className="visual-skill">
       <legend>Efeito visual</legend>
@@ -729,22 +797,21 @@ function VisualSkill({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K
         </label>
         {s.visualCor && <input type="color" value={s.visualCor} onChange={(e) => muda("visualCor", e.target.value)} aria-label="Cor do efeito" />}
         <label>O que voa
-          <select value={forma} onChange={(e) => muda("visualForma", e.target.value || null)}>
+          <select value={s.visualForma ?? ""} onChange={(e) => muda("visualForma", e.target.value || null)}>
             {FORMAS_VISUAL.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
           </select>
         </label>
         <button type="button" className="botao" onClick={() => setVez((v) => v + 1)}>▶ Ver</button>
       </div>
-      <div className="previa-efeito" style={{ width: casa * 3, height: casa }} aria-hidden>
+      <div className="previa-efeito" style={{ width: casa * 3, height: casa * (forma === "meteoro" ? 3 : 1) }} aria-hidden>
         {vez > 0 && (
-          <div key={vez}>
-            {voa && (
-              <div className={`projetil elem-${elemento} forma-${formaDoProjetil(elemento, s.visualForma)}`}
-                style={{ ...estiloDaCor(s.visualCor), left: casa / 2, top: casa / 2, ["--px" as string]: `${casa * 2}px`, ["--py" as string]: "0px",
-                  ["--ang" as string]: "0rad", ["--tam" as string]: `${casa}px`, animationDuration: `${voo}ms` }}><span /></div>
-            )}
+          <div key={vez} className="previa-efeito-cena" style={{ top: forma === "meteoro" ? casa * 2 : 0 }}>
+            {voa && Array.from({ length: n }, (_, i) => (
+              <Projetil key={i} de={{ X: casa / 2, Y: casa / 2 }} para={{ X: casa * 2.5, Y: casa / 2 }} elemento={elemento}
+                forma={forma || null} cor={s.visualCor} ms={voo} tam={casa} atraso={i * passo} />
+            ))}
             <div className={`efeito-casa elem-${elemento} efeito-centro`}
-              style={{ left: casa * 2, top: 0, width: casa, height: casa, ["--atraso" as string]: `${voa ? voo : 0}ms`, ...estiloDaCor(s.visualCor) }} />
+              style={{ left: casa * 2, top: 0, width: casa, height: casa, ["--atraso" as string]: `${chega}ms`, ...estiloDaCor(s.visualCor) }} />
           </div>
         )}
       </div>

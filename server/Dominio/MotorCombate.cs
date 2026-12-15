@@ -58,6 +58,7 @@ public partial class MotorCombate(Dados dados)
         Registrar(m, "sistema", Narrador.FimCombate());
         GerarResumo(m, null);
         LimparInvocacoes(m);
+        foreach (var p in m.Personagens) p.VidaTemp = 0; // o escudo dura só a luta
     }
 
     // =============================================================== MOVIMENTO
@@ -337,6 +338,7 @@ public partial class MotorCombate(Dados dados)
         Registrar(m, "vitoria", Narrador.Vitoria(heroisVivos)).Som = heroisVivos ? "vitoria" : "derrota";
         GerarResumo(m, heroisVivos);
         LimparInvocacoes(m);
+        foreach (var p in m.Personagens) p.VidaTemp = 0;
     }
 
     /// <param name="passando">Passar a vez vale mesmo caído ou fora do tabuleiro (senão o turno trava).</param>

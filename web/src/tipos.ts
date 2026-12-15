@@ -93,6 +93,8 @@ export interface Personagem {
   /** Tamanho em casas de lado: 1 (pequeno/médio), 2 (grande), 3 (enorme), 4 (imenso). x/y é a casa de cima à esquerda. */
   tamanho?: number;
   id: number; nome: string; classe: string; cor: string; npc: boolean; jogadorId: number | null;
+  /** Vida temporária (escudo), some no fim do combate. */
+  vidaTemp?: number;
   /** Lado no combate (null = padrão: herói em Heróis, NPC em Inimigos). */
   lado?: string | null;
   /** Jogador que criou este herói pelo convite. */
@@ -121,6 +123,14 @@ export interface Skill {
   afeta: AlvoPermitido; duracaoBuff: number; som: string; condicao: string; superficie: string;
   /** Visual próprio: cor (#rrggbb) e o que voa (bola, flecha, raio, nenhum). Vazio = o do elemento. */
   visualCor?: string | null; visualForma?: string | null;
+  /** Só no ataque contra a CA: rola com vantagem (golpe habilidoso) ou desvantagem. */
+  rolagem?: "" | "vantagem" | "desvantagem";
+  /** Cura: "" cura, "escudo" (vida temporária), "limpar" (tira condições ruins), "reviver" (quem morreu). */
+  modoCura?: "" | "escudo" | "limpar" | "reviver";
+  /** Dano: % do dano que volta como cura para quem usou; empurra (+) ou puxa (−) em casas; projéteis num alvo. */
+  rouboVida?: number; empurrar?: number; projeteis?: number; espalhar?: boolean;
+  /** Ícone da skill (sem fundo), no card e na barra. */
+  imagem?: string | null;
   /** Invocação: criatura do bestiário que aparece. */
   modeloId?: number | null; modeloNome?: string | null;
   /** Formato Livre: casas relativas a quem usa, desenhadas olhando para cima (girar conforme a mira). */
@@ -213,6 +223,8 @@ export interface Animacao {
   critico?: boolean;
   /** Visual próprio da skill (cor e o que voa). */
   cor?: string | null; forma?: string | null;
+  /** Vários projéteis: a casa de cada um, na ordem. */
+  projeteis?: Pos[];
   /** D&D: quem foi errado e quem passou na resistência. */
   errou?: number[]; resistiu?: number[];
 }

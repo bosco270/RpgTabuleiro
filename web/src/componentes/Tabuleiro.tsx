@@ -1,4 +1,5 @@
-import { estiloDaCor, formaDoProjetil } from "../jogo/visual";
+import { estiloDaCor } from "../jogo/visual";
+import { Projetil } from "./Projetil";
 import { aliados } from "../jogo/lados";
 // =============================================================
 //  O miolo do tabuleiro: o que o tabuleiro (pixi/TabuleiroPixi.tsx) precisa saber
@@ -121,19 +122,11 @@ export function useMiolo(props: Props, tamanho: number) {
       style={{ left: c.pos.x * tamanho, top: c.pos.y * tamanho, width: tamanho, height: tamanho, ["--atraso" as string]: `${c.atraso}ms`, ...estiloDaCor(c.cor) }} />
   ));
   /** O projétil anda em pixels da tela: cada vista passa sua conta de casa → tela. */
-  const projetil = (tela: (x: number, y: number) => { X: number; Y: number }) => {
-    const pr = cena.projetil;
-    if (!pr) return null;
-    const a = tela(pr.de.x, pr.de.y), b = tela(pr.para.x, pr.para.y);
-    const ang = Math.atan2(b.Y - a.Y, b.X - a.X);
-    return (
-      <div key={pr.chave} className={`projetil elem-${pr.elemento} forma-${formaDoProjetil(pr.elemento, pr.forma)}`}
-        style={{ ...estiloDaCor(pr.cor), left: a.X, top: a.Y, ["--px" as string]: `${b.X - a.X}px`, ["--py" as string]: `${b.Y - a.Y}px`,
-          ["--ang" as string]: `${ang}rad`, ["--tam" as string]: `${tamanho}px`, animationDuration: `${pr.ms}ms` }}>
-        <span />
-      </div>
-    );
-  };
+  const projetil = (tela: (x: number, y: number) => { X: number; Y: number }) =>
+    cena.projeteis.map((pr) => (
+      <Projetil key={pr.chave} de={tela(pr.de.x, pr.de.y)} para={tela(pr.para.x, pr.para.y)} elemento={pr.elemento}
+        forma={pr.forma} cor={pr.cor} ms={pr.ms} tam={tamanho} />
+    ));
   const numeroDe = (n: Cena["numeros"][number]) => (
     <span className={`numero-flutua ${n.valor > 0 ? "cura" : n.valor < 0 ? "dano" : ""}`}>
       {n.valor > 0 ? `+${n.valor}` : n.valor < 0 ? n.valor : ""}

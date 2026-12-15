@@ -237,6 +237,8 @@ public class Personagem
     public int Level { get; set; } = 1;
 
     public int VidaAtual { get; set; }
+    /// <summary>Vida temporária (escudo): apanha antes da vida e some no fim do combate.</summary>
+    public int VidaTemp { get; set; }
 
     public int? X { get; set; }
     public int? Y { get; set; }
@@ -408,6 +410,20 @@ public class Skill
     public int NivelMagia { get; set; }
     /// <summary>"ataque" (rola contra a CA), "resistencia" (o alvo rola contra a CD) ou "nenhum" (acerta sempre).</summary>
     public string Teste { get; set; } = "ataque";
+    /// <summary>Cura: "" cura vida, "escudo" dá vida temporária, "limpar" tira as condições ruins, "reviver" levanta quem morreu.</summary>
+    public string ModoCura { get; set; } = "";
+    /// <summary>Dano: quanto do dano causado volta como cura para quem usou (0, 25, 50 ou 100%).</summary>
+    public int RouboVida { get; set; }
+    /// <summary>Dano: empurra (positivo) ou puxa (negativo) quem foi atingido, em casas.</summary>
+    public int Empurrar { get; set; }
+    /// <summary>Dano num alvo: quantos projéteis saem (cada um rola o próprio acerto e os dados da skill).</summary>
+    public int Projeteis { get; set; } = 1;
+    /// <summary>Os projéteis se espalham pelos inimigos mais perto da mira (dentro do alcance) em vez de irem todos no mesmo.</summary>
+    public bool Espalhar { get; set; }
+    /// <summary>Só no teste de ataque: "" normal, "vantagem" (golpe habilidoso) ou "desvantagem" (golpe imprudente, que costuma bater mais forte).</summary>
+    public string Rolagem { get; set; } = "";
+    /// <summary>Ícone da skill (upload do mestre, sem fundo), no card e na barra de ações.</summary>
+    public string? Imagem { get; set; }
     /// <summary>Atributo do teste de resistência do alvo.</summary>
     public Atributo Resistencia { get; set; } = Atributo.Des;
     /// <summary>Quem passa na resistência leva metade (senão, nada).</summary>
@@ -447,6 +463,8 @@ public class Combate
     /// <summary>O que caiu dos inimigos neste combate (para o resumo).</summary>
     public List<string> Saques { get; set; } = new();
 
+    /// <summary>Vários projéteis: a casa de cada alvo, um por projétil, para a animação (não vai para o arquivo).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<Pos> Projeteis { get; set; } = new();
     /// <summary>Durante um ataque de oportunidade, quem bate não é quem está jogando.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public int? AutorForcado { get; set; }
     /// <summary>D&D: quem foi errado e quem passou na resistência na ação que está acontecendo.</summary>
@@ -497,6 +515,8 @@ public class Condicao
     public int Turnos { get; set; }
     /// <summary>Benefício ganho no próprio turno: o fim deste turno não conta (senão "1 turno" acabava na hora).</summary>
     public bool NovoNoTurno { get; set; }
+    /// <summary>Quem causou (provocado: só pode atacar ele).</summary>
+    public int? De { get; set; }
 }
 
 public class Superficie
@@ -542,6 +562,8 @@ public class Animacao
     /// <summary>Visual escolhido na skill (cor própria e o que voa). Null = o do elemento.</summary>
     public string? Cor { get; set; }
     public string? Forma { get; set; }
+    /// <summary>Vários projéteis: a casa de cada um (na ordem em que saem).</summary>
+    public List<Pos> Projeteis { get; set; } = new();
     public List<int> Errou { get; set; } = new();
     public List<int> Resistiu { get; set; } = new();
 }

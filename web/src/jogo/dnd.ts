@@ -67,14 +67,21 @@ export function descreverDnd(s: Skill) {
   const nivel = (s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}`
     : (s.nivelMagia ?? 0) === 0 ? "truque" : `nível ${s.nivelMagia}`;
   const teste = s.teste === "resistencia" ? `resistência de ${SIGLA[s.resistencia ?? "Des"]}${s.metadeSePassar ? " (metade)" : ""}`
-    : s.teste === "nenhum" ? "acerta sempre" : "ataque contra a CA";
+    : s.teste === "nenhum" ? "acerta sempre" : `ataque contra a CA${s.rolagem === "vantagem" ? " com vantagem" : s.rolagem === "desvantagem" ? " com desvantagem" : ""}`;
   const efeito = s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t`
     : s.categoria === "Teleporte" ? `teleporte até ${s.alcance}` : s.categoria === "Invocacao" ? "invocação"
     : s.usaArma && s.categoria === "Dano" ? "dano da arma equipada"
     : `${s.quantidade}d${s.faces}${s.somaModificador ? ` + ${SIGLA[s.atributo as AtributoDnd]}` : ""}${s.categoria === "Cura" ? " de cura" : ""}`;
   const forma = s.formato === "Alvo" ? (s.alcance === 0 ? "em si" : s.usaArma && s.categoria === "Dano" ? "alvo no alcance da arma" : `alvo a ${s.alcance}`) : s.formato === "Raio" ? `raio ${s.tamanhoArea}, a ${s.alcance}`
     : s.formato === "Linha" ? `linha de ${s.alcance}` : s.formato === "Livre" ? "desenho" : `cone de ${s.tamanhoArea}`;
-  return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : ""}`;
+  // efeitos extras, curtinhos, no fim
+  const extras = [
+    (s.projeteis ?? 1) > 1 ? `${s.projeteis} projéteis${s.espalhar ? " espalhados" : ""}` : "",
+    (s.rouboVida ?? 0) > 0 ? `rouba ${s.rouboVida}% do dano` : "",
+    (s.empurrar ?? 0) > 0 ? `empurra ${s.empurrar}` : (s.empurrar ?? 0) < 0 ? `puxa ${-(s.empurrar ?? 0)}` : "",
+    s.modoCura === "escudo" ? "escudo (vida temporária)" : s.modoCura === "limpar" ? "tira condições ruins" : s.modoCura === "reviver" ? "revive quem morreu" : "",
+  ].filter(Boolean);
+  return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : ""}${extras.length ? ` · ${extras.join(" · ")}` : ""}`;
 }
 
 // ------------------------------------------------------------ referências de equilíbrio
@@ -92,7 +99,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
 type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma">>;
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
 export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
@@ -146,14 +153,17 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   // golpe: soma o modificador do atributo (perto de +3 para quem é bom nele)
   const comMod = med + (s.somaModificador ? 3 : 0);
   // acertar sempre vale mais: o comum é dar menos dano
-  const peso = s.teste === "nenhum" ? 1.35 : 1;
+  // vantagem acerta bem mais (perto de +20%); desvantagem, bem menos
+  const peso = s.teste === "nenhum" ? 1.35 : s.rolagem === "vantagem" ? 1.2 : s.rolagem === "desvantagem" ? 0.8 : 1;
   // condição também é estrago: perder a vez vale muito; lento, veneno, fogo e sangramento valem alguns pontos
   // durar mais que o padrão pesa na mesma proporção (atordoado por 3 turnos vale 3 vezes mais)
   const base = s.condicao ? (s.condicao === "atordoado" || s.condicao === "congelado" ? 7 : 3) : 0;
   const padrao = TURNOS_PADRAO[s.condicao ?? ""] ?? 1;
   const cond = base * ((s.duracaoCondicao ?? 0) > 0 ? s.duracaoCondicao! / padrao : 1);
-  const efetivo = comMod * peso + cond;
-  const txt = `Dano médio ${comMod.toFixed(0)}${s.somaModificador ? " (com o atributo)" : ""}${s.teste === "nenhum" ? " (acerta sempre)" : ""}` +
+  const proj = s.formato === "Alvo" ? Math.max(1, s.projeteis ?? 1) : 1;
+  const extra = ((s.rouboVida ?? 0) / 100) * comMod * 0.5 + Math.abs(s.empurrar ?? 0) * 0.75;
+  const efetivo = comMod * proj * peso + cond + extra;
+  const txt = `Dano médio ${(comMod * proj).toFixed(0)}${proj > 1 ? ` (${proj} projéteis)` : ""}${s.somaModificador ? " (com o atributo)" : ""}${s.teste === "nenhum" ? " (acerta sempre)" : ""}` +
     `${s.condicao ? `, mais a condição "${s.condicao}"${(s.duracaoCondicao ?? 0) > 0 ? ` por ${s.duracaoCondicao}t` : ""}` : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}${s.condicao ? " (contando a condição)" : ""}.`;
   if (efetivo > ref * 1.3) return { nivel: "alto", texto: txt + " Está forte demais." };
   if (efetivo < ref * 0.6) return { nivel: "baixo", texto: txt + " Está fraco para o nível." };

@@ -13,6 +13,11 @@ const ICONE_SOM: Record<string, string> = {
 };
 export const iconeSkill = (s: Skill) => s.categoria !== "Dano" ? ICONE_CAT[s.categoria]
   : ICONE_SOM[s.som || (s.atributo === "Int" ? "raio" : s.atributo === "Des" ? "flecha" : "impacto")];
+/** O ícone da skill: a imagem que o mestre subiu ou o emoji da categoria/elemento. */
+export function IconeSkill({ s, tamanho = 24 }: { s: Skill; tamanho?: number }) {
+  if (s.imagem) return <img className="icone-skill" src={s.imagem} alt="" width={tamanho} height={tamanho} loading="lazy" />;
+  return <>{iconeSkill(s)}</>;
+}
 
 export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoPosicionar, podePosicionar, cor, aoFicha, mestre, chamar }: {
   mesa: Mesa;
@@ -140,7 +145,7 @@ export function BarraAcoes({ mesa, ator, podeAgir, modo, setModo, aoPassar, aoPo
                 <button key={s.id} className={`acao acao-skill cat-${s.categoria} ${ativo("skill", s.id) ? "ligada" : ""}`} disabled={!!motivo}
                   onClick={() => (ativo("skill", s.id) ? setModo({ tipo: "nada" }) : escolherSkill(s))}
                   title={`${s.nome}\n${descreverDnd(s)}\n\n${s.historia}${motivo ? `\n\n⚠ ${motivo}` : ""}`}>
-                  <span className="acao-icone">{iconeSkill(s)}</span>
+                  <span className="acao-icone"><IconeSkill s={s} /></span>
                   <span className="acao-nome">{s.nome}</span>
                   <span className="acao-custo">{(s.uso === "bonus" ? "▲" : "●") + ((s.usosPorDescanso ?? 0) > 0 ? ` ${usosLivres(ator, s)}/${s.usosPorDescanso}` : (s.nivelMagia ?? 0) > 0 ? ` ${s.nivelMagia}º` : "")}</span>
                   {i < 9 && <span className="acao-tecla">{i + 1}</span>}

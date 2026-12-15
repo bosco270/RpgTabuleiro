@@ -23,6 +23,17 @@ public partial class MotorCombate
             est.ProximaRolagem = "";
         }
         string modo = vantagens > 0 && desvantagens == 0 ? "vantagem" : desvantagens > 0 && vantagens == 0 ? "desvantagem" : "";
+        // abençoado soma 1d4, amaldiçoado tira 1d4 (vale nos dois d20 da vantagem)
+        if (m.Combate?.Ativo == true && m.Combate.Estados.TryGetValue(quem.Id, out var eb))
+        {
+            bool bencao = eb.Condicoes.Any(c => c.Tipo == "abencoado"), maldicao = eb.Condicoes.Any(c => c.Tipo == "amaldicoado");
+            if (bencao != maldicao)
+            {
+                int d4 = dados.Rolar(1, 4).Total;
+                bonus += bencao ? d4 : -d4;
+                rotulo += bencao ? $" (bênção +{d4})" : $" (maldição −{d4})";
+            }
+        }
         var a = dados.Rolar(1, 20, bonus, rotulo: rotulo, skin: SkinDe(m, quem));
         if (modo == "") return (a, new() { a }, modo);
         var b = dados.Rolar(1, 20, bonus, rotulo: rotulo, skin: SkinDe(m, quem));
@@ -46,7 +57,14 @@ public partial class MotorCombate
             if (aDistancia) { d++; porque.Add($"{alvo.Nome} está no chão (difícil de acertar de longe)"); }
             else { v++; porque.Add($"{alvo.Nome} está no chão"); }
         }
-        if (m.Combate.Estado(atacante.Id).Condicoes.Any(c => c.Tipo == "derrubado")) { d++; porque.Add($"{atacante.Nome} ataca do chão"); }
+        var eat = m.Combate.Estado(atacante.Id);
+        if (eat.Condicoes.Any(c => c.Tipo == "derrubado")) { d++; porque.Add($"{atacante.Nome} ataca do chão"); }
+        if (ea.Condicoes.Any(c => c.Tipo == "invisivel")) { d++; porque.Add($"não dá para ver {alvo.Nome}"); }
+        if (eat.Condicoes.Any(c => c.Tipo == "invisivel")) { v++; porque.Add($"{atacante.Nome} ataca sem ser visto"); }
+        if (eat.Condicoes.Any(c => c.Tipo == "cego")) { d++; porque.Add($"{atacante.Nome} está cego"); }
+        if (ea.Condicoes.Any(c => c.Tipo == "cego")) { v++; porque.Add($"{alvo.Nome} está cego"); }
+        if (ea.Condicoes.Any(c => c.Tipo == "preso")) { v++; porque.Add($"{alvo.Nome} está preso"); }
+        if (eat.Condicoes.Any(c => c.Tipo == "amedrontado")) { d++; porque.Add($"{atacante.Nome} está com medo"); }
         if (aDistancia && atacante.NoTabuleiro)
         {
             bool colado = m.Personagens.Any(o => o.Vivo && o.NoTabuleiro && !Regras.Aliados(o, atacante)
@@ -71,6 +89,13 @@ public partial class MotorCombate
     private Narrador.Impacto Ferir(Mesa m, Personagem alvo, int dano)
     {
         dano = Math.Max(0, dano);
+        // a vida temporária apanha primeiro
+        if (alvo.VidaTemp > 0 && dano > 0)
+        {
+            int absorve = Math.Min(alvo.VidaTemp, dano);
+            alvo.VidaTemp -= absorve;
+            dano -= absorve;
+        }
         bool jaCaido = alvo.VidaAtual <= 0; // herói caído: o dano vira falha no teste contra a morte (FalhaCaido)
         var imp = new Narrador.Impacto { Alvo = alvo.Nome, Dano = dano };
         Contar(m, alvo, Math.Min(dano, alvo.VidaAtual), 0);
@@ -83,7 +108,7 @@ public partial class MotorCombate
         return imp;
     }
 
-    private static string LinhaVida(Personagem a, Mesa m) => $"🛡️  {a.Nome}: {a.VidaAtual}/{Regras.VidaMax(a, m)} HP";
+    private static string LinhaVida(Personagem a, Mesa m) => $"🛡️  {a.Nome}: {a.VidaAtual}/{Regras.VidaMax(a, m)} HP" + (a.VidaTemp > 0 ? $" (+{a.VidaTemp} de escudo)" : "");
 
     private static string Acerto(Rolagem r, int ca, bool acertou, bool critico, string modo) =>
         $"d20 [{r.Naturais[0]}] {RegrasDnd.Sinal(r.Bonus)} = {r.Total} contra CA {ca}" +
@@ -98,7 +123,8 @@ public partial class MotorCombate
         e.Trespassou = e.CorteDuplo = false;
         e.AtaquesFeitos = 0;
         e.MovimentoRestante = Regras.Movimento(p, m);
-        if (e.Condicoes.Any(x => x.Tipo == "congelado")) e.MovimentoRestante = 0;
+        if (e.Condicoes.Any(x => x.Tipo is "congelado" or "preso")) e.MovimentoRestante = 0;
+        else if (e.Condicoes.Any(x => x.Tipo == "acelerado") && !e.Condicoes.Any(x => x.Tipo == "lento")) e.MovimentoRestante *= 2;
         else if (e.Condicoes.Any(x => x.Tipo == "lento")) e.MovimentoRestante /= 2;
         if (e.Condicoes.Any(x => x.Tipo == "atrasado")) e.MovimentoRestante = Math.Max(0, e.MovimentoRestante - 2);
         // derrubado: levanta gastando metade do movimento
@@ -196,6 +222,7 @@ public partial class MotorCombate
         var alvo = PersonagemEm(m, alvoPos) ?? CaidoEm(m, alvoPos) ?? throw new RegraException("Não há ninguém nessa casa.");
         if (alvo.Id == p.Id) throw new RegraException("Atacar a si mesmo? Melhor não.");
         if (Regras.Aliados(p, alvo)) throw new RegraException($"{alvo.Nome} é um aliado.");
+        ChecarProvocado(m, p, new[] { alvo });
 
         var arma = m.Equipamento(secundaria ? p.SecundariaId : p.ArmaId);
         string nomeArma = arma?.Nome ?? "Punhos";
@@ -216,8 +243,9 @@ public partial class MotorCombate
         string qual = !secundaria && porAcao > 1 ? $" (ataque {est.AtaquesFeitos} de {porAcao})" : "";
 
         var linhas = GolpeDeArma(m, p, alvo, arma, alcance > 1, out var rolagens, out var imp, out var acertou, secundaria);
+        QuebrarInvisibilidade(m, p);
         Registrar(m, "acao", $"⚔️ {p.Nome} atacou {alvo.Nome} com [{nomeArma}]{(secundaria ? corteDuplo ? " (corte duplo, sem gastar a ação bônus)" : " (mão secundária)" : qual)}!\n" + linhas, rolagens, p).Som =
-            alcance > 1 ? "flecha" : (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
+            alcance > 1 ? "flecha" : SomDaArma(arma);
         if (imp != null) DepoisDoDano(m, new[] { (alvo, imp) });
 
         // maestria trespassar: acertou de perto, ataca de graça outro inimigo colado no primeiro (1× por turno)
@@ -343,7 +371,7 @@ public partial class MotorCombate
                 var antes = Antes(m);
                 var linhas = GolpeDeArma(m, g, p, arma, false, out var rolagens, out var imp, out _);
                 Registrar(m, "acao", $"⚡ Ataque de oportunidade! {g.Nome} ataca {p.Nome} com [{arma?.Nome ?? "Punhos"}] (reação)\n" + linhas,
-                    rolagens, g).Som = (arma?.Faces ?? 4) >= 8 ? "impacto" : "corte";
+                    rolagens, g).Som = SomDaArma(arma);
                 if (imp != null) DepoisDoDano(m, new[] { (p, imp) });
                 Animar(m, antes, "oportunidade", g, new() { de }, "golpe");
             }
@@ -367,6 +395,8 @@ public partial class MotorCombate
         if (pergaminho == null && RegrasDnd.UsosLivres(p, skill) == 0)
             throw new RegraException($"{p.Nome} já usou [{skill.Nome}] {skill.UsosPorDescanso}× — volta no descanso {(skill.VoltaNoDescanso == "longo" ? "longo" : "curto")}.");
 
+        if (pergaminho == null && !skill.UsaArma && est.Condicoes.Any(c => c.Tipo == "silenciado"))
+            throw new RegraException($"{p.Nome} está silenciado: só dá para usar skills que batem com a arma.");
         // golpe com a arma equipada: dado, atributo e alcance vêm da arma de agora
         if (skill.UsaArma && skill.Categoria == CategoriaSkill.Dano) skill = ComArma(m, p, skill);
 
@@ -384,6 +414,8 @@ public partial class MotorCombate
             modelo = m.Modelos.FirstOrDefault(x => x.Id == skill.ModeloId)
                 ?? throw new RegraException($"A criatura de [{skill.Nome}] não está mais no bestiário.");
 
+        if (skill.Categoria == CategoriaSkill.Dano)
+            ChecarProvocado(m, p, Grade.Area(m.Mapa, skillMira, origem, alvoPos).Select(c => PersonagemEm(m, c)).Where(x => x != null && x.Id != p.Id && !Regras.Aliados(x, p)).Select(x => x!));
         GastarAcao(est, pergaminho?.Uso ?? skill.Uso, $"[{pergaminho?.Nome ?? skill.Nome}]");
         if (pergaminho == null && skill.NivelMagia > 0) p.Dnd.EspacosUsados[skill.NivelMagia - 1]++;
         if (pergaminho == null && skill.UsosPorDescanso > 0) p.Dnd.UsosGastos[skill.Id] = p.Dnd.UsosGastos.GetValueOrDefault(skill.Id) + 1;
@@ -396,25 +428,34 @@ public partial class MotorCombate
         // cura levanta herói caído; dano também pega nele (vira falha no teste contra a morte)
         var atingidos = area.Select(c => PersonagemEm(m, c) ?? (skill.Categoria is CategoriaSkill.Cura or CategoriaSkill.Dano ? CaidoEm(m, c) : null))
             .Where(x => x != null).Select(x => x!).Where(x => Afeta(skill, p, x)).Distinct().ToList();
+        // reviver: só quem morreu (e é do mesmo lado) volta
+        if (skill.Categoria == CategoriaSkill.Cura && skill.ModoCura == "reviver")
+            atingidos = area.Select(c => m.Personagens.FirstOrDefault(x => x.Dnd.Morto && x.NoTabuleiro && x.Ocupa(c) && Regras.Aliados(x, p)))
+                .Where(x => x != null).Select(x => x!).Distinct().ToList();
 
         switch (skill.Categoria)
         {
             case CategoriaSkill.Dano:
             {
                 var alvos = atingidos.Where(a => a.Id != p.Id).ToList();
-                var falharam = DndSkillDano(m, p, skill, alvos, espaco);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie, TurnosDaCondicao(skill));
+                var vidaAntes = alvos.ToDictionary(a => a.Id, a => a.VidaAtual + a.VidaTemp);
+                List<Personagem> falharam;
+                if (skill.Projeteis > 1) falharam = DndProjeteis(m, p, skill, alvos.FirstOrDefault(), alvoPos, espaco);
+                else falharam = DndSkillDano(m, p, skill, alvos, espaco);
+                DepoisDoGolpe(m, p, skill, falharam.Distinct().ToList(), vidaAntes);
+                QuebrarInvisibilidade(m, p);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p);
                 return;
             }
             case CategoriaSkill.Cura:
                 DndSkillCura(m, p, skill, atingidos, espaco);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill));
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p);
                 return;
             case CategoriaSkill.Buff:
                 SkillBuff(m, p, skill, atingidos);
                 // a condição e a superfície do buff valem também (ex.: Postura de Ferro deixa regenerando);
                 // a condição dura o mesmo que o buff, não o padrão dela
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, Math.Max(1, skill.DuracaoBuff));
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, Math.Max(1, skill.DuracaoBuff), p);
                 return;
             case CategoriaSkill.Teleporte:
                 p.X = alvoPos.X; p.Y = alvoPos.Y;
@@ -497,6 +538,9 @@ public partial class MotorCombate
             {
                 int ca = RegrasDnd.Ca(a, m);
                 var (v, d, porque) = Situacao(m, p, a, s.Alcance > 1);
+                // a própria skill pode rolar com vantagem (golpe habilidoso) ou desvantagem (golpe imprudente)
+                if (s.Rolagem == "vantagem") { v++; porque.Add($"[{s.Nome}] rola com vantagem"); }
+                else if (s.Rolagem == "desvantagem") { d++; porque.Add($"[{s.Nome}] rola com desvantagem"); }
                 var (r, todas, modo) = RolarD20(m, p, acertoSkill, $"Acerto · {p.Nome}", v, d);
                 rolagens.AddRange(todas);
                 int nat = r.Naturais[0];
@@ -538,8 +582,29 @@ public partial class MotorCombate
         int mod = RegrasDnd.ModDe(p, p.Dnd.AtributoMagia, m);
         var r = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"{s.Nome} · {p.Nome}", skin: SkinDe(m, p));
         var linhas = new List<string>();
+        if (s.ModoCura is "escudo" or "limpar")
+        {
+            foreach (var a in alvos.Where(a => a.Vivo))
+            {
+                if (s.ModoCura == "escudo")
+                {
+                    // vida temporária não soma: fica a maior
+                    a.VidaTemp = Math.Max(a.VidaTemp, Math.Max(0, r.Total));
+                    linhas.Add($"🛡️ {a.Nome}: escudo de {a.VidaTemp} (apanha antes da vida até o fim da luta)");
+                }
+                else
+                {
+                    var tiradas = CurarCondicoes(m, a);
+                    linhas.Add(tiradas.Count > 0 ? $"💖 {a.Nome}: livre de {string.Join(", ", tiradas)}" : $"💖 {a.Nome}: não tinha nada para tirar");
+                }
+            }
+            Registrar(m, "cura", $"✨ {p.Nome} usou [{s.Nome}]!{espaco}\n" + (s.ModoCura == "escudo" ? $"╰─ Escudo: {r.Formatado()} {RegrasDnd.Sinal(mod)} → {r.Total}\n" : "") +
+                (linhas.Count == 0 ? "...ninguém ali." : string.Join("\n", linhas)), s.ModoCura == "escudo" ? new() { r } : new(), p).Som = "cura";
+            return;
+        }
         foreach (var a in alvos)
         {
+            if (a.Dnd.Morto) { a.Dnd.Morto = false; a.VidaAtual = 0; Levantar(a); } // reviver: volta e já recebe a cura
             int max = Regras.VidaMax(a, m);
             bool estavaCaido = a.VidaAtual <= 0;
             int curado = Math.Min(Math.Max(0, r.Total), max - a.VidaAtual);
@@ -664,4 +729,99 @@ public partial class MotorCombate
 
     /// <summary>Duração escolhida na skill para a condição (null = o padrão da condição).</summary>
     private static int? TurnosDaCondicao(Skill s) => s.DuracaoCondicao > 0 ? s.DuracaoCondicao : null;
+
+    /// <summary>Provocado só ataca quem provocou (se ele ainda está de pé e no tabuleiro).</summary>
+    private static void ChecarProvocado(Mesa m, Personagem p, IEnumerable<Personagem> alvos)
+    {
+        if (m.Combate?.Ativo != true) return;
+        var c = m.Combate.Estado(p.Id).Condicoes.FirstOrDefault(x => x.Tipo == "provocado" && x.De != null);
+        if (c == null || m.Personagem(c.De!.Value) is not { Vivo: true, NoTabuleiro: true } quem) return;
+        var lista = alvos.ToList();
+        if (lista.Count > 0 && !lista.Any(a => a.Id == quem.Id))
+            throw new RegraException($"{p.Nome} está provocado por {quem.Nome}: só pode atacar {quem.Nome}.");
+    }
+
+    /// <summary>Invisível que ataca aparece (como na regra).</summary>
+    private static void QuebrarInvisibilidade(Mesa m, Personagem p)
+    {
+        if (m.Combate?.Ativo == true && m.Combate.Estado(p.Id).Condicoes.RemoveAll(c => c.Tipo == "invisivel") > 0)
+            Registrar(m, "efeito", $"👻 {p.Nome} atacou e ficou visível de novo.", autor: p);
+    }
+
+    /// <summary>
+    /// Vários projéteis (Mísseis Mágicos, Raio Ardente): cada um rola o próprio acerto e os dados da skill.
+    /// Espalhar: vão um por inimigo, começando pelo da mira e seguindo pelos mais perto dela, dentro do alcance.
+    /// </summary>
+    private List<Personagem> DndProjeteis(Mesa m, Personagem p, Skill s, Personagem? mirado, Pos alvoPos, string espaco)
+    {
+        var fila = new List<Personagem>();
+        if (mirado != null) fila.Add(mirado);
+        if (s.Espalhar)
+            fila.AddRange(m.Personagens.Where(o => o.Vivo && o.NoTabuleiro && o.Id != p.Id && !Regras.Aliados(o, p) && !fila.Contains(o)
+                    && Grade.DistanciaCorpos(p.Ancora, p.Tam, o.Ancora, o.Tam) <= s.Alcance
+                    && Grade.MelhorPar(m.Mapa, p.Ancora, p.Tam, o.Ancora, o.Tam).visao)
+                .OrderBy(o => Grade.DistanciaCorpos(alvoPos, 1, o.Ancora, o.Tam)));
+        if (fila.Count == 0) { Registrar(m, "acao", $"✨ {p.Nome} usou [{s.Nome}]!{espaco}\n╰─ ...os projéteis não acharam ninguém.", autor: p); return new(); }
+        var cheios = new List<Personagem>();
+        for (int i = 0; i < s.Projeteis; i++)
+        {
+            var alvo = fila[i % fila.Count];
+            if (!alvo.Vivo && !RegrasDnd.Caido(alvo, m)) { alvo = fila.FirstOrDefault(f => f.Vivo) ?? alvo; if (!alvo.Vivo) break; }
+            m.Combate?.Projeteis.Add(new Pos(alvo.X!.Value, alvo.Y!.Value));
+            cheios.AddRange(DndSkillDano(m, p, s, new() { alvo }, i == 0 ? espaco + $" · {s.Projeteis} projéteis" : $" · projétil {i + 1} de {s.Projeteis}"));
+        }
+        return cheios;
+    }
+
+    /// <summary>Depois do dano: roubo de vida para quem usou e empurrão/puxão em quem levou.</summary>
+    private void DepoisDoGolpe(Mesa m, Personagem p, Skill s, List<Personagem> atingidos, Dictionary<int, int> vidaAntes)
+    {
+        var linhas = new List<string>();
+        if (s.RouboVida > 0 && p.Vivo)
+        {
+            int causado = atingidos.Sum(a => Math.Max(0, vidaAntes.GetValueOrDefault(a.Id) - (a.VidaAtual + a.VidaTemp)));
+            int cura = Math.Min(causado * s.RouboVida / 100, Regras.VidaMax(p, m) - p.VidaAtual);
+            if (cura > 0) { p.VidaAtual += cura; Contar(m, p, 0, cura); linhas.Add($"🩸 {p.Nome} roubou {cura} de vida → {p.VidaAtual}/{Regras.VidaMax(p, m)} HP"); }
+        }
+        if (s.Empurrar != 0)
+            foreach (var a in atingidos.Where(a => a.Vivo && a.NoTabuleiro))
+            {
+                int casas = s.Empurrar > 0 ? Maestria.Empurrar(m, p, a, s.Empurrar) : Puxar(m, p, a, -s.Empurrar);
+                if (casas > 0) linhas.Add(s.Empurrar > 0 ? $"💨 {a.Nome} foi empurrado {casas} casa{(casas > 1 ? "s" : "")}" : $"🪝 {a.Nome} foi puxado {casas} casa{(casas > 1 ? "s" : "")}");
+                if (casas > 0 && EntrarNaCasa(m, a) is { } efeito) linhas.Add(efeito);
+            }
+        if (linhas.Count > 0) Registrar(m, "efeito", string.Join("\n", linhas), autor: p);
+    }
+
+    /// <summary>Puxa o alvo na direção de quem puxou, casa a casa, até encostar ou travar. Devolve quantas casas andou.</summary>
+    private static int Puxar(Mesa m, Personagem de, Personagem alvo, int casas)
+    {
+        if (alvo.Tam > 2) return 0;
+        int andou = 0;
+        for (int i = 0; i < casas; i++)
+        {
+            if (Grade.DistanciaCorpos(de.Ancora, de.Tam, alvo.Ancora, alvo.Tam) <= 1) break;
+            int dx = Math.Sign(de.X!.Value - alvo.X!.Value), dy = Math.Sign(de.Y!.Value - alvo.Y!.Value);
+            var nova = new Pos(alvo.X.Value + dx, alvo.Y.Value + dy);
+            if (!CabeAli(m, nova, alvo.Tam, alvo.Id)) break;
+            alvo.X = nova.X; alvo.Y = nova.Y; andou++;
+        }
+        return andou;
+    }
+
+    /// <summary>
+    /// O golpe que a arma faz na tela: corte (espada, machado), estocada (lança, adaga, rapieira) ou pancada
+    /// (maça, martelo, clava, cajado). Pelo nome da arma, que é o que o mestre escreve; sem pista, pelo tamanho do dado.
+    /// </summary>
+    public static string SomDaArma(Equipamento? arma)
+    {
+        var n = (arma?.Nome ?? "punhos").ToLowerInvariant();
+        string[] pancada = { "maça", "maca", "martelo", "clava", "cajado", "mangual", "marreta", "porrete", "bastão", "bastao", "punho", "soco", "malho" };
+        string[] estocada = { "lança", "lanca", "adaga", "punhal", "rapieira", "florete", "tridente", "pique", "azagaia", "estoque", "chifre", "ferrão", "ferrao", "mordida" };
+        string[] corte = { "espada", "machad", "cimitarra", "foice", "glaive", "alabarda", "sabre", "katana", "garra", "lâmina", "lamina", "chicote" };
+        if (pancada.Any(n.Contains)) return "impacto";
+        if (estocada.Any(n.Contains)) return "estocada";
+        if (corte.Any(n.Contains)) return "corte";
+        return (arma?.Faces ?? 4) >= 10 ? "impacto" : "corte";
+    }
 }

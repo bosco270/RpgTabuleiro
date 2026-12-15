@@ -30,7 +30,7 @@ export function abrirPromptItem(tipo: "equipamento" | "consumivel", id: number) 
  * Só para itens já salvos (precisa do id).
  */
 export function EnviarImagemItem({ mesaId, tipo, item, chamar, aoMudar }: {
-  mesaId: string; tipo: "equipamento" | "consumivel"; item: Equipamento | Consumivel; chamar: Chamar; aoMudar: (url: string | null) => void;
+  mesaId: string; tipo: "equipamento" | "consumivel" | "skill"; item: { id: number; nome: string; imagem?: string | null }; chamar: Chamar; aoMudar: (url: string | null) => void;
 }) {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [tirarFundo, setTirarFundo] = useState(true);
@@ -48,7 +48,8 @@ export function EnviarImagemItem({ mesaId, tipo, item, chamar, aoMudar }: {
     return () => { cancelado = true; };
   }, [arquivo, tirarFundo]);
 
-  if (!item.id) return <p className="sutil">Salve o item primeiro para pôr uma imagem nele.</p>;
+  const coisa = tipo === "skill" ? "a skill" : "o item";
+  if (!item.id) return <p className="sutil">Salve {coisa} primeiro para pôr uma imagem.</p>;
 
   const enviar = async () => {
     if (!previa) return;
@@ -65,7 +66,7 @@ export function EnviarImagemItem({ mesaId, tipo, item, chamar, aoMudar }: {
 
   return (
     <fieldset className="imagem-item">
-      <legend>Imagem do item <span className="sutil">(opcional)</span></legend>
+      <legend>{tipo === "skill" ? "Ícone da skill" : "Imagem do item"} <span className="sutil">(opcional)</span></legend>
       <div className="imagem-item-corpo">
         <div className="imagem-item-quadro">
           {previa ? <img src={previa.url} alt="Prévia" /> : item.imagem ? <img src={item.imagem} alt={item.nome} /> : <span className="sutil">Sem imagem</span>}
@@ -85,7 +86,7 @@ export function EnviarImagemItem({ mesaId, tipo, item, chamar, aoMudar }: {
             {item.imagem && !previa && (
               <button type="button" className="botao" onClick={async () => { if (await chamar("DELETE", `/itens/${tipo}/${item.id}/imagem`, undefined, "Imagem tirada")) aoMudar(null); }}>Tirar imagem</button>
             )}
-            <button type="button" className="link" onClick={() => abrirPromptItem(tipo, item.id)}>✨ Prompt para gerar</button>
+            {tipo !== "skill" && <button type="button" className="link" onClick={() => abrirPromptItem(tipo, item.id)}>✨ Prompt para gerar</button>}
           </div>
         </div>
       </div>

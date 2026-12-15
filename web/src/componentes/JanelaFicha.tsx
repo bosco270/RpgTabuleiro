@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem, Skill } from "../tipos";
 import { Retrato } from "./Token";
 import { Mochila } from "./JanelaMochila";
-import { iconeSkill } from "./BarraAcoes";
+import { IconeSkill } from "./BarraAcoes";
 import { ResumoFichaDnd } from "./Dnd";
 import { custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema, usosLivres } from "../jogo/dnd";
 import { FormSkill, novaSkill } from "./PainelMestre";
@@ -79,7 +79,7 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
             <ul className="ficha-skills">
               {skills.map((s) => (
                 <li key={s.id}>
-                  <span className="skill-icone" aria-hidden>{iconeSkill(s)}</span>
+                  <span className="skill-icone" aria-hidden><IconeSkill s={s} tamanho={22} /></span>
                   <span><strong>{s.nome}</strong> <span className="ficha-skill-pa">{(s.usosPorDescanso ?? 0) > 0 ? `${usosLivres(p, s)}/${s.usosPorDescanso} até o descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : custoDnd(s)}</span>
                     <small>{descreverDnd(s)}</small>
                     {s.historia && <em>{s.historia}</em>}

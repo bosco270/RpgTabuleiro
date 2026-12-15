@@ -37,7 +37,7 @@ public static class Visao
             Skills = m.Skills.Where(s => !s.Proposta || mestre || (jogadorId is int jp && s.PropostaPor == jp)).Select(s => new
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
-                s.Atributo, s.Afeta, s.DuracaoBuff, s.Som, s.VisualCor, s.VisualForma, s.Condicao, s.DuracaoCondicao, s.Superficie,
+                s.Atributo, s.Afeta, s.DuracaoBuff, s.Som, s.VisualCor, s.VisualForma, s.Rolagem, s.Imagem, s.ModoCura, s.RouboVida, s.Empurrar, s.Projeteis, s.Espalhar, s.Condicao, s.DuracaoCondicao, s.Superficie,
                 s.DuracaoSuperficie, s.Hitbox, s.ModeloId, ModeloNome = m.Modelos.FirstOrDefault(x => x.Id == s.ModeloId)?.Nome,
                 s.Sistema, s.Uso, s.NivelMagia, s.Teste, s.Resistencia, s.MetadeSePassar, s.SomaModificador, s.UsaArma,
                 s.UsosPorDescanso, s.VoltaNoDescanso, s.NaCriacao,
@@ -125,7 +125,7 @@ public static class Visao
             AtaquesPorAcao = RegrasDnd.AtaquesPorAcao(p),
             Sintonizados = RegrasDnd.Sintonizados(p, m),
         },
-        p.VidaAtual, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
+        p.VidaAtual, p.VidaTemp, p.X, p.Y, p.ArmaId, p.ArmaduraId, p.AmuletoId, p.SecundariaId, p.MagicosIds, p.SkillIds, p.InvocadoPor, p.InvocacaoTurnos,
         Calc = new
         {
             VidaMax = Regras.VidaMax(p, m),

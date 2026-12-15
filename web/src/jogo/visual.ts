@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 
 /** O que pode voar até o alvo (vazio = o que o elemento já usa). */
 export const FORMAS_VISUAL: [string, string][] = [
-  ["", "Do elemento"], ["bola", "Bola"], ["flecha", "Flecha"], ["raio", "Raio (risco)"], ["nenhum", "Nada voa"],
+  ["", "Do elemento"], ["bola", "Bola"], ["dardo", "Dardo (para vários projéteis)"], ["flecha", "Flecha"], ["raio", "Raio (risco)"],
+  ["feixe", "Feixe (linha que acende)"], ["meteoro", "Cai do céu"], ["onda", "Onda (sai de quem usa)"], ["nenhum", "Nada voa"],
 ];
 
 function hsl(hex: string) {

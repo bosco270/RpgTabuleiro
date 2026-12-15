@@ -416,7 +416,7 @@ export function tocarAmbiente(tipo: string) {
 }
 
 const ELEMENTOS: Record<string, () => void> = {
-  corte: som.corte, impacto: som.impacto, flecha: som.flecha, fogo: som.fogo, gelo: som.gelo,
+  corte: som.corte, estocada: som.corte, impacto: som.impacto, flecha: som.flecha, fogo: som.fogo, gelo: som.gelo,
   raio: som.raio, sombra: som.sombra, veneno: som.veneno, luz: som.luz,
 };
 
@@ -430,7 +430,7 @@ let tabuleirosNaTela = 0;
 export function tabuleiroNaTela(entrou: boolean) { tabuleirosNaTela += entrou ? 1 : -1; }
 const animacaoToca = () => tabuleirosNaTela > 0 && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const GOLPES = new Set(["", "corte", "impacto"]);
+const GOLPES = new Set(["", "corte", "impacto", "estocada"]);
 
 // "caiu!", saque e vitória da mesma ação esperam o golpe chegar (quem toca é a animação)
 const esperandoGolpe = new Set<number>();

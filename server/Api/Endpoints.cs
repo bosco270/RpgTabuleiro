@@ -523,7 +523,7 @@ public static class Endpoints
             var m = store.Obter(id);
             if (m == null) return Results.NotFound();
             if (!Identificar(m, ctx).Mestre) return Results.Json(new { mensagem = "Só o mestre muda a imagem dos itens." }, statusCode: 403);
-            if (tipo is not ("equipamento" or "consumivel")) return Results.BadRequest(new { mensagem = "Tipo de item desconhecido." });
+            if (tipo is not ("equipamento" or "consumivel" or "skill")) return Results.BadRequest(new { mensagem = "Tipo de item desconhecido." });
             var form = await ctx.Request.ReadFormAsync();
             var arq = form.Files.FirstOrDefault();
             if (arq == null || arq.Length == 0) return Results.BadRequest(new { mensagem = "Nenhuma imagem enviada." });
@@ -540,6 +540,7 @@ public static class Endpoints
                 await store.Mutar(id, mm =>
                 {
                     if (tipo == "equipamento") (mm.Equipamento(iid) ?? throw new RegraException("Item não encontrado.")).Imagem = url;
+                    else if (tipo == "skill") (mm.Skills.FirstOrDefault(s => s.Id == iid) ?? throw new RegraException("Skill não encontrada.")).Imagem = url;
                     else (mm.Consumiveis.FirstOrDefault(c => c.Id == iid) ?? throw new RegraException("Item não encontrado.")).Imagem = url;
                 });
                 return Results.Ok(new { url });
@@ -549,6 +550,7 @@ public static class Endpoints
         {
             q.ExigirMestre();
             if (tipo == "equipamento") (m.Equipamento(iid) ?? throw new RegraException("Item não encontrado.")).Imagem = null;
+            else if (tipo == "skill") (m.Skills.FirstOrDefault(s => s.Id == iid) ?? throw new RegraException("Skill não encontrada.")).Imagem = null;
             else (m.Consumiveis.FirstOrDefault(c => c.Id == iid) ?? throw new RegraException("Item não encontrado.")).Imagem = null;
         }));
 
@@ -1059,10 +1061,18 @@ public static class Endpoints
         s.DuracaoBuff = Math.Clamp(d.DuracaoBuff, 1, Regras.BuffDuracaoMax);
         s.Som = MotorCombate.SonsDeSkill.Contains(d.Som ?? "") ? d.Som! : "";
         s.VisualCor = Lados.CorValida(d.VisualCor) ? d.VisualCor!.ToLowerInvariant() : null;
-        s.VisualForma = d.VisualForma is "bola" or "flecha" or "raio" or "nenhum" ? d.VisualForma : null;
+        s.VisualForma = d.VisualForma is "bola" or "flecha" or "raio" or "nenhum" or "dardo" or "meteoro" or "feixe" or "onda" ? d.VisualForma : null;
         s.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
         s.Superficie = d.Categoria is CategoriaSkill.Dano or CategoriaSkill.Cura && Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
         s.DuracaoSuperficie = s.Superficie != "" ? Math.Clamp(d.DuracaoSuperficie, 0, Regras.SuperficieDuracaoMax) : 0;
+        s.Rolagem = d.Rolagem is "vantagem" or "desvantagem" ? d.Rolagem : "";
+        bool dano = s.Categoria == CategoriaSkill.Dano;
+        s.ModoCura = s.Categoria == CategoriaSkill.Cura && d.ModoCura is "escudo" or "limpar" or "reviver" ? d.ModoCura : "";
+        s.RouboVida = dano && d.RouboVida is 25 or 50 or 100 ? d.RouboVida : 0;
+        s.Empurrar = dano ? Math.Clamp(d.Empurrar, -4, 4) : 0;
+        s.Projeteis = dano && s.Formato == FormatoArea.Alvo ? Math.Clamp(d.Projeteis, 1, 10) : 1;
+        s.Espalhar = s.Projeteis > 1 && d.Espalhar;
+        s.Imagem = ImagemDeItem(d.Imagem);
         s.DuracaoCondicao = s.Condicao != "" ? Math.Clamp(d.DuracaoCondicao, 0, Regras.CondicaoDuracaoMax) : 0;
         // hitbox desenhada: sem repetir, sem a casa de quem usa, dentro do limite
         s.Hitbox = s.Formato == FormatoArea.Livre

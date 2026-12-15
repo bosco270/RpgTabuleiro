@@ -1371,7 +1371,7 @@ button.troca-vista span { flex: 1; text-align: left; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   
   .numero-flutua { animation-duration: .01s; }
-  .efeito-casa, .efeito-casa::before, .efeito-casa::after, .projetil { animation: none !important; opacity: 0; }
+  .efeito-casa, .efeito-casa::before, .efeito-casa::after, .projetil, .feixe, .onda-saida { animation: none !important; opacity: 0; }
 }
 
 /* janela do bonequinho: uma imagem ou três poses */
@@ -2004,3 +2004,75 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .sessao-preparado { align-items: center; justify-content: space-between; }
 .sessao-npc summary { cursor: pointer; list-style: revert; }
 .sessao-npc summary h3 { display: inline; }
+
+/* ===================================================================== CONSTRUTOR DE SKILL: depois do golpe */
+.efeitos-skill { display: grid; gap: 10px; }
+.efeito-linha { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 4px 10px; align-items: end; }
+.efeito-linha > label { display: grid; gap: 4px; margin: 0; }
+.efeito-linha > label:only-of-type { grid-column: 1 / -1; }
+.efeito-linha select, .efeito-linha input { width: 100%; }
+.efeito-nota { grid-column: 1 / -1; margin: 0; font-size: .85rem; }
+.skill-na-lista { display: flex; align-items: center; gap: 10px; }
+.skill-lista-icone { width: 38px; height: 38px; flex: none; display: grid; place-items: center; font-size: 1.4rem;
+  border-radius: 8px; background: rgba(0,0,0,.22); border: 1px solid rgba(201,162,74,.25); }
+.skill-na-lista .item-texto { flex: 1; min-width: 0; }
+.icone-skill { object-fit: contain; display: block; }
+.acao-icone .icone-skill { width: 26px; height: 26px; }
+.efeitos-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 10px; }
+.efeitos-extras > label { display: grid; gap: 4px; margin: 0; }
+.efeitos-extras select, .efeitos-extras input { width: 100%; }
+
+/* ===================================================================== FORMAS NOVAS DE EFEITO */
+/* dardo: pequeno, comprido e brilhante (Mísseis Mágicos) */
+.projetil.forma-dardo > span {
+  width: calc(var(--tam) * .32); height: calc(var(--tam) * .09); border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgba(var(--cor-efeito), .6) 35%, #fff 80%, rgb(var(--cor-efeito)));
+  box-shadow: 0 0 10px 3px rgba(var(--cor-efeito), .75);
+}
+.projetil.forma-dardo { animation-timing-function: cubic-bezier(.3, .1, .6, 1); }
+/* meteoro: bola grande com rastro para cima, caindo cada vez mais rápido */
+.projetil.forma-meteoro { animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+.projetil.forma-meteoro > span {
+  width: calc(var(--tam) * .46); height: calc(var(--tam) * .46);
+  background: radial-gradient(circle at 45% 45%, #fff, rgb(var(--cor-efeito)) 40%, rgba(var(--cor-efeito), .2) 70%, transparent 74%);
+  box-shadow: 0 0 18px 8px rgba(var(--cor-efeito), .8), calc(var(--tam) * -.25) calc(var(--tam) * -.9) calc(var(--tam) * .3) calc(var(--tam) * .05) rgba(var(--cor-efeito), .45);
+}
+/* feixe: linha de luz de quem usa até o alvo, acende e apaga */
+.feixe {
+  position: absolute; height: calc(var(--tam) * .14); margin-top: calc(var(--tam) * -.07); z-index: 460; pointer-events: none;
+  transform-origin: 0 50%; border-radius: 99px;
+  background: linear-gradient(180deg, transparent, rgba(var(--cor-efeito), .85) 30%, #fff 50%, rgba(var(--cor-efeito), .85) 70%, transparent);
+  box-shadow: 0 0 14px 4px rgba(var(--cor-efeito), .65);
+  animation: feixe ease-out both;
+}
+@keyframes feixe { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 35% { opacity: 1; clip-path: inset(0 0 0 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* onda: anel que sai de quem usa e se abre até a área */
+.onda-saida {
+  position: absolute; z-index: 460; pointer-events: none; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.1);
+  border: calc(var(--tam) * .08) solid rgba(var(--cor-efeito), .85);
+  box-shadow: 0 0 16px 4px rgba(var(--cor-efeito), .5), inset 0 0 16px 4px rgba(var(--cor-efeito), .35);
+  animation: onda-saida ease-out both;
+}
+@keyframes onda-saida { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.1); } 80% { opacity: .9; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+.previa-efeito-cena { position: absolute; left: 0; right: 0; height: 46px; }
+
+/* corte (golpe de espada, machado): um arco que varre rápido, mais o risco */
+.elem-corte::after {
+  inset: -18%; border-radius: 50%;
+  background: conic-gradient(from 200deg, transparent 0 8%, rgba(255,255,255,.95) 18%, rgba(255,255,255,.25) 28%, transparent 34%);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 56% 66%, transparent 70%);
+          mask: radial-gradient(circle, transparent 52%, #000 56% 66%, transparent 70%);
+  animation: arco .3s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes arco { 0% { opacity: 0; transform: rotate(-80deg); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(140deg); } }
+/* estocada (lança, adaga): uma ponta de luz que entra e some */
+.elem-estocada { --cor-efeito: 245, 245, 255; }
+.elem-estocada::before {
+  inset: 42% -15%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.25) 30%, #fff 78%, transparent 80%);
+  clip-path: polygon(0 35%, 85% 0, 100% 50%, 85% 100%, 0 65%);
+  animation: estocada .32s ease-out both;
+}
+.elem-estocada::after { inset: 34%; border-radius: 50%; background: radial-gradient(circle, #fff, rgba(255,255,255,.3) 55%, transparent 70%); animation: choque .35s ease-out .12s both; }
+@keyframes estocada { 0% { opacity: 0; transform: translateX(-40%) scaleX(.4); } 35% { opacity: 1; transform: translateX(0) scaleX(1); } 100% { opacity: 0; transform: translateX(15%) scaleX(1); } }

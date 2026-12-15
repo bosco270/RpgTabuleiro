@@ -327,6 +327,17 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
           </label>
         )}
       </div>
+      {dano && (s.teste ?? "ataque") === "ataque" && (
+        <div className="linha">
+          <label title="Golpe habilidoso rola dois d20 e fica com o maior; golpe imprudente fica com o menor (compensa com dano maior)">Rolagem
+            <select value={s.rolagem ?? ""} onChange={(e) => muda("rolagem", e.target.value as Skill["rolagem"])}>
+              <option value="">Normal</option>
+              <option value="vantagem">Com vantagem (golpe habilidoso)</option>
+              <option value="desvantagem">Com desvantagem (golpe imprudente)</option>
+            </select>
+          </label>
+        </div>
+      )}
       {dano && s.teste === "resistencia" && (
         <div className="linha">
           <label>Resistência de

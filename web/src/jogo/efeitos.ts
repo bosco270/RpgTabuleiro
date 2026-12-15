@@ -29,7 +29,8 @@ export interface Cena {
   /** Casas onde o efeito do elemento aparece. */
   casas: { chave: string; pos: Pos; elemento: string; centro: boolean; atraso: number; cor?: string | null }[];
   /** Flecha ou bola de magia voando de quem age até a mira. */
-  projetil: { chave: string; de: Pos; para: Pos; elemento: string; ms: number; cor?: string | null; forma?: string | null } | null;
+  /** O que está voando agora (vários projéteis saem um atrás do outro). */
+  projeteis: Projetil[];
   /** Tranco na tela no impacto: crítico (forte) ou explosão que pega muita gente (leve). */
   tranco: { chave: string; forca: number } | null;
   /**
@@ -39,7 +40,11 @@ export interface Cena {
   aindaNao: Record<number, number>;
 }
 
-const VAZIA: Omit<Cena, "aindaNao"> = { atores: {}, atingidos: {}, numeros: [], casas: [], projetil: null, tranco: null };
+export type Projetil = { chave: string; de: Pos; para: Pos; elemento: string; ms: number; cor?: string | null; forma?: string | null };
+const VAZIA: Omit<Cena, "aindaNao"> = { atores: {}, atingidos: {}, numeros: [], casas: [], projeteis: [], tranco: null };
+/** Formas que não precisam de distância para aparecer (caem do céu, saem de quem usa). */
+const SEMPRE = new Set(["meteoro", "onda"]);
+const MS_FORMA: Record<string, number> = { meteoro: 430, feixe: 300, onda: 320 };
 
 /** Elementos que viajam até o alvo quando ele está longe. */
 const VOAM = new Set(["flecha", "fogo", "gelo", "raio", "sombra", "veneno", "luz", "maldicao"]);
@@ -120,10 +125,18 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
     const longe = a.de && alvo ? Math.hypot(alvo.x - a.de.x, alvo.y - a.de.y) : 0;
     const elemento = a.elemento || (a.pose === "golpe" ? "corte" : "arcano");
     // a skill pode escolher o que voa (ou que nada voe); sem escolha, voa o que o elemento usa
-    const voa = a.forma ? a.forma !== "nenhum" : VOAM.has(elemento);
-    const voo = longe >= 1.5 && voa && a.tipo !== "item" ? Math.round(Math.min(480, Math.max(160, longe * ((a.forma ?? elemento) === "raio" ? 25 : 55)))) : 0;
-    if (voo) t(saida - 60, () => setCena((c) => ({ ...c, projetil: { chave: `${id}-p`, de: a.de!, para: alvo!, elemento, ms: voo, cor: a.cor, forma: a.forma } })));
-    const chegada = saida + voo;
+    const alvos = (a.projeteis?.length ?? 0) > 1 ? a.projeteis! : alvo ? [alvo] : [];
+    const forma = a.forma ?? (alvos.length > 1 ? "dardo" : null);
+    const voa = forma ? forma !== "nenhum" : VOAM.has(elemento);
+    const perto = !SEMPRE.has(forma ?? "") && longe < 1.5;
+    const voo = voa && !perto && a.tipo !== "item" && a.de
+      ? MS_FORMA[forma ?? ""] ?? Math.round(Math.min(480, Math.max(160, longe * ((forma ?? elemento) === "raio" ? 25 : 55)))) : 0;
+    // vários projéteis: um atrás do outro, cada um para o seu alvo
+    const passo = 110;
+    if (voo) alvos.forEach((para, i) => t(saida - 60 + i * passo, () => setCena((c) => ({
+      ...c, projeteis: [...c.projeteis, { chave: `${id}-p${i}`, de: a.de!, para, elemento, ms: voo, cor: a.cor, forma }],
+    }))));
+    const chegada = saida + voo + (voo ? (alvos.length - 1) * passo : 0);
     t(chegada, () => {
       somDaAcao(a, "impacto");
       // o golpe chegou: agora a vida pode cair na tela
@@ -137,7 +150,7 @@ export function useEfeitos(log: EntradaLog[], segurar: boolean): Cena {
         chave: `${id}-${i}`, pos, elemento, centro: i === 0, cor: a.cor,
         atraso: centro ? Math.round(Math.hypot(pos.x - centro.x, pos.y - centro.y) * 45) : 0,
       }));
-      setCena((c) => ({ ...c, casas, projetil: null }));
+      setCena((c) => ({ ...c, casas, projeteis: [] }));
     });
     t(chegada + IMPACTO - 120, () => {
       const atingidos: Cena["atingidos"] = {};

@@ -105,6 +105,11 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Cenas preparadas: texto de abertura escrito antes e solto com um clique, para todos, com fundo e som.
 - Ganchos e segredos: notas presas a lugares, NPCs e itens, reveladas quando o mestre quiser e levadas ao Diário.
 - Resumo da sessão (a crônica virando "da última vez em..."): descartado pelo dono em 15/12.
+- Construtor de skill, primeira leva (15/12): rolagem com vantagem/desvantagem, ícone da skill, bloco "Depois do golpe"
+  arrumado; 9 condições novas (invisível, cego, silenciado, preso, abençoado, amaldiçoado, provocado, amedrontado,
+  acelerado) com regra e visual; cura com escudo/limpar/reviver; dano com roubo de vida, empurrar/puxar e vários
+  projéteis (espalhados ou não); formas novas (dardo, feixe, cai do céu, onda) e golpe de arma por tipo (corte em arco,
+  estocada, pancada). Fica para depois: concentração e reações (Escudo, Contramágica) e o efeito encadeado.
 
 *Construtor de skills*
 - Página própria para o construtor, com um **mini tabuleiro de teste** ao lado: um mapa genérico com um conjurador e

@@ -337,3 +337,35 @@ mesmo que o buff. O aviso de equilíbrio do editor pesa a duração: atordoar po
 No editor da skill, "Efeito visual" muda só a aparência, nunca a regra. **Cor própria** pinta o efeito do elemento
 (fogo com preto vira fogo negro; o som continua o de fogo). **O que voa** troca o que sai de quem usa até o alvo:
 o do elemento, uma bola, uma flecha, um raio ou nada. O botão ▶ Ver mostra o efeito numa faixa de três casas.
+
+
+## Condições de controle e de proteção
+
+Entram no "Condição nos atingidos" das skills (e dos itens), como as outras. O emoji aparece em cima da cabeça e o
+boneco mostra a condição no corpo.
+
+| Condição | O que faz |
+|---|---|
+| 👻 Invisível | Quem ataca ele tem desvantagem; os ataques dele têm vantagem. Acaba quando ele ataca ou usa skill de dano. No tabuleiro fica translúcido. |
+| 🙈 Cego | Os ataques dele têm desvantagem; quem ataca ele tem vantagem. |
+| 🤐 Silenciado | Não usa skills, só as que batem com a arma. |
+| 🕸️ Preso | Não anda, e quem ataca ele tem vantagem. |
+| ✨ Abençoado | Soma 1d4 nos ataques e nas resistências. |
+| 🌑 Amaldiçoado | Tira 1d4 dos ataques e das resistências. |
+| 🎯 Provocado | Só pode atacar quem provocou, enquanto ele estiver de pé. |
+| 😱 Amedrontado | Os ataques dele têm desvantagem. |
+| ⚡ Acelerado | Anda o dobro do movimento. |
+
+## Mais opções no construtor de skill
+
+- **Rolagem** (ataque contra a CA): normal, com vantagem (golpe habilidoso) ou com desvantagem (golpe imprudente, que
+  costuma bater mais forte).
+- **Cura** pode, em vez de curar: dar um **escudo** (vida temporária, apanha antes da vida até o fim da luta; não soma,
+  fica o maior), **tirar as condições ruins** ou **reviver** quem morreu do mesmo lado.
+- **Dano** pode ter **roubo de vida** (25%, metade ou todo o dano volta como cura para quem usou), **empurrar ou puxar**
+  até 4 casas, e, num alvo, **vários projéteis** (cada um rola o próprio acerto e os dados da skill). Com "espalhar",
+  os projéteis vão um por inimigo, começando pelo da mira.
+- **Ícone**: o mestre sobe uma imagem (o fundo sai sozinho) que aparece na lista, na ficha e na barra de ações.
+- **O que voa**: bola, dardo, flecha, raio, feixe (linha que acende), cai do céu, onda (sai de quem usa) ou nada.
+- **Golpe de arma** na tela: espada e machado cortam em arco, lança e adaga estocam, maça e martelo dão pancada. Vem
+  do nome da arma.

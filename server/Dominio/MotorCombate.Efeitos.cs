@@ -26,6 +26,16 @@ public static class Efeitos
         ["regenerando"] = new("Regenerando", "🌿", 3, false, 1, 4, "cura", "Recupera 1d4 de vida no começo de cada turno."),
         ["derrubado"] = new("Derrubado", "🤸", 1, true, 0, 0, "derrubado", "No chão: quem bate de perto tem vantagem, de longe desvantagem; os ataques dele têm desvantagem. Levanta na vez dele gastando metade do movimento."),
         ["atrasado"] = new("Atrasado", "🐢", 1, true, 0, 0, "atrasado", "Anda 2 casas a menos na próxima vez."),
+        // condições de controle e de proteção (regras parecidas com as do 5e, com textos nossos)
+        ["invisivel"] = new("Invisível", "👻", 3, false, 0, 0, "invisivel", "Quem ataca ele tem desvantagem; os ataques dele têm vantagem. Acaba quando ele ataca ou usa uma skill de dano."),
+        ["cego"] = new("Cego", "🙈", 2, true, 0, 0, "cego", "Os ataques dele têm desvantagem; quem ataca ele tem vantagem."),
+        ["silenciado"] = new("Silenciado", "🤐", 2, true, 0, 0, "silenciado", "Não usa skills (só as que batem com a arma)."),
+        ["preso"] = new("Preso", "🕸️", 2, true, 0, 0, "preso", "Não anda, e quem ataca ele tem vantagem."),
+        ["abencoado"] = new("Abençoado", "✨", 3, false, 0, 0, "abencoado", "Soma 1d4 nos ataques e nas resistências."),
+        ["amaldicoado"] = new("Amaldiçoado", "🌑", 3, true, 0, 0, "amaldicoado", "Tira 1d4 dos ataques e das resistências."),
+        ["provocado"] = new("Provocado", "🎯", 2, true, 0, 0, "provocado", "Só pode atacar quem provocou (enquanto ele estiver de pé)."),
+        ["amedrontado"] = new("Amedrontado", "😱", 2, true, 0, 0, "amedrontado", "Os ataques dele têm desvantagem."),
+        ["acelerado"] = new("Acelerado", "⚡", 2, false, 0, 0, "acelerado", "Anda o dobro do movimento."),
     };
 
     /// <param name="Dificil">Terreno difícil: cada casa custa o dobro de movimento.</param>
@@ -55,14 +65,15 @@ public partial class MotorCombate
     // =============================================================== CONDIÇÕES
 
     /// <summary>Aplica (ou renova) uma condição. Só vale durante o combate.</summary>
-    public string? AplicarCondicao(Mesa m, Personagem p, string tipo, int? turnos = null)
+    /// <param name="de">Quem causou (provocado: só pode atacar ele).</param>
+    public string? AplicarCondicao(Mesa m, Personagem p, string tipo, int? turnos = null, int? de = null)
     {
         if (m.Combate?.Ativo != true || !p.Vivo || !Efeitos.Condicoes.TryGetValue(tipo, out var def)) return null;
         var e = m.Combate.Estado(p.Id);
         int t = turnos ?? def.Turnos;
         var atual = e.Condicoes.FirstOrDefault(c => c.Tipo == tipo);
-        if (atual == null) e.Condicoes.Add(atual = new Condicao { Tipo = tipo, Turnos = t });
-        else atual.Turnos = Math.Max(atual.Turnos, t);
+        if (atual == null) e.Condicoes.Add(atual = new Condicao { Tipo = tipo, Turnos = t, De = de });
+        else { atual.Turnos = Math.Max(atual.Turnos, t); if (de != null) atual.De = de; }
         // condição boa (regenerando...) ganha no próprio turno: o fim deste turno não conta
         if (!def.Ruim && m.Combate.AtualId == p.Id) atual.NovoNoTurno = true;
         // regenerar tira sangramento; queimar descongela
@@ -147,7 +158,8 @@ public partial class MotorCombate
 
     /// <summary>Elemento da skill mexendo nas superfícies, condição nos atingidos e superfície nova.</summary>
     /// <param name="rodadasSuperficie">Quanto a superfície nova dura (0 = o padrão dela).</param>
-    public void EfeitosDeArea(Mesa m, string elemento, string condicao, string superficie, List<Pos> area, List<Personagem> atingidos, int rodadasSuperficie = 0, int? turnosCondicao = null)
+    public void EfeitosDeArea(Mesa m, string elemento, string condicao, string superficie, List<Pos> area, List<Personagem> atingidos, int rodadasSuperficie = 0, int? turnosCondicao = null,
+        Personagem? autor = null)
     {
         var linhas = new List<string>();
         var rolagens = new List<Rolagem>();
@@ -215,7 +227,7 @@ public partial class MotorCombate
 
         if (Efeitos.CondicaoValida(condicao))
             foreach (var a in atingidos.Where(a => a.Vivo))
-                if (AplicarCondicao(m, a, condicao, turnosCondicao) is { } l) linhas.Add(l);
+                if (AplicarCondicao(m, a, condicao, turnosCondicao, autor?.Id) is { } l) linhas.Add(l);
 
         if (Efeitos.SuperficieValida(superficie))
         {

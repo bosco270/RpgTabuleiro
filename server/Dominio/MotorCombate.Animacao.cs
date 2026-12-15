@@ -5,7 +5,7 @@ namespace RpgTabuleiro.Dominio;
 public partial class MotorCombate
 {
     // Elementos que são golpe com arma (pose de golpe); o resto é magia (pose de conjurar).
-    private static readonly HashSet<string> ElementosDeGolpe = new() { "", "corte", "impacto", "flecha" };
+    private static readonly HashSet<string> ElementosDeGolpe = new() { "", "corte", "impacto", "flecha", "estocada" };
 
     public void Atacar(Mesa m, int personagemId, Pos alvoPos, bool secundaria = false)
     {
@@ -36,6 +36,8 @@ public partial class MotorCombate
         UsarSkillSemAnimar(m, personagemId, skillId, alvoPos);
         if (p == null || skill == null) return;
         string pose = skill.Categoria == CategoriaSkill.Dano && ElementosDeGolpe.Contains(skill.Som) ? "golpe" : "cast";
+        // vários projéteis: o efeito aparece em cada alvo que levou um
+        if (m.Combate?.Projeteis.Count > 0) casas = m.Combate.Projeteis.Distinct().ToList();
         Animar(m, antes, "skill", p, casas, pose, de, skill.VisualCor, skill.VisualForma);
     }
 
@@ -53,6 +55,7 @@ public partial class MotorCombate
     {
         m.Combate?.Erros.Clear();
         m.Combate?.Resistiram.Clear();
+        m.Combate?.Projeteis.Clear();
         m.VidaDeNivel.Clear();
         return (m.Log.Count > 0 ? m.Log[^1].Id : 0, m.Personagens.ToDictionary(x => x.Id, x => x.VidaAtual));
     }
@@ -75,6 +78,7 @@ public partial class MotorCombate
             Elemento = entrada.Som,
             Cor = cor,
             Forma = forma,
+            Projeteis = m.Combate?.Projeteis.ToList() ?? new(),
             Pose = pose,
             Vida = vida,
             Critico = entrada.Rolagens.Any(r => r.Faces == 20 && r.Naturais.FirstOrDefault() == 20 && !r.Rotulo.Contains("descartado") && r.Rotulo.StartsWith("Acerto")),

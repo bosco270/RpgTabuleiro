@@ -823,6 +823,12 @@ export default function TabuleiroPixi(props: Props) {
         else if (tem("queimando")) { tint = 0xffd2b0; auraCond = 0.16 + (calmo ? 0 : 0.1 * Math.sin(agora / 70)); corCond = 0xff7a2a; }
         else if (tem("envenenado")) { tint = 0xc4f0b0; auraCond = 0.16; corCond = 0x6fd63e; }
         else if (tem("lento") || tem("atrasado")) tint = 0xc9d2dc;
+        else if (tem("cego")) tint = 0x9a9aa6;
+        else if (tem("amaldicoado")) { tint = 0xc8b0d8; auraCond = 0.14; corCond = 0x5a2a7a; }
+        else if (tem("abencoado")) { auraCond = 0.14 + (calmo ? 0 : 0.06 * Math.sin(agora / 300)); corCond = 0xffe08a; }
+        else if (tem("provocado")) { auraCond = 0.06 + (calmo ? 0 : 0.08 * (0.5 + 0.5 * Math.sin(agora / 160))); corCond = 0xff4a3a; }
+        // medo: treme de leve no lugar
+        if (tem("amedrontado") && !calmo) ox += Math.sin(agora / 23) * cp * 0.015;
         if (auraCond > brilho) { brilho = auraCond; corBrilho = corCond; }
         if (!calmo) {
           const vez = (c: string, ms: number) => {
@@ -843,8 +849,24 @@ export default function TabuleiroPixi(props: Props) {
             particula({ cx: P.x, cy: P.y, ox: lado(), oy: -h * (0.05 + Math.random() * 0.3), vx: 0, vy: -0.45, grav: 0, vida: 1, total: 1, raio: 0.03, cresce: 0 }, 0x8dff9a, true);
           if (tem("congelado") && vez("congelado", 550))
             particula({ cx: P.x, cy: P.y, ox: lado(), oy: -h * Math.random() * 0.8, vx: 0, vy: 0, grav: 0, vida: 0.6, total: 0.6, raio: 0.025, cresce: 0 }, 0xffffff, true);
+          if (tem("abencoado") && vez("abencoado", 420))
+            particula({ cx: P.x, cy: P.y, ox: lado(), oy: -h * (0.4 + Math.random() * 0.5), vx: 0, vy: -0.3, grav: 0, vida: 0.9, total: 0.9, raio: 0.022, cresce: 0 }, 0xffe08a, true);
+          if (tem("amaldicoado") && vez("amaldicoado", 380))
+            particula({ cx: P.x, cy: P.y, ox: lado(), oy: -h * (0.1 + Math.random() * 0.4), vx: 0, vy: -0.25, grav: 0, vida: 1.1, total: 1.1, raio: 0.04, cresce: 0.04 }, 0x3a1a4e, false);
+          if (tem("acelerado") && vez("acelerado", 160))
+            particula({ cx: P.x, cy: P.y, ox: lado() * 1.4, oy: -h * (0.1 + Math.random() * 0.6), vx: (Math.random() < 0.5 ? -1 : 1) * 0.9, vy: 0, grav: 0, vida: 0.3, total: 0.3, raio: 0.018, cresce: 0 }, 0x8fd8ff, true);
           if (tem("lento") && vez("lento", 900))
             particula({ cx: P.x, cy: P.y, ox: lado(), oy: -h * 0.05, vx: 0, vy: -0.05, grav: 0, vida: 1.2, total: 1.2, raio: 0.03, cresce: 0.05 }, 0x8a96a3, false);
+        }
+        if (tem("preso")) {
+          // teia em volta dos pés
+          const ry = no.lw * 0.1, rx = no.lw * 0.3;
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            no.estrelas.moveTo(0, -no.lh * 0.04).lineTo(Math.cos(a) * rx, -no.lh * 0.04 + Math.sin(a) * ry);
+          }
+          no.estrelas.ellipse(0, -no.lh * 0.04, rx * 0.6, ry * 0.6).ellipse(0, -no.lh * 0.04, rx, ry)
+            .stroke({ color: 0xe8e4d8, width: Math.max(1, no.lw * 0.012), alpha: 0.75 });
         }
         if (tem("atordoado")) {
           // três estrelinhas rodando em volta da cabeça
@@ -857,6 +879,8 @@ export default function TabuleiroPixi(props: Props) {
         }
       }
       no.sprite.tint = tint;
+      const invisivel = no.vivo && no.conds.includes("invisivel");
+      no.corpo.alpha = invisivel ? 0.3 + (calmo ? 0 : 0.08 * Math.sin(agora / 140)) : 1;
       no.raiz.position.set(c.X + ox, c.Y + no.descida * cp + oy);
       no.corpo.rotation = rot;
       no.corpo.scale.set(esc * sx, esc * sy);
@@ -1088,6 +1112,11 @@ export default function TabuleiroPixi(props: Props) {
         const by_ = topo + lh * 0.08;
         no.vida.roundRect(-bw / 2, by_, bw, bh, 2).fill({ color: 0x140e09, alpha: 0.85 });
         no.vida.roundRect(-bw / 2 + 1, by_ + 1, (bw - 2) * f, bh - 2, 1).fill(f > 0.5 ? 0x6fbf45 : f > 0.25 ? 0xd9a43a : 0xd5503d);
+        // escudo (vida temporária): uma faixa azul por cima, do tamanho dele em relação à vida máxima
+        if ((p.vidaTemp ?? 0) > 0) {
+          const fe = Math.min(1, (p.vidaTemp ?? 0) / Math.max(1, p.calc.vidaMax));
+          no.vida.roundRect(-bw / 2, by_ - bh * 0.75, bw * fe, bh * 0.7, 1).fill({ color: 0x6cc4ff, alpha: 0.95 });
+        }
       }
       no.conds = vivo ? m.condicoesIds(p.id) : [];
       const conds = m.condicoesDe(p.id);

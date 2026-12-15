@@ -19,13 +19,24 @@ function chanceD20(bonus: number, alvo: number, modo: "" | "vantagem" | "desvant
 const ativo = (p: Personagem) => p.x !== null && p.y !== null && (p.vidaAtual > 0 || !!p.dnd2?.caido);
 
 /** Vantagem e desvantagem da situação no tabuleiro (igual a Situacao, no servidor). */
-function situacao(mesa: Mesa, atacante: Personagem, alvo: Personagem, aDistancia: boolean) {
+function situacao(mesa: Mesa, atacante: Personagem, alvo: Personagem, aDistancia: boolean, rolagemSkill?: string) {
   let v = 0, d = 0;
+  if (rolagemSkill === "vantagem") v++;
+  if (rolagemSkill === "desvantagem") d++;
   const conds = mesa.combate?.estados?.[alvo.id]?.condicoes ?? [];
   if (conds.some((c) => c.tipo === "atordoado" || c.tipo === "congelado")) v++;
   if (alvo.dnd2?.caido) v++;
   if (conds.some((c) => c.tipo === "derrubado")) { if (aDistancia) d++; else v++; }
-  if ((mesa.combate?.estados?.[atacante.id]?.condicoes ?? []).some((c) => c.tipo === "derrubado")) d++;
+  const meu = mesa.combate?.estados?.[atacante.id]?.condicoes ?? [];
+  const tem = (lista: { tipo: string }[], t: string) => lista.some((c) => c.tipo === t);
+  if (tem(meu, "derrubado")) d++;
+  // as mesmas regras do servidor (Situacao): invisível, cego, preso, medo
+  if (tem(conds, "invisivel")) d++;
+  if (tem(meu, "invisivel")) v++;
+  if (tem(meu, "cego")) d++;
+  if (tem(conds, "cego")) v++;
+  if (tem(conds, "preso")) v++;
+  if (tem(meu, "amedrontado")) d++;
   if (aDistancia && atacante.x !== null && atacante.y !== null) {
     const colado = mesa.personagens.some((o) => o.vidaAtual > 0 && o.x !== null && o.y !== null && !aliados(o, atacante)
       && distanciaCorpos({ x: atacante.x!, y: atacante.y! }, tamanhoDe(atacante), { x: o.x!, y: o.y! }, tamanhoDe(o)) <= 1);
@@ -71,7 +82,7 @@ export function chanceSkill(mesa: Mesa, atacante: Personagem, s: Skill, alvos: P
       txt = `${pct(falha)} de falhar`;
     } else {
       const bonus = s.somaModificador ? atacante.dnd2.prof + mod : atacante.dnd2.acertoMagia;
-      const modo = situacao(mesa, atacante, a, s.alcance > 1);
+      const modo = situacao(mesa, atacante, a, s.alcance > 1, s.rolagem);
       txt = pct(chanceD20(bonus, a.dnd2!.ca, modo)) + rotuloModo(modo);
     }
     partes.push(`${a.nome} ${txt}`);
