@@ -15,8 +15,8 @@ construtor, altura do terreno (falta decidir as regras), uma sessão de teste co
 ## O que falta
 
 O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogadores de teste estranharem nas sessões.
-A **versão para Windows** (zip na página de Releases, a cada tag v*) é o caminho para levar a mesa a grupos de RPG e
-juntar o retorno da comunidade pelas issues do GitHub.
+**Próximo grande passo (15/12): contas e espaço por conta**, para o jogo ficar aberto na internet com segurança
+(veja "Contas e espaço por conta" abaixo). A versão para Windows foi um teste e está parada.
 
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
@@ -149,16 +149,28 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 - Encontro com um clique: monstros posicionados, terreno e saque já ligados ao encontro.
 - Gerador rápido: nome de NPC, taverna, gancho ou saque aleatório para quando o grupo foge do roteiro.
 
-**Abrir para o público (para depois, discutido em 09/12)**
-- Contas com login (JWT curto + renovação em cookie httpOnly), PostgreSQL com EF Core e migrations, mesas guardadas
-  em jsonb. O usuário instala os pacotes e cuida das connection strings; o código vem pronto para compilar.
-- No ar sem porta pública: Docker no servidor próprio com Cloudflare Tunnel (HTTPS e WebSocket sem abrir porta,
-  funciona com CGNAT) e um domínio. O Vercel não serve para o servidor (.NET e conexões de horas).
-- LGPD: página de privacidade e apagar a própria conta.
-- Monetização: cobrir custos (~R$ 185/mês, ~R$ 270 com MEI: 20 a 30 apoiadores a R$ 9-10). Começar grátis com
-  "Apoie o projeto" por Pix e meta visível; não limitar jogadores por mesa (Foundry e Owlbear não limitam).
-  Estimativa: contas e banco 4 a 6 sessões, deploy 1, pagamento automático 2 a 3.
-- O .exe do Windows continua sem login, como versão de teste.
+**Contas e espaço por conta (decidido em 15/12, substitui o "abrir para o público" de 09/12)**
+Objetivo: deixar a base pronta para o jogo rodar aberto na internet e, se crescer, cobrar por espaço, sem refazer depois.
+O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina sem dor se crescer.
+
+- **Etapa 1: contas** (4 a 6 sessões)
+  - Conta com e-mail e senha. Login pelo cookie de sessão do ASP.NET (httpOnly, Secure, SameSite), **sem JWT**:
+    é um site e um servidor só, e o SignalR usa o mesmo cookie. Senha com o hash do ASP.NET Identity e espera
+    crescente depois de erros seguidos.
+  - **PostgreSQL** com EF Core e migrations, num container ao lado do jogo. Contas, convites e mesas no banco;
+    o conteúdo da mesa continua um documento (jsonb), do jeito que o motor já trabalha. Imagens continuam em
+    arquivo no disco, contadas por conta.
+  - A mesa pertence a uma conta: quem cria é o mestre. Some o "link do mestre".
+  - Convite: o mestre gera um link; o amigo cria uma conta grátis (sem cota) e entra. Jogador sem conta não joga.
+  - "Esqueci a senha" por e-mail fica para depois; no começo, uma tela de administrador reseta a senha.
+  - As mesas e imagens que já existem passam para a conta do dono do servidor.
+  - LGPD: página de privacidade e apagar a própria conta.
+  - Ao terminar: teste de carga para saber quantas mesas jogam ao mesmo tempo no servidor.
+- **Etapa 2: espaço por conta** (1 a 2 sessões): cota em MB na conta do mestre (ex.: 250 MB grátis), contando as
+  imagens enviadas e as mesas. Barra "usado X de Y" e envio bloqueado acima do limite. Um plano maior só muda o número.
+- **Etapa 3: pagamento**, só se o jogo pegar. Ideia: plano Apoiador com mais espaço (é venda, não doação: nota e
+  imposto; ver com contador). Não limitar jogadores por mesa (Foundry e Owlbear não limitam).
+- **Versão para Windows: parada** (15/12). Foi um teste; não ganha login nem modo local.
 
 **Ideias que ficaram de fora (decidido em 08/12)**
 - Modo "dados na mesa" (digitar o resultado do dado físico): descartado em 13/12, não dá para confiar no número digitado.
