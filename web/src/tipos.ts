@@ -127,6 +127,8 @@ export interface Skill {
   hitbox?: Pos[];
   /** Rodadas que a superfície deixada fica no chão (0 = padrão). */
   duracaoSuperficie?: number;
+  /** Turnos da condição nos atingidos (0 = o padrão da condição). */
+  duracaoCondicao?: number;
   /** "dnd". Skills antigas do Legado ("legado") ficam guardadas, mas escondidas. */
   sistema?: Sistema;
   /** D&D: gasta a ação ou a ação bônus. */

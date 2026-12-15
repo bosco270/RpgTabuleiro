@@ -326,6 +326,12 @@ na cor do seu lado.
 - Lado é do combate; a facção do wiki é só a história do mundo. Um não depende do outro.
 
 
+## Duração da condição nas skills
+
+Skill de dano ou de cura que deixa uma condição (envenenado, queimando...) pode escolher quantos turnos ela dura nos
+atingidos, de 1 a 10. Com 0, vale o padrão da condição (envenenado 3t, atordoado 1t...). Em buff, a condição dura o
+mesmo que o buff. O aviso de equilíbrio do editor pesa a duração: atordoar por 3 turnos conta como três atordoamentos.
+
 ## Efeito visual das skills
 
 No editor da skill, "Efeito visual" muda só a aparência, nunca a regra. **Cor própria** pinta o efeito do elemento

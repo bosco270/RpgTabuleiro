@@ -403,12 +403,12 @@ public partial class MotorCombate
             {
                 var alvos = atingidos.Where(a => a.Id != p.Id).ToList();
                 var falharam = DndSkillDano(m, p, skill, alvos, espaco);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie, TurnosDaCondicao(skill));
                 return;
             }
             case CategoriaSkill.Cura:
                 DndSkillCura(m, p, skill, atingidos, espaco);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill));
                 return;
             case CategoriaSkill.Buff:
                 SkillBuff(m, p, skill, atingidos);
@@ -661,4 +661,7 @@ public partial class MotorCombate
         Registrar(m, "narracao", "🔥 Descanso longo: o tempo passou para todo mundo. Vida cheia, espaços de magia e usos de volta" +
             (inimigos > 0 ? $" para o grupo e também para os {inimigos} NPCs e inimigos que estão vivos." : " para o grupo."));
     }
+
+    /// <summary>Duração escolhida na skill para a condição (null = o padrão da condição).</summary>
+    private static int? TurnosDaCondicao(Skill s) => s.DuracaoCondicao > 0 ? s.DuracaoCondicao : null;
 }

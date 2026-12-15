@@ -29,6 +29,11 @@ export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => !s.proposta &
 /** Propostas de skill esperando o mestre (o jogador recebe só as dele). */
 export const propostasDeSkill = (m: Mesa) => m.skills.filter((s) => s.proposta && s.sistema === "dnd");
 
+/** Turnos padrão de cada condição (igual ao servidor, Efeitos.Condicoes): mede o peso de uma duração diferente. */
+const TURNOS_PADRAO: Record<string, number> = {
+  envenenado: 3, queimando: 2, sangrando: 3, atordoado: 1, lento: 2, congelado: 1, regenerando: 3, derrubado: 1, atrasado: 1,
+};
+
 export function espacosLivres(p: Personagem, nivel: number) {
   if (nivel < 1 || nivel > 9) return Infinity;
   return Math.max(0, (p.dnd.espacos[nivel - 1] ?? 0) - (p.dnd.espacosUsados[nivel - 1] ?? 0));
@@ -87,7 +92,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
 type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "alcance" | "usaArma">>;
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
 export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
@@ -143,10 +148,13 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   // acertar sempre vale mais: o comum é dar menos dano
   const peso = s.teste === "nenhum" ? 1.35 : 1;
   // condição também é estrago: perder a vez vale muito; lento, veneno, fogo e sangramento valem alguns pontos
-  const cond = s.condicao ? (s.condicao === "atordoado" || s.condicao === "congelado" ? 7 : 3) : 0;
+  // durar mais que o padrão pesa na mesma proporção (atordoado por 3 turnos vale 3 vezes mais)
+  const base = s.condicao ? (s.condicao === "atordoado" || s.condicao === "congelado" ? 7 : 3) : 0;
+  const padrao = TURNOS_PADRAO[s.condicao ?? ""] ?? 1;
+  const cond = base * ((s.duracaoCondicao ?? 0) > 0 ? s.duracaoCondicao! / padrao : 1);
   const efetivo = comMod * peso + cond;
   const txt = `Dano médio ${comMod.toFixed(0)}${s.somaModificador ? " (com o atributo)" : ""}${s.teste === "nenhum" ? " (acerta sempre)" : ""}` +
-    `${s.condicao ? `, mais a condição "${s.condicao}"` : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}${s.condicao ? " (contando a condição)" : ""}.`;
+    `${s.condicao ? `, mais a condição "${s.condicao}"${(s.duracaoCondicao ?? 0) > 0 ? ` por ${s.duracaoCondicao}t` : ""}` : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}${s.condicao ? " (contando a condição)" : ""}.`;
   if (efetivo > ref * 1.3) return { nivel: "alto", texto: txt + " Está forte demais." };
   if (efetivo < ref * 0.6) return { nivel: "baixo", texto: txt + " Está fraco para o nível." };
   return { nivel: "ok", texto: txt };

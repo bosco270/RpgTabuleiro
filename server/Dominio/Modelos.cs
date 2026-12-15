@@ -395,6 +395,8 @@ public class Skill
     public List<Pos> Hitbox { get; set; } = new();
     /// <summary>Quantas rodadas a superfície deixada fica no chão. 0 = o padrão (fogo 3, o resto até alguém apagar).</summary>
     public int DuracaoSuperficie { get; set; }
+    /// <summary>Quantos turnos a condição dura nos atingidos (0 = o padrão da condição). Buff usa a duração do buff.</summary>
+    public int DuracaoCondicao { get; set; }
     /// <summary>Invocação: qual criatura do bestiário aparece (Quantidade = quantas, DuracaoBuff = quantos turnos ficam).</summary>
     public int? ModeloId { get; set; }
 

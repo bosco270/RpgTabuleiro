@@ -1063,6 +1063,7 @@ public static class Endpoints
         s.Condicao = Efeitos.CondicaoValida(d.Condicao) ? d.Condicao : "";
         s.Superficie = d.Categoria is CategoriaSkill.Dano or CategoriaSkill.Cura && Efeitos.SuperficieValida(d.Superficie) ? d.Superficie : "";
         s.DuracaoSuperficie = s.Superficie != "" ? Math.Clamp(d.DuracaoSuperficie, 0, Regras.SuperficieDuracaoMax) : 0;
+        s.DuracaoCondicao = s.Condicao != "" ? Math.Clamp(d.DuracaoCondicao, 0, Regras.CondicaoDuracaoMax) : 0;
         // hitbox desenhada: sem repetir, sem a casa de quem usa, dentro do limite
         s.Hitbox = s.Formato == FormatoArea.Livre
             ? (d.Hitbox ?? new()).Where(o => (o.X, o.Y) != (0, 0) && Math.Abs(o.X) <= Regras.HitboxRaioMax && Math.Abs(o.Y) <= Regras.HitboxRaioMax)

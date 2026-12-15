@@ -509,6 +509,21 @@ Teste("ataque deixa o roteiro da animação na crônica", () =>
     Igual(10, an.AutorId); Igual("golpe", an.Pose); Igual(new Pos(1, 1), an.Casas[0]);
     Verdade(an.Vida.TryGetValue(11, out var d) && d == m.Personagem(11)!.VidaAtual - vida, "dano no roteiro");
 });
+Teste("skill escolhe quantos turnos dura a condição (0 = padrão da condição)", () =>
+{
+    foreach (var (dur, esperado) in new[] { (5, 5), (0, 3) })
+    {
+        var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+        m.Skills.Add(new Skill { Id = 5, Nome = "Dardo Podre", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Dano, Atributo = Atributo.Int,
+            Formato = FormatoArea.Alvo, Alcance = 6, Quantidade = 1, Faces = 1, Teste = "nenhum", Condicao = "envenenado", DuracaoCondicao = dur });
+        m.Personagem(10)!.SkillIds.Add(5);
+        m.Personagem(11)!.VidaAtual = 50;
+        motor.UsarSkill(m, 10, 5, new Pos(1, 1));
+        var c = m.Combate!.Estado(11).Condicoes.FirstOrDefault(c => c.Tipo == "envenenado");
+        Verdade(c != null, "não envenenou");
+        Igual(esperado, c!.Turnos, $"duração {dur}:");
+    }
+});
 Teste("skill com visual próprio leva a cor e o que voa para a animação", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);

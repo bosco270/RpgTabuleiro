@@ -39,6 +39,7 @@ public static class Regras
 
     /// <summary>Máximo de rodadas que uma superfície deixada por skill pode durar.</summary>
     public const int SuperficieDuracaoMax = 10;
+    public const int CondicaoDuracaoMax = 10;
 
     // Limites de itens: um item ajuda, não decide a luta sozinho.
     public const int ItemBonusMax = 3;          // por atributo

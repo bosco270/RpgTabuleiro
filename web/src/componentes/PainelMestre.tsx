@@ -643,6 +643,13 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
             </select>
             {s.condicao && s.categoria === "Buff" && <span className="sutil">Dura o mesmo que o buff ({s.duracaoBuff}t).</span>}
           </label>
+          {s.condicao && s.categoria !== "Buff" && (
+            <label>Condição dura (turnos)
+              <input type="number" min={0} max={10} value={s.duracaoCondicao ?? 0}
+                onChange={(e) => muda("duracaoCondicao", Math.max(0, Math.min(10, Number(e.target.value) || 0)))} />
+              <span className="sutil">0 = padrão ({efeitos.condicoes[s.condicao]?.turnos ?? 1}t)</span>
+            </label>
+          )}
           {s.categoria !== "Buff" && (
             <label>Deixa no chão
               <select value={s.superficie} onChange={(e) => muda("superficie", e.target.value)}>
