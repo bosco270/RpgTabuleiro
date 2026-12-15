@@ -34,7 +34,8 @@ public static class Narrador
         var linhas = new List<string>
         {
             $"✨ {conjurador} conjurou [{skill.Nome}]!",
-            $"╰─ {efeito}: {sinal}{skill.Quantidade} {Regras.Sigla(skill.Atributo)} por {skill.DuracaoBuff} turnos",
+            skill.Quantidade == 0 ? $"╰─ Efeito por {skill.DuracaoBuff} turno{(skill.DuracaoBuff == 1 ? "" : "s")}:"
+                : $"╰─ {efeito}: {sinal}{skill.Quantidade} {Regras.Sigla(skill.Atributo)} por {skill.DuracaoBuff} turnos",
             "",
             Separador
         };

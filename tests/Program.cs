@@ -632,6 +632,35 @@ Teste("golpe de arma na tela: corte, estocada ou pancada pelo nome da arma", () 
     Igual("impacto", MotorCombate.SomDaArma(null));
     Igual("corte", MotorCombate.SomDaArma(new Equipamento { Nome = "Coisa Estranha", Faces = 6 }));
 });
+Teste("skills de exemplo repaginadas: mesa nova já vem com as peças novas; mesa velha ganha no ajuste 5", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    var mm = m.Skills.First(s => s.Nome == "Mísseis Mágicos");
+    Verdade(mm.Projeteis == 3 && mm.Espalhar && mm.Quantidade == 1, "mísseis sem projéteis");
+    foreach (var nome in new[] { "Bênção", "Invisibilidade", "Toque Vampírico", "Revivificar", "Desafio", "Golpe Habilidoso", "Vigor Sombrio" })
+        Verdade(m.Skills.Any(s => s.Nome == nome), $"faltou {nome}");
+    Verdade(m.Skills.First(s => s.Nome == "Bênção").NaCriacao, "bênção deveria vir liberada na criação");
+    Verdade(!m.Skills.First(s => s.Nome == "Revivificar").NaCriacao, "revivificar (3º círculo) não vem na criação");
+    // mesa velha: tira as novas, volta os mísseis ao jeito antigo e roda o ajuste
+    m.Skills.RemoveAll(s => s.Nome is "Bênção" or "Invisibilidade");
+    mm.Projeteis = 1; mm.Quantidade = 3; mm.Espalhar = false;
+    m.AjustesFeitos = 4;
+    Exemplos.AjustarDados(m);
+    Verdade(m.Skills.Any(s => s.Nome == "Bênção") && m.Skills.Any(s => s.Nome == "Invisibilidade"), "o ajuste não trouxe as novas");
+    Verdade(mm.Projeteis == 3 && mm.Quantidade == 1, "o ajuste não repaginou os mísseis");
+    Igual(1, m.Skills.Count(s => s.Nome == "Bênção"), "bênção repetida:");
+});
+Teste("buff sem valor só deixa a condição (Bênção): sem buff de atributo", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    m.Skills.Add(new Skill { Id = 30, Nome = "Bênção", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = Atributo.Sab, Quantidade = 0,
+        DuracaoBuff = 3, Alcance = 0, Afeta = AlvoPermitido.Aliados, Condicao = "abencoado" });
+    m.Personagem(10)!.SkillIds.Add(30);
+    motor.UsarSkill(m, 10, 30, new Pos(0, 1));
+    var e = m.Combate!.Estado(10);
+    Verdade(e.Buffs.Count == 0, "criou buff de +0");
+    Verdade(e.Condicoes.Any(c => c.Tipo == "abencoado" && c.Turnos == 3), "não abençoou por 3 turnos");
+});
 Teste("skill com vantagem rola dois d20 no ataque e fica com o maior", () =>
 {
     var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
@@ -695,7 +724,7 @@ Teste("ajuste automático: encurta só as de exemplo que passam do alcance novo,
     m.Equipamentos.Add(new Equipamento { Id = 4, Nome = "Arco Curto", Tipo = TipoEquipamento.Arma, Alcance = 12 });
     Verdade(Exemplos.AjustarDados(m), "não ajustou");
     Igual(6, m.Skills[0].Alcance); Igual(7, m.Skills[1].Alcance); Igual(10, m.Skills[2].Alcance); Igual(8, m.Equipamentos[0].Alcance);
-    Verdade(m.Log.Last().Texto.Contains("Raio de Fogo 24→6"), "faltou a crônica");
+    Verdade(m.Log.Any(l => l.Texto.Contains("Raio de Fogo 24→6")), "faltou a crônica");
     m.Skills[0].Alcance = 9;   // depois o mestre aumentou de novo: fica
     Verdade(!Exemplos.AjustarDados(m), "rodou duas vezes");
     Igual(9, m.Skills[0].Alcance);

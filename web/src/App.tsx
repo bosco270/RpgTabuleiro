@@ -1,3 +1,4 @@
+import { Loja } from "./componentes/Loja";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chamar, lembrarMesa, lerIdentidade, salvarIdentidade } from "./api";
 import { useMesa } from "./estado";
@@ -75,7 +76,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   }, []);
   const [volume, setVolume] = useState(som.volume);
   const [volumeAmb, setVolumeAmb] = useState(som.volumeAmbiente);
-  const [cena, setCena] = useState<"tabuleiro" | "jornada">("tabuleiro");
+  const [cena, setCena] = useState<"tabuleiro" | "jornada" | "loja">("tabuleiro");
   const [abaLateral, setAbaLateral] = useState<"cronica" | "diario" | "wiki" | "mesa">("cronica");
   const [mochilaDe, setMochilaDe] = useState<number | null>(null);
   const [criando, setCriando] = useState(false);
@@ -93,6 +94,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
   const [bauAberto, setBauAberto] = useState(false);
+  // a loja fechou (ou nunca abriu para este jogador): volta para o tabuleiro
+  useEffect(() => { if (cena === "loja" && !mesa?.loja) setCena("tabuleiro"); }, [cena, mesa?.loja]);
   // o painel da sessão (e o checklist) abrem o baú por evento, sem passar estado por tudo
   useEffect(() => {
     const abrir = () => setBauAberto(true);
@@ -357,9 +360,10 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const eu = mesa.jogadores.find((j) => j.id === jogadorId);
   const meuNome = papel === "mestre" ? "Mestre" : eu?.nome ?? "Alguém";
   const minhaCor = papel === "mestre" ? "#e9b949" : eu?.cor ?? "#ffffff";
-  const trocarCena = (c: "tabuleiro" | "jornada") => {
+  const trocarCena = (c: "tabuleiro" | "jornada" | "loja") => {
     setCena(c);
-    if (papel === "mestre" && mesa.cena !== c) acao("PUT", "/cena", { cena: c });
+    // a loja é só uma aba de cada um: não muda a cena dos jogadores
+    if (c !== "loja" && papel === "mestre" && mesa.cena !== c) acao("PUT", "/cena", { cena: c });
   };
   const mochila = mochilaDe !== null ? mesa.personagens.find((p) => p.id === mochilaDe) : undefined;
 
@@ -530,6 +534,12 @@ function MesaTela({ mesaId }: { mesaId: string }) {
           <nav className="cenas" role="tablist" aria-label="Cena">
             <button role="tab" aria-selected={cena === "tabuleiro"} className={cena === "tabuleiro" ? "ativa" : ""} onClick={() => trocarCena("tabuleiro")}>⚔️ Tabuleiro</button>
             <button role="tab" aria-selected={cena === "jornada"} className={cena === "jornada" ? "ativa" : ""} onClick={() => trocarCena("jornada")}>🗺️ Jornada</button>
+            {(papel === "mestre" || mesa.loja?.aberta) && (
+              <button role="tab" aria-selected={cena === "loja"} className={`${cena === "loja" ? "ativa" : ""} ${papel === "mestre" && !mesa.loja?.aberta ? "aba-fechada" : ""}`}
+                onClick={() => trocarCena("loja")} title={papel === "mestre" ? (mesa.loja?.aberta ? "Loja aberta para os jogadores" : "Loja fechada: só você vê esta aba") : "Comprar com o ouro do herói"}>
+                🛒 {mesa.loja?.nome && mesa.loja.nome !== "Loja" ? mesa.loja.nome : "Loja"}
+              </button>
+            )}
           </nav>
           {cena === "tabuleiro" && !preparando && <Iniciativa mesa={mesa} corAnel={corAnel} aoSelecionar={(p) => setSelecionadoId(p.id === atualId ? null : p.id)} />}
           <Relogio mesa={mesa} />
@@ -546,7 +556,9 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         )}
         {papel === "mestre" && bauAberto && <Bau mesa={mesa} chamar={acao} aoFechar={() => setBauAberto(false)} />}
         <FaixaPedidos mesa={mesa} papel={papel} jogadorId={jogadorId} meus={meus} chamar={acao} />
-        {cena === "tabuleiro" ? (
+        {cena === "loja" ? (
+          <Loja mesa={mesa} mestre={papel === "mestre"} meus={meus} chamar={acao} />
+        ) : cena === "tabuleiro" ? (
           (() => {
             const propsTab = {
               vista, mesa: mesaNaTela!, modo, ator: ator && (mesaNaTela!.personagens.find((p) => p.id === ator.id) ?? ator),

@@ -63,12 +63,21 @@ export function motivoMagiaDnd(m: Mesa, p: Personagem, s: Skill): string | null 
   return null;
 }
 
+/** Nome das condições para a descrição curta (igual ao catálogo do servidor). */
+const NOME_COND: Record<string, string> = {
+  envenenado: "Envenenado", queimando: "Queimando", sangrando: "Sangrando", atordoado: "Atordoado", lento: "Lento", congelado: "Congelado",
+  regenerando: "Regenerando", derrubado: "Derrubado", atrasado: "Atrasado", invisivel: "Invisível", cego: "Cego", silenciado: "Silenciado",
+  preso: "Preso", abencoado: "Abençoado", amaldicoado: "Amaldiçoado", provocado: "Provocado", amedrontado: "Amedrontado", acelerado: "Acelerado",
+};
+
 export function descreverDnd(s: Skill) {
   const nivel = (s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}`
     : (s.nivelMagia ?? 0) === 0 ? "truque" : `nível ${s.nivelMagia}`;
   const teste = s.teste === "resistencia" ? `resistência de ${SIGLA[s.resistencia ?? "Des"]}${s.metadeSePassar ? " (metade)" : ""}`
     : s.teste === "nenhum" ? "acerta sempre" : `ataque contra a CA${s.rolagem === "vantagem" ? " com vantagem" : s.rolagem === "desvantagem" ? " com desvantagem" : ""}`;
-  const efeito = s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t`
+  // buff sem valor só deixa a condição (Bênção, Invisibilidade)
+  const efeito = s.categoria === "Buff" && s.quantidade === 0 ? `${NOME_COND[s.condicao] ?? (s.condicao || "efeito")} por ${s.duracaoBuff}t`
+    : s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t${s.condicao ? ` + ${(NOME_COND[s.condicao] ?? s.condicao).toLowerCase()}` : ""}`
     : s.categoria === "Teleporte" ? `teleporte até ${s.alcance}` : s.categoria === "Invocacao" ? "invocação"
     : s.usaArma && s.categoria === "Dano" ? "dano da arma equipada"
     : `${s.quantidade}d${s.faces}${s.somaModificador ? ` + ${SIGLA[s.atributo as AtributoDnd]}` : ""}${s.categoria === "Cura" ? " de cura" : ""}`;

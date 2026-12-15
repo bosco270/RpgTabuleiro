@@ -267,17 +267,46 @@ public static class Exemplos
         {
             // ---------- conjuradores
             S("Raio de Fogo", "Um dardo de chamas atirado com a ponta dos dedos.", D, A, 6, 0, 1, 10, som: "fogo"),
-            S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 5, 0, 1, 8, cond: "lento", som: "gelo"),
-            S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo.", D, A, 8, 0, 3, 4, teste: "nenhum", nivel: 1, som: "luz"),
-            S("Onda Trovejante", "Um estrondo à sua frente que empurra e machuca quem estiver perto.", D, Co, 3, 3, 2, 8,
-                teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, som: "impacto"),
+            Com(S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 5, 0, 1, 8, cond: "lento", som: "gelo"), s => s.VisualForma = "feixe"),
+            // três dardos que se espalham pelos inimigos perto da mira, cada um com o seu dado
+            Com(S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo. Dá para mandar todos no mesmo ou espalhar.", D, A, 8, 0, 1, 4, teste: "nenhum", nivel: 1, som: "luz"),
+                s => { s.Projeteis = 3; s.Espalhar = true; s.VisualCor = "#b48cff"; }),
+            Com(S("Onda Trovejante", "Um estrondo à sua frente que empurra e machuca quem estiver perto.", D, Co, 3, 3, 2, 8,
+                teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, som: "impacto"), s => { s.Empurrar = 2; s.VisualForma = "onda"; }),
+            Com(S("Chicote de Espinhos", "Um cipó cheio de espinhos que agarra e puxa o inimigo para perto.", D, A, 6, 0, 1, 6, at: Atributo.Sab, som: "corte"),
+                s => { s.Empurrar = -2; s.VisualCor = "#5e9e3a"; s.VisualForma = "raio"; }),
+            Com(S("Raio Ardente", "Três raios de fogo, um atrás do outro. Cada um precisa acertar.", D, A, 8, 0, 2, 6, nivel: 2, som: "fogo"),
+                s => { s.Projeteis = 3; s.VisualForma = "feixe"; }),
+            Com(S("Toque Vampírico", "A mão fica escura e fria: o que ela tira do inimigo volta para você.", D, A, 1, 0, 3, 6, nivel: 3, som: "sombra"),
+                s => s.RouboVida = 50),
+            // controle e proteção (sem dado: só a condição, por alguns turnos)
+            S("Bênção", "Uma prece curta: até três aliados lutam com mais sorte (+1d4 nos ataques e resistências).", B, R, 6, 1, 0, 1,
+                at: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Aliados, cond: "abencoado", som: "luz", dur: 3),
+            S("Perdição", "Uma palavra amarga: os inimigos ali perdem a mão (−1d4 nos ataques e resistências).", B, R, 6, 1, 0, 1,
+                at: Atributo.Car, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amaldicoado", som: "sombra", dur: 2),
+            S("Causar Medo", "Um vulto de pavor aparece para o alvo: ele mal consegue atacar.", B, A, 6, 0, 0, 1,
+                at: Atributo.Car, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 2),
+            S("Invisibilidade", "Quem você toca some da vista até atacar.", B, A, 1, 0, 0, 1,
+                nivel: 2, afeta: AlvoPermitido.Aliados, cond: "invisivel", som: "sombra", dur: 3),
+            S("Cegueira", "Uma névoa escura cobre os olhos do alvo.", B, A, 6, 0, 0, 1,
+                nivel: 2, afeta: AlvoPermitido.Inimigos, cond: "cego", som: "sombra", dur: 2),
+            S("Silêncio", "Uma bolha onde nenhum som existe: lá dentro ninguém conjura (de nenhum lado).", B, R, 8, 2, 0, 1,
+                at: Atributo.Sab, nivel: 2, afeta: AlvoPermitido.Todos, cond: "silenciado", som: "sombra", dur: 2),
+            S("Velocidade", "O aliado se move rápido como o vento (anda o dobro e +2 DES).", B, A, 6, 0, 2, 1,
+                at: Atributo.Des, nivel: 3, afeta: AlvoPermitido.Aliados, cond: "acelerado", som: "raio", dur: 3),
+            Com(S("Vigor Sombrio", "Uma vida emprestada que apanha antes da sua (escudo até o fim da luta).", C, A, 0, 0, 2, 4, nivel: 1, afeta: AlvoPermitido.Proprio, som: "sombra"),
+                s => s.ModoCura = "escudo"),
+            Com(S("Restauração Menor", "Um toque que tira veneno, fogo, medo e o que mais estiver pesando.", C, A, 1, 0, 1, 2, at: Atributo.Sab, nivel: 2, afeta: AlvoPermitido.Aliados, som: "luz"),
+                s => s.ModoCura = "limpar"),
+            Com(S("Revivificar", "Uma oração dita sobre quem acabou de morrer o traz de volta, por pouco.", C, A, 1, 0, 1, 2, at: Atributo.Sab, nivel: 3, afeta: AlvoPermitido.Aliados, som: "luz"),
+                s => s.ModoCura = "reviver"),
             S("Passo Nebuloso", "Some numa névoa prateada e reaparece alguns metros adiante.", T, A, 6, 0, 1, 1, nivel: 2, uso: "bonus", som: "sombra"),
             S("Bola de Fogo", "Uma conta de fogo voa até o ponto escolhido e explode. O fogo não escolhe lado.", D, R, 10, 3, 8, 6,
                 teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "fogo"),
-            S("Relâmpago", "Um raio em linha reta atravessa tudo que estiver no caminho.", D, L, 8, 1, 8, 6,
-                teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "raio"),
-            S("Chama Sagrada", "Uma luz desce do céu sobre o alvo. Não adianta se esconder atrás do escudo.", D, A, 6, 0, 1, 8,
-                at: Atributo.Sab, teste: "resistencia", metade: false, som: "luz"),
+            Com(S("Relâmpago", "Um raio em linha reta atravessa tudo que estiver no caminho.", D, L, 8, 1, 8, 6,
+                teste: "resistencia", nivel: 3, afeta: AlvoPermitido.Todos, som: "raio"), s => s.VisualForma = "feixe"),
+            Com(S("Chama Sagrada", "Uma luz desce do céu sobre o alvo. Não adianta se esconder atrás do escudo.", D, A, 6, 0, 1, 8,
+                at: Atributo.Sab, teste: "resistencia", metade: false, som: "luz"), s => s.VisualForma = "meteoro"),
             S("Curar Ferimentos", "Um toque que fecha cortes e devolve o fôlego.", C, A, 1, 0, 1, 8, at: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Aliados, som: "luz"),
             S("Palavra Curativa", "Uma palavra de ânimo dita de longe já faz diferença.", C, A, 6, 0, 1, 4, at: Atributo.Sab, nivel: 1, uso: "bonus", afeta: AlvoPermitido.Aliados, som: "luz"),
             // ---------- combatentes (usos por descanso)
@@ -285,6 +314,12 @@ public static class Exemplos
             S("Retomar o Fôlego", "Respira fundo no meio da luta e se recompõe.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, afeta: AlvoPermitido.Proprio),
             S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 2),
             S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 8, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
+            S("Desafio", "Bate no escudo e chama: quem estiver perto só tem olhos para você.", B, R, 0, 2, 0, 1,
+                at: Atributo.For, uso: "bonus", usos: 1, afeta: AlvoPermitido.Inimigos, cond: "provocado", som: "impacto", dur: 2),
+            Com(S("Empurrão de Escudo", "Um tranco com o escudo que joga o inimigo para trás.", D, A, 1, 0, 1, 4, at: Atributo.For, uso: "bonus", usos: 2, soma: true, som: "impacto"),
+                s => s.Empurrar = 2),
+            Com(S("Pele de Ferro", "Trava o corpo e aguenta: um escudo de vida até o fim da luta.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio),
+                s => s.ModoCura = "escudo"),
             S("Chuva de Flechas", "Várias flechas para o alto. Quem estiver embaixo que se esquive.", D, R, 8, 1, 2, 6,
                 at: Atributo.Des, teste: "resistencia", usos: 1, soma: true, som: "flecha"),
             // ---------- monstros
@@ -297,7 +332,9 @@ public static class Exemplos
             S("Fúria Orc", "Os olhos ficam vermelhos e os braços, mais fortes (+2 FOR).", B, A, 0, 0, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio, dur: 3),
             S("Mordida que Derruba", "Morde a perna e puxa: a presa mal consegue andar.", D, A, 1, 0, 2, 4, at: Atributo.Des, usos: 1, soma: true, cond: "lento", som: "corte"),
             S("Teia", "Fios grudentos caem do alto e prendem quem estiver embaixo.", D, R, 6, 1, 2, 4,
-                at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "lento", som: "sombra"),
+                at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "preso", som: "sombra"),
+            S("Uivo Aterrorizante", "Um uivo longo que gela a espinha de quem ouve.", B, R, 0, 2, 0, 1,
+                at: Atributo.Sab, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 1),
             S("Picada Venenosa", "Presas que injetam um veneno que arde por dentro.", D, A, 1, 0, 1, 6, at: Atributo.Des, cond: "envenenado", som: "veneno"),
         };
         // golpe extra (o "Surto de Ação" de quem só quer bater de novo): bate com a arma que estiver na mão
@@ -305,6 +342,10 @@ public static class Exemplos
             uso: "bonus", usos: 1, soma: true, som: "impacto");
         impeto.UsaArma = true;
         lista.Insert(lista.FindIndex(x => x.Nome == "Grito de Guerra") + 1, impeto);
+        // golpe habilidoso: a arma da mão, com vantagem (dois d20, fica o maior)
+        var habil = S("Golpe Habilidoso", "Espera a brecha certa antes de bater.", D, A, 1, 0, 1, 8, at: Atributo.For, usos: 2, soma: true, som: "corte");
+        habil.UsaArma = true; habil.Rolagem = "vantagem";
+        lista.Insert(lista.FindIndex(x => x.Nome == "Ímpeto") + 1, habil);
         // invocação: só se o lobo estiver no bestiário
         if (m.Modelos.FirstOrDefault(x => x.Nome == "Lobo") is { } lobo)
         {
@@ -356,15 +397,15 @@ public static class Exemplos
             foreach (var p in todos.Where(x => x.Nome == quem))
                 foreach (var n in nomes) if (skills.Any(x => x.Nome == n) && !p.SkillIds.Contains(K(n).Id)) p.SkillIds.Add(K(n).Id);
         }
-        Dar("Bram", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra", "Ímpeto");
+        Dar("Bram", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra", "Ímpeto", "Desafio");
         Dar("Lyra", "Raio de Fogo", "Raio de Gelo", "Mísseis Mágicos", "Onda Trovejante");
         Dar("Kael", "Tiro Certeiro", "Chuva de Flechas", "Chamar o Lobo");
-        Dar("Irmã Sol", "Chama Sagrada", "Curar Ferimentos", "Palavra Curativa");
+        Dar("Irmã Sol", "Chama Sagrada", "Curar Ferimentos", "Palavra Curativa", "Bênção");
         Dar("Goblin Batedor", "Fuga Ágil"); Dar("Goblin", "Fuga Ágil");
         Dar("Goblin Fundeiro", "Fuga Ágil", "Pedrada Atordoante");
         Dar("Xamã Goblin", "Cuspe do Pântano", "Nuvem Venenosa", "Curar Ferimentos");
         Dar("Orc Brutamontes", "Investida Brutal", "Fúria Orc"); Dar("Orc", "Investida Brutal", "Fúria Orc");
-        Dar("Lobo", "Mordida que Derruba");
+        Dar("Lobo", "Mordida que Derruba", "Uivo Aterrorizante");
         Dar("Aranha Gigante", "Teia", "Picada Venenosa");
         Dar("Ogro", "Investida Brutal");
         Dar("Chefe Goblin", "Grito de Guerra", "Fuga Ágil", "Golpe Poderoso");
@@ -462,7 +503,8 @@ public static class Exemplos
         "Adaga Curva", "Maça Benta", "Funda", "Gibão de Couro", "Cota de Malha", "Placas Antigas", "Escudo de Carvalho" };
     private static readonly HashSet<string> SkillsNaCriacao = new() { "Raio de Fogo", "Raio de Gelo", "Chama Sagrada", "Mísseis Mágicos",
         "Onda Trovejante", "Curar Ferimentos", "Palavra Curativa", "Golpe Poderoso", "Retomar o Fôlego", "Grito de Guerra", "Ímpeto",
-        "Tiro Certeiro", "Chuva de Flechas" };
+        "Tiro Certeiro", "Chuva de Flechas", "Chicote de Espinhos", "Bênção", "Perdição", "Causar Medo", "Vigor Sombrio",
+        "Golpe Habilidoso", "Desafio", "Empurrão de Escudo", "Pele de Ferro" };
 
     /// <summary>Marca o básico (armas, armaduras, escudo e as skills de herói) como liberado na criação. Monstros e itens raros, não.</summary>
     public static void LiberarNaCriacao(Mesa m)
@@ -471,8 +513,33 @@ public static class Exemplos
         foreach (var s in m.Skills.Where(s => SkillsNaCriacao.Contains(s.Nome) && !s.Proposta)) s.NaCriacao = true;
     }
 
+    /// <summary>Mesmo que um "S(...) { ... }" com campos que o atalho não tem.</summary>
+    private static Skill Com(Skill s, Action<Skill> mudar) { mudar(s); return s; }
+
+    /// <summary>
+    /// Ajuste 5: mesas antigas ganham as skills de exemplo novas (pelo nome, sem dar a ninguém) e as de antes recebem
+    /// as peças novas, mas só onde ainda estão como vieram (o que o mestre mexeu fica como ele deixou).
+    /// </summary>
+    public static void RepaginarSkills(Mesa m)
+    {
+        var dnd = m.Skills.Where(s => s.Sistema == Sistemas.Dnd && !s.Proposta).ToList();
+        Skill? Ach(string nome) => dnd.FirstOrDefault(s => s.Nome == nome);
+        if (Ach("Mísseis Mágicos") is { Projeteis: 1, Quantidade: 3, Faces: 4 } mm) { mm.Quantidade = 1; mm.Projeteis = 3; mm.Espalhar = true; mm.VisualCor ??= "#b48cff"; }
+        if (Ach("Onda Trovejante") is { Empurrar: 0 } ot) { ot.Empurrar = 2; ot.VisualForma ??= "onda"; }
+        if (Ach("Raio de Gelo") is { } rg) rg.VisualForma ??= "feixe";
+        if (Ach("Relâmpago") is { } re) re.VisualForma ??= "feixe";
+        if (Ach("Chama Sagrada") is { } cs) cs.VisualForma ??= "meteoro";
+        if (Ach("Teia") is { Condicao: "lento" } te) te.Condicao = "preso";
+        var novas = SkillsDndExemplo(m).Where(s => !m.Skills.Any(x => x.Nome == s.Nome && x.Sistema == Sistemas.Dnd)).ToList();
+        m.Skills.AddRange(novas);
+        LiberarNaCriacao(m);
+        if (novas.Count > 0)
+            MotorCombate.Registrar(m, "sistema", $"✨ {novas.Count} skills novas chegaram em Preparar → Skills (Bênção, Invisibilidade, Toque Vampírico...). " +
+                "Mísseis Mágicos, Onda Trovejante e Teia ganharam as peças novas do construtor.");
+    }
+
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 4;
+    public const int AjustesAtuais = 5;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -505,6 +572,8 @@ public static class Exemplos
         // 3 (14/12/2026): maestria de armas: as armas que já existem ganham a do SRD pelo nome
         if (m.AjustesFeitos < 3) MaestriasPadrao(m);
         if (m.AjustesFeitos < 4) Caderno.Migrar(m);
+        // 5 (15/12/2026): skills de exemplo repaginadas com as peças novas do construtor
+        if (m.AjustesFeitos < 5 && m.Sistema == Sistemas.Dnd) RepaginarSkills(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

@@ -70,6 +70,8 @@ public static class Visao
             m.Ambiente,
             Topicos = mestre ? m.Topicos : null,
             m.Lados,
+            // a loja fechada não existe para os jogadores
+            Loja = mestre || m.Loja.Aberta ? m.Loja : null,
             MapasSalvos = mestre ? m.MapasSalvos : null,
             m.Sistema,
             m.SorteSuave,

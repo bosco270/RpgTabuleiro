@@ -110,6 +110,11 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   acelerado) com regra e visual; cura com escudo/limpar/reviver; dano com roubo de vida, empurrar/puxar e vários
   projéteis (espalhados ou não); formas novas (dardo, feixe, cai do céu, onda) e golpe de arma por tipo (corte em arco,
   estocada, pancada). Fica para depois: concentração e reações (Escudo, Contramágica) e o efeito encadeado.
+- Skills de exemplo repaginadas (15/12, ajuste 5): as clássicas ganharam as peças novas e entraram 20 novas (controle,
+  proteção, roubo de vida, projéteis...). Mesa velha ganha as que faltam sem perder o que o mestre mexeu.
+- Loja (15/12): aba ao lado de Tabuleiro e Jornada, o mestre arrasta do catálogo, põe preço/estoque e abre; jogador
+  compra com o ouro do herói (item na mochila, skill aprendida). Simples de propósito: sem vender de volta, sem
+  vendedores diferentes por lugar. Se fizer falta, dá para acrescentar depois.
 
 *Construtor de skills*
 - Página própria para o construtor, com um **mini tabuleiro de teste** ao lado: um mapa genérico com um conjurador e

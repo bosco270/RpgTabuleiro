@@ -237,6 +237,9 @@ function Sessao() {
       <ul>
         <li><strong>Desfazer</strong> (<K>Ctrl</K>+<K>Z</K>): voltou atrás, sem drama.</li>
         <li><strong>Testes de atributo</strong> com dificuldade (CD) e <strong>vantagem/desvantagem</strong> na próxima rolagem de alguém.</li>
+        <li><strong>🛒 Loja</strong> (ao lado de Tabuleiro e Jornada): arraste equipamentos, consumíveis e skills do catálogo para a loja
+          (ou use o ＋), ponha o preço em ouro e, se quiser, quantos tem. Os jogadores só veem a aba quando você marca "Aberta"; eles compram
+          com o ouro do herói: item vai para a mochila, skill o herói aprende na hora. Não dá para comprar no meio da luta.</li>
         <li><strong>📋 Sessão</strong> (primeira aba do painel, ao preparar e ao jogar): o checklist do que falta (herói sem skill,
           encontro sem saque, proposta esperando, sessão sem data...), as notas fixadas do caderno, onde o grupo está com as lutas
           prontas para carregar, o que espera no baú e um <strong>NPC rápido</strong>.</li>

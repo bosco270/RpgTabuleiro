@@ -119,7 +119,8 @@ public partial class MotorCombate(Dados dados)
         {
             var e = c.Estado(a.Id);
             e.Buffs.RemoveAll(b => b.Nome == s.Nome); // mesmo buff não acumula: renova
-            e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
+            // valor 0 = a skill só deixa a condição (Bênção, Invisibilidade): não cria buff de atributo
+            if (s.Quantidade != 0) e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
                 NovoNoTurno = a.Id == c.AtualId && s.Quantidade > 0 });
             resumo.Add((a.Nome, Narrador.Buffs(e)));
         }

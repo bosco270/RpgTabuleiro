@@ -609,8 +609,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
       {!ehTele && (
         <div className="linha">
           {ehBuff ? (
-            <label>Valor do buff (±{lim.buffValorMax})<input type="number" min={-lim.buffValorMax} max={lim.buffValorMax} value={s.quantidade}
-              onChange={(e) => muda("quantidade", Math.max(-lim.buffValorMax, Math.min(lim.buffValorMax, Number(e.target.value))))} /></label>
+            <label title="0 = não mexe no atributo: a skill só deixa a condição escolhida abaixo (Bênção, Invisibilidade)">Valor do buff (±{lim.buffValorMax}, 0 = só a condição)<input type="number" min={-lim.buffValorMax} max={lim.buffValorMax} value={s.quantidade}
+              onChange={(e) => muda("quantidade", Math.max(-lim.buffValorMax, Math.min(lim.buffValorMax, Number(e.target.value) || 0)))} /></label>
           ) : s.usaArma && s.categoria === "Dano" ? (
             <p className="sutil">Dado, atributo e alcance: os da arma que estiver na mão na hora (sem arma, punhos).</p>
           ) : (

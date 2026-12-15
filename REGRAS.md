@@ -369,3 +369,20 @@ boneco mostra a condição no corpo.
 - **O que voa**: bola, dardo, flecha, raio, feixe (linha que acende), cai do céu, onda (sai de quem usa) ou nada.
 - **Golpe de arma** na tela: espada e machado cortam em arco, lança e adaga estocam, maça e martelo dão pancada. Vem
   do nome da arma.
+
+
+## Loja
+
+A aba 🛒 Loja fica ao lado de Tabuleiro e Jornada. O mestre arrasta para ela o que quiser vender (equipamento,
+consumível ou skill), define o preço em ouro e, se quiser, o estoque (vazio = não acaba). Os jogadores só veem a aba
+quando o mestre marca "Aberta". Eles compram com o ouro do herói: item vai para a mochila; skill o herói aprende na hora
+(quem já sabe não compra de novo). Durante a luta, quem está no combate não compra. Toda compra aparece na crônica.
+
+## Skills que já vêm na mesa
+
+Toda mesa D&D (até a limpa) traz as skills de exemplo. Além das clássicas de ataque e cura, vêm as que usam as peças
+novas: Mísseis Mágicos (3 dardos espalhados), Raio Ardente (3 raios), Chicote de Espinhos (puxa), Onda Trovejante
+(empurra), Toque Vampírico (rouba vida), Bênção, Perdição, Causar Medo, Invisibilidade, Cegueira, Silêncio, Velocidade,
+Vigor Sombrio e Pele de Ferro (escudo), Restauração Menor (tira condições), Revivificar, Golpe Habilidoso (arma com
+vantagem), Desafio (provoca), Empurrão de Escudo e, para monstros, Teia (prende) e Uivo Aterrorizante. Skill de
+controle sem dado (valor do buff 0) só deixa a condição.

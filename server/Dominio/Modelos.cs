@@ -75,6 +75,8 @@ public class Mesa
     public List<TopicoNotas> Topicos { get; set; } = new();
     /// <summary>Lados do combate criados pelo mestre, além de Heróis e Inimigos.</summary>
     public List<Lado> Lados { get; set; } = new();
+    /// <summary>A loja: o mestre põe o que quiser e abre quando o grupo encontra um vendedor.</summary>
+    public Loja Loja { get; set; } = new();
     /// <summary>
     /// Sempre "dnd". O padrão "legado" fica só para reconhecer arquivo antigo (sem o campo) e convertê-lo
     /// ao carregar (RegrasDnd.ConverterLegado); o motor do Legado saiu do jogo.
@@ -666,6 +668,26 @@ public class Comentario
     public string? Cor { get; set; }
     public string Texto { get; set; } = "";
     public DateTime Quando { get; set; } = DateTime.UtcNow;
+}
+
+public class Loja
+{
+    /// <summary>Fechada = os jogadores nem veem a aba.</summary>
+    public bool Aberta { get; set; }
+    public string Nome { get; set; } = "Loja";
+    public List<ItemLoja> Itens { get; set; } = new();
+}
+
+public class ItemLoja
+{
+    public int Id { get; set; }
+    /// <summary>equipamento, consumivel ou skill</summary>
+    public string Tipo { get; set; } = "equipamento";
+    public int RefId { get; set; }
+    /// <summary>Em ouro.</summary>
+    public int Preco { get; set; }
+    /// <summary>Quantos ainda tem (null = não acaba).</summary>
+    public int? Estoque { get; set; }
 }
 
 public class TopicoNotas

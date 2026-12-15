@@ -255,6 +255,8 @@ export interface Mesa {
   topicos?: TopicoNotas[] | null;
   /** Lados do combate criados pelo mestre, além de Heróis e Inimigos. */
   lados?: Lado[];
+  /** A loja (os jogadores só recebem quando ela está aberta). */
+  loja?: { aberta: boolean; nome: string; itens: ItemLoja[] } | null;
   /** Só o mestre: mapas de batalha guardados. */
   mapasSalvos?: MapaSalvo[] | null;
   /** Jogadores podem propor skills para os próprios personagens. */
@@ -352,3 +354,4 @@ export interface Arquetipo {
 export interface Nota { id: number; titulo: string; texto: string; fixada: boolean }
 export interface TopicoNotas { id: number; nome: string; notas: Nota[] }
 export interface Lado { id: string; nome: string; cor: string }
+export interface ItemLoja { id: number; tipo: "equipamento" | "consumivel" | "skill"; refId: number; preco: number; estoque: number | null }
