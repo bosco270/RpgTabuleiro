@@ -251,7 +251,7 @@ cd tests
 dotnet run
 ```
 
-São 96 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
+São mais de 120 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
 condições, superfícies (lama e quem atravessa), invocação, saque, resumo, baú, a conversão das mesas antigas e as regras de combate (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
 descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de

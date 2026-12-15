@@ -3,12 +3,14 @@
 O que falta fazer, as decisões que guiam o projeto e o que já foi feito.
 As regras em si estão no [REGRAS.md](REGRAS.md).
 
-## Onde paramos (08/12/2026)
+## Onde paramos (15/12/2026)
 
-O D&D está jogável de ponta a ponta, e a grande decisão sobre classes foi tomada (veja Decisões): **nada de classes
-obrigatórias**. A progressão fica na ficha, os arquétipos são modelos opcionais, e as skills continuam livres,
-criadas pela mesa e agora também propostas pelos jogadores. As superfícies viraram controle de área de verdade
-(pegam quem atravessa, e a lama é terreno difícil). O Legado saiu do código: o jogo é só D&D. Os 84 testes passam.
+O jogo é só o sistema inspirado no 5e, sem classes obrigatórias, e o tabuleiro em PixiJS é o único. Já estão feitos a
+assistência ao mestre (caderno, gerador de NPC, checklist, painel da sessão), os lados do combate, a maestria de
+armas, as condições no corpo, a primeira leva do construtor de skill (vantagem, ícone, 9 condições novas, escudo,
+roubo de vida, empurrão, vários projéteis, efeitos novos), as skills de exemplo repaginadas e a loja. Os 126 testes
+passam. Próximos candidatos (sem ordem fechada): concentração e reações, efeito encadeado, o mini tabuleiro do
+construtor, altura do terreno (falta decidir as regras), uma sessão de teste com jogadores e, por último, os sons.
 
 ## O que falta
 
