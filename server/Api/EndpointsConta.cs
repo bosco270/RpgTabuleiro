@@ -1,0 +1,243 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using RpgTabuleiro.Dominio;
+using RpgTabuleiro.Infra;
+using static RpgTabuleiro.Api.Endpoints;
+
+namespace RpgTabuleiro.Api;
+
+public record CadastroDto(string? Nome, string? Email, string? Senha);
+public record EntrarContaDto(string? Email, string? Senha);
+public record NomeContaDto(string? Nome);
+public record TrocarSenhaDto(string? Atual, string? Nova);
+public record ApagarContaDto(string? Senha);
+public record AceitarConviteDto(string? Cor, string? Skin);
+
+/// <summary>Conta (cadastro, entrar, sair, senha, apagar), administração, "minhas mesas" e convites.</summary>
+public static class EndpointsConta
+{
+    /// <summary>Limite de tentativas por IP nas rotas de senha (veja Program.cs).</summary>
+    public const string LimiteSenha = "senha";
+
+    public static void Mapear(WebApplication app)
+    {
+        var conta = app.MapGroup("/api/conta");
+
+        conta.MapPost("/cadastrar", (CadastroDto dto, HttpContext ctx, Banco db, IConfiguration cfg) => Tratar(async () =>
+        {
+            var email = Contas.ValidarCadastro(dto.Nome, dto.Email, dto.Senha);
+            if (await db.Contas.AnyAsync(c => c.Email == email))
+                throw new RegraException("Já existe uma conta com esse e-mail. Use \"Entrar\".");
+            var c = new Conta { Email = email, Nome = dto.Nome!.Trim(), Admin = EhAdmin(cfg, email) };
+            Contas.DefinirSenha(c, dto.Senha!);
+            db.Contas.Add(c);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) { throw new RegraException("Já existe uma conta com esse e-mail. Use \"Entrar\"."); }
+            await AbrirSessao(ctx, c);
+            return Results.Ok(Resumo(c));
+        })).AllowAnonymous().RequireRateLimiting(LimiteSenha);
+
+        conta.MapPost("/entrar", (EntrarContaDto dto, HttpContext ctx, Banco db, IConfiguration cfg) => Tratar(async () =>
+        {
+            var email = Contas.NormalizarEmail(dto.Email);
+            var c = await db.Contas.FirstOrDefaultAsync(x => x.Email == email);
+            var agora = DateTimeOffset.UtcNow;
+            var r = Contas.Conferir(c, dto.Senha, agora);
+            if (c != null) await db.SaveChangesAsync(); // contador de erros
+            if (r == Contas.Login.Bloqueada) throw new RegraException(Contas.MensagemBloqueio(c!, agora));
+            if (r == Contas.Login.SenhaErrada) throw new RegraException("E-mail ou senha incorretos.");
+            if (!c!.Admin && EhAdmin(cfg, c.Email)) { c.Admin = true; await db.SaveChangesAsync(); }
+            await AbrirSessao(ctx, c);
+            return Results.Ok(Resumo(c));
+        })).AllowAnonymous().RequireRateLimiting(LimiteSenha);
+
+        conta.MapPost("/sair", async (HttpContext ctx) =>
+        {
+            await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.Ok(new { ok = true });
+        }).AllowAnonymous();
+
+        conta.MapGet("/eu", (HttpContext ctx, Banco db) => Tratar(async () => Results.Ok(Resumo(await Eu(ctx, db)))));
+
+        conta.MapPut("/eu", (NomeContaDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
+        {
+            Contas.ValidarNome(dto.Nome);
+            var c = await Eu(ctx, db);
+            c.Nome = dto.Nome!.Trim();
+            await db.SaveChangesAsync();
+            return Results.Ok(Resumo(c));
+        }));
+
+        conta.MapPost("/senha", (TrocarSenhaDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
+        {
+            var c = await Eu(ctx, db);
+            if (Contas.Conferir(c, dto.Atual, DateTimeOffset.UtcNow) != Contas.Login.Ok)
+            {
+                await db.SaveChangesAsync();
+                throw new RegraException("A senha atual não confere.");
+            }
+            Contas.ValidarSenha(dto.Nova);
+            Contas.DefinirSenha(c, dto.Nova!);
+            await db.SaveChangesAsync();
+            await AbrirSessao(ctx, c); // carimbo novo: esta sessão continua, as outras caem
+            return Results.Ok(new { ok = true });
+        })).RequireRateLimiting(LimiteSenha);
+
+        // LGPD: apagar a própria conta, com as mesas dela (os heróis em mesas de outros ficam sem jogador)
+        conta.MapPost("/apagar", (ApagarContaDto dto, HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
+        {
+            var c = await Eu(ctx, db);
+            if (Contas.Conferir(c, dto.Senha, DateTimeOffset.UtcNow) != Contas.Login.Ok)
+            {
+                await db.SaveChangesAsync();
+                throw new RegraException("A senha não confere.");
+            }
+            await store.EsquecerConta(c.Id);
+            db.Contas.Remove(c);
+            await db.SaveChangesAsync();
+            await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.Ok(new { ok = true });
+        })).RequireRateLimiting(LimiteSenha);
+
+        // ------------------------------------------------------------ administração
+        var admin = app.MapGroup("/api/admin");
+
+        admin.MapGet("/contas", (HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
+        {
+            await ExigirAdmin(ctx, db);
+            var lista = await db.Contas.AsNoTracking().OrderBy(c => c.CriadaEm).ToListAsync();
+            return Results.Ok(lista.Select(c => new
+            {
+                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm,
+                Mesas = store.DaConta(c.Id).Count(m => m.DonoId == c.Id),
+                Bloqueada = c.BloqueadaAte > DateTimeOffset.UtcNow
+            }));
+        }));
+
+        // "esqueci a senha" enquanto não há e-mail: o admin gera uma senha provisória e passa para a pessoa
+        admin.MapPost("/contas/{contaId:guid}/senha", (Guid contaId, HttpContext ctx, Banco db) => Tratar(async () =>
+        {
+            await ExigirAdmin(ctx, db);
+            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
+            var senha = Contas.SenhaProvisoria();
+            Contas.DefinirSenha(c, senha);
+            await db.SaveChangesAsync();
+            return Results.Ok(new { senha });
+        }));
+
+        // ------------------------------------------------------------ minhas mesas
+        app.MapGet("/api/mesas", (HttpContext ctx, MesaStore store) => Tratar(() =>
+        {
+            var eu = Contas.IdDe(ctx.User)!.Value;
+            var lista = store.DaConta(eu).OrderByDescending(m => m.CriadaEm)
+                .Select(m => new { m.Id, m.Nome, Papel = m.DonoId == eu ? "mestre" : "jogador" });
+            return Task.FromResult(Results.Ok(lista));
+        }));
+
+        app.MapPost("/api/mesas", (CriarMesaDto dto, HttpContext ctx, MesaStore store) => Tratar(async () =>
+        {
+            var m = await store.Criar(Contas.IdDe(ctx.User)!.Value, dto.Nome, dto.Tipo);
+            return Results.Ok(new { m.Id });
+        }));
+
+        // criar uma mesa nova a partir de um backup
+        app.MapPost("/api/mesas/importar", async (HttpContext ctx, MesaStore store) =>
+        {
+            try
+            {
+                var m = await JsonSerializer.DeserializeAsync<Mesa>(ctx.Request.Body, MesaStore.Json)
+                        ?? throw new RegraException("Arquivo vazio.");
+                var nova = await store.Importar(Contas.IdDe(ctx.User)!.Value, m);
+                return Results.Ok(new { nova.Id });
+            }
+            catch (JsonException) { return Results.BadRequest(new { mensagem = "Esse arquivo não é um backup de mesa." }); }
+            catch (RegraException ex) { return Results.BadRequest(new { mensagem = ex.Message }); }
+        });
+
+        app.MapDelete("/api/mesas/{id}", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
+        {
+            var m = store.Obter(id) ?? throw new KeyNotFoundException();
+            if (!Membro(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode apagar a mesa.");
+            await store.Apagar(id);
+            return Results.Ok(new { ok = true });
+        }));
+
+        app.MapPost("/api/mesas/{id}/sair", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
+        {
+            var m = store.Obter(id) ?? throw new KeyNotFoundException();
+            var q = Membro(m, ctx);
+            if (q.Mestre) throw new RegraException("O mestre não sai da própria mesa. Se quiser, apague a mesa.");
+            await store.SairDaMesa(id, Contas.IdDe(ctx.User)!.Value);
+            return Results.Ok(new { ok = true });
+        }));
+
+        // o mestre troca o link de convite (o antigo para de valer; quem já entrou continua)
+        app.MapPost("/api/mesas/{id}/convite", (string id, HttpContext ctx, MesaStore store) =>
+            Mutacao(store, id, ctx, (m, q) =>
+            {
+                q.ExigirMestre();
+                m.CodigoConvite = Contas.NovoCodigoConvite();
+            }));
+
+        // ------------------------------------------------------------ convites
+        // o que aparece para quem abre o link (antes de entrar ou criar conta)
+        app.MapGet("/api/convites/{id}/{codigo}", (string id, string codigo, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
+        {
+            var m = Convite(store, id, codigo);
+            var dono = await db.Contas.AsNoTracking().Where(c => c.Id == m.DonoId).Select(c => c.Nome).FirstOrDefaultAsync();
+            var q = Identificar(m, ctx);
+            return Results.Ok(new { m.Nome, Mestre = dono ?? "", JaEsta = q.Membro });
+        })).AllowAnonymous();
+
+        app.MapPost("/api/convites/{id}/{codigo}", (string id, string codigo, AceitarConviteDto dto, HttpContext ctx, MesaStore store, Banco db) => Tratar(async () =>
+        {
+            Convite(store, id, codigo);
+            var c = await Eu(ctx, db);
+            await store.Mutar(id, m =>
+            {
+                if (!Contas.MesmoCodigo(m.CodigoConvite, codigo)) throw new KeyNotFoundException();
+                var q = Quem.De(m, c.Id);
+                if (q.Mestre) throw new RegraException("Você é o mestre desta mesa.");
+                if (q.Jogador != null) return; // já estava: só abre a mesa
+                var j = new Jogador
+                {
+                    Id = m.NovoId(), Nome = Limitar(c.Nome, 30), Cor = dto.Cor ?? "#3fa34d",
+                    Skin = dto.Skin ?? "esmeralda", ContaId = c.Id
+                };
+                m.Jogadores.Add(j);
+                MotorCombate.Registrar(m, "sistema", $"🚪 {j.Nome} sentou-se à mesa.");
+            });
+            return Results.Ok(new { ok = true });
+        }));
+    }
+
+    // ================================================================ ajudantes
+
+    private static Mesa Convite(MesaStore store, string id, string codigo)
+    {
+        var m = store.Obter(id);
+        if (m == null || !Contas.MesmoCodigo(m.CodigoConvite, codigo))
+            throw new RegraException("Esse convite não vale mais. Peça um link novo ao mestre.");
+        return m;
+    }
+
+    private static bool EhAdmin(IConfiguration cfg, string email) =>
+        Contas.NormalizarEmail(cfg["AdminEmail"]) is { Length: > 0 } a && a == email;
+
+    private static async Task<Conta> Eu(HttpContext ctx, Banco db) =>
+        await db.Contas.FindAsync(Contas.IdDe(ctx.User) ?? Guid.Empty)
+        ?? throw new UnauthorizedAccessException("Entre na sua conta de novo.");
+
+    private static async Task ExigirAdmin(HttpContext ctx, Banco db)
+    {
+        if (!(await Eu(ctx, db)).Admin) throw new UnauthorizedAccessException("Só o administrador pode fazer isso.");
+    }
+
+    private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin };
+
+    private static Task AbrirSessao(HttpContext ctx, Conta c) =>
+        ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Contas.Sessao(c),
+            new AuthenticationProperties { IsPersistent = true });
+}

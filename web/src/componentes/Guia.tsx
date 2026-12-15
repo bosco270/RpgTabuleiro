@@ -72,12 +72,12 @@ function Jogador() {
     <>
       <h3>Entrar na mesa</h3>
       <ol>
-        <li>Abra o link de convite que o mestre mandou.</li>
-        <li>Clique em <B>Entrar na mesa</B>, escolha seu nome, sua cor e o visual dos seus dados.</li>
+        <li>Abra o link de convite que o mestre mandou. Entre na sua conta ou crie uma (nome, e-mail e senha) e clique em <B>Sentar à mesa</B>.</li>
+        <li>Na mesa, em <B>Meu lugar</B>, escolha sua cor e o visual dos seus dados.</li>
         <li>Em "Seu personagem", escolha um herói que o mestre preparou ou clique em <B>+ Criar meu personagem</B>: nome, aparência,
           estilo de jogo (ou um estilo seu, que o mestre aprova), atributos, equipamento e skills iniciais. Ele começa no nível 1, e o mestre põe no tabuleiro.</li>
       </ol>
-      <p className="sutil">Para voltar depois, basta abrir o mesmo link no mesmo navegador. Para trocar de nome, cor ou personagem, use <B>Meu lugar</B>.</p>
+      <p className="sutil">Para voltar depois, entre na sua conta em qualquer aparelho: a mesa aparece em "Suas mesas". Para trocar de nome, cor ou personagem, use <B>Meu lugar</B>.</p>
 
       <h3>Criar o seu bonequinho com IA</h3>
       <ol>
@@ -180,7 +180,7 @@ function Mestre() {
       <ol>
         <li>Na tela inicial, escolha <B>Mestrar a aventura de apresentação</B> (O Sino de Pedravelha, pronta para jogar, com o roteiro nas notas do mestre)
           ou <B>Criar mesa limpa</B>, para montar o seu mundo do zero.</li>
-        <li>Clique em <B>Link do mestre</B> e guarde esse link num lugar seguro: é ele que abre a mesa como mestre em outro aparelho. <strong>Nunca mande para os jogadores.</strong></li>
+        <li>A mesa fica na sua conta: em outro aparelho, é só entrar com o mesmo e-mail e senha.</li>
         <li>No topo, alterne entre <B>🛠 Preparar</B> (montar a aventura) e <B>⚔️ Jogar</B> (conduzir a sessão).</li>
       </ol>
 
@@ -243,7 +243,8 @@ function Mestre() {
 
       <h3>Chamar os jogadores</h3>
       <p>
-        <B>Copiar convite</B> copia só o link. Em <B>⚙ Ajustes → ✨ Prompts para IA → Personagem</B>, o <B>Copiar convite com o prompt</B> copia o link junto com o texto para eles gerarem o
+        <B>Copiar convite</B> copia só o link: quem abre entra com a própria conta (ou cria uma na hora). Se o link vazar para quem não devia,
+        use <B>Trocar o link de convite</B> na paleta de comandos: o antigo para de valer, e quem já entrou continua. Em <B>⚙ Ajustes → ✨ Prompts para IA → Personagem</B>, o <B>Copiar convite com o prompt</B> copia o link junto com o texto para eles gerarem o
         bonequinho numa IA: é o melhor para mandar no grupo.
       </p>
     </>
@@ -331,7 +332,7 @@ function Duvidas() {
         <dt>A imagem do bonequinho ficou estranha</dt><dd>Peça à IA um fundo verde liso e mais espaço entre as poses. Na janela, a tolerância ajusta o recorte do fundo.</dd>
         <dt>Não ouço nada</dt><dd>Clique no 🔊 do topo. Os volumes de efeitos e ambiente ficam em <B>⚙ Ajustes</B>.</dd>
         <dt>O mapa ficou de lado</dt><dd>Você girou a sua tela com <K>Q</K>/<K>E</K>. Só você vê girado; os outros não mudam.</dd>
-        <dt>Perdi o acesso de mestre</dt><dd>Abra o <B>Link do mestre</B> que você guardou. Sem ele, não dá para recuperar.</dd>
+        <dt>Esqueci a senha</dt><dd>Fale com quem cuida do servidor: ele gera uma senha provisória, e você troca em <B>Minha conta</B> assim que entrar.</dd>
       </dl>
 
       <h3>Atalhos</h3>

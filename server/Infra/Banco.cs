@@ -1,0 +1,72 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace RpgTabuleiro.Infra;
+
+/// <summary>
+/// O banco (PostgreSQL): contas e mesas. A mesa inteira fica num documento jsonb, do jeito que o motor
+/// já trabalha; as colunas ao lado (dono, nome, datas) são para listar e apagar sem abrir o documento.
+/// Imagens enviadas continuam em arquivo no disco (data/uploads/{mesa}).
+/// </summary>
+public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
+{
+    public DbSet<Conta> Contas => Set<Conta>();
+    public DbSet<MesaRegistro> Mesas => Set<MesaRegistro>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Conta>(e =>
+        {
+            e.ToTable("contas");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.Email).HasColumnName("email").HasMaxLength(Infra.Contas.EmailMax).IsRequired();
+            e.HasIndex(x => x.Email).IsUnique();
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(Infra.Contas.NomeMax).IsRequired();
+            e.Property(x => x.SenhaHash).HasColumnName("senha_hash").IsRequired();
+            e.Property(x => x.Admin).HasColumnName("admin");
+            e.Property(x => x.CriadaEm).HasColumnName("criada_em");
+            e.Property(x => x.FalhasSeguidas).HasColumnName("falhas_seguidas");
+            e.Property(x => x.BloqueadaAte).HasColumnName("bloqueada_ate");
+            e.Property(x => x.Carimbo).HasColumnName("carimbo").HasMaxLength(32).IsRequired();
+        });
+        b.Entity<MesaRegistro>(e =>
+        {
+            e.ToTable("mesas");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(16);
+            e.Property(x => x.DonoId).HasColumnName("dono_id");
+            e.HasOne<Conta>().WithMany().HasForeignKey(x => x.DonoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.DonoId);
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(120).IsRequired();
+            e.Property(x => x.Documento).HasColumnName("documento").HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.CriadaEm).HasColumnName("criada_em");
+            e.Property(x => x.AtualizadaEm).HasColumnName("atualizada_em");
+        });
+    }
+}
+
+public class Conta
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Sempre minúsculo e sem espaços nas pontas (Contas.NormalizarEmail).</summary>
+    public string Email { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string SenhaHash { get; set; } = "";
+    public bool Admin { get; set; }
+    public DateTimeOffset CriadaEm { get; set; } = DateTimeOffset.UtcNow;
+    /// <summary>Senhas erradas seguidas; zera ao acertar.</summary>
+    public int FalhasSeguidas { get; set; }
+    public DateTimeOffset? BloqueadaAte { get; set; }
+    /// <summary>Muda quando a senha muda: as sessões abertas com o carimbo antigo caem.</summary>
+    public string Carimbo { get; set; } = Guid.NewGuid().ToString("N");
+}
+
+public class MesaRegistro
+{
+    public string Id { get; set; } = "";
+    public Guid DonoId { get; set; }
+    public string Nome { get; set; } = "";
+    public string Documento { get; set; } = "{}";
+    public DateTimeOffset CriadaEm { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset AtualizadaEm { get; set; } = DateTimeOffset.UtcNow;
+}

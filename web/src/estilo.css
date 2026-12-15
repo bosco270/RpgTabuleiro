@@ -2121,3 +2121,23 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 }
 .loja-quem label { display: flex; align-items: center; gap: 6px; }
 .loja .campo-busca input { background: transparent; color: inherit; border: 0; padding: 0; }
+
+/* ---------- conta: entrar, criar conta, convite, minha conta, admin ---------- */
+.conta-caixa { max-width: 440px; margin: 18px 0 0; width: 100%; }
+.conta-caixa label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.conta-abas { display: flex; gap: 6px; }
+.conta-abas button { flex: 1; padding: 8px; border-radius: var(--raio); border: 1px solid var(--latao-escuro); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.conta-abas button.ativo { background: var(--latao); border-color: var(--latao); color: #111; font-weight: 700; }
+.conta-senha { display: flex; gap: 6px; }
+.conta-senha input { flex: 1; min-width: 0; }
+.conta-perigo { border-color: #6b2a24; }
+.inicio-conta { display: flex; gap: 14px; justify-content: flex-end; align-items: center; font-size: .9rem; }
+.inicio-mesas li .link { margin-left: 8px; }
+.link.perigo { color: #ff9b8f; }
+.link-titulo { color: inherit; text-decoration: none; }
+.ok { color: #8fd49b; }
+.senha-provisoria { font-size: 1.2rem; padding: 2px 8px; user-select: all; }
+.tabela-admin { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.tabela-admin th, .tabela-admin td { padding: 6px 8px; border-bottom: 1px solid var(--latao-escuro); }
+.texto-legal { text-align: left; max-width: 720px; }
+.texto-legal li { margin: 6px 0; }

@@ -95,33 +95,10 @@ jogadores e para o mestre. As regras estão no [REGRAS.md](REGRAS.md): a base do
 
 ---
 
-## Jogar no Windows (sem instalar nada)
-
-Na página de **Releases** do GitHub tem o zip **RpgTabuleiro-x.y.z-windows.zip**. Ele já traz o .NET dentro,
-então não precisa instalar nada.
-
-1. Descompacte numa pasta e dê dois cliques em **RpgTabuleiro.exe**.
-2. O navegador abre a mesa. A janela preta mostra o endereço que os amigos usam na mesma rede ou na mesma VPN de jogo.
-3. Na primeira vez, o Windows avisa que o programa é novo (SmartScreen: "Mais informações" → "Executar assim mesmo")
-   e o Firewall pergunta se libera a rede (marque "Redes privadas").
-
-As mesas ficam na pasta `data`, ao lado do programa. O **LEIA-ME.txt** do zip explica como jogar pela internet
-(VPN de jogo ou abrir a porta 5080 no roteador), backup e troca de versão. A porta muda no `appsettings.json` ("Porta").
-
-**Para publicar uma versão nova** (quem mantém o projeto): crie e suba uma tag. O GitHub Actions roda os testes, monta
-o zip e publica na página de Releases (`.github/workflows/release-windows.yml`).
-
-```bash
-git tag v0.2.0
-git push origin v0.2.0
-```
-
----
-
 ## Instalar num servidor Ubuntu (Docker)
 
-Testado com Ubuntu 22.04/24.04. Qualquer máquina com Docker serve; o projeto não precisa de banco
-de dados: as mesas são arquivos JSON numa pasta.
+Testado com Ubuntu 22.04/24.04. Qualquer máquina com Docker serve. O `docker compose` sobe o jogo e o
+banco (PostgreSQL), onde ficam as contas e as mesas.
 
 ### 1. Instalar o Docker
 
@@ -139,6 +116,8 @@ Mais opções no [guia oficial](https://docs.docker.com/engine/install/ubuntu/).
 ```bash
 git clone https://github.com/bosco270/RpgTabuleiro.git
 cd RpgTabuleiro
+cp .env.exemplo .env
+nano .env        # troque a senha do banco e ponha o seu e-mail em ADMIN_EMAIL
 docker compose up -d --build
 ```
 
@@ -153,10 +132,13 @@ sudo ufw allow 8090/tcp
 
 ### 3. Começar a jogar
 
-1. Na página inicial, escolha a aventura de
-   apresentação (pronta para jogar) ou uma mesa limpa.
-2. Guarde o **link do mestre** (botão "Link do mestre"). É ele que dá acesso de mestre.
-3. Mande para os jogadores o **convite** (botão "Copiar convite").
+1. Crie a sua conta. Com o e-mail do `ADMIN_EMAIL`, ela vira a conta de administrador.
+2. Na página inicial, escolha a aventura de apresentação (pronta para jogar) ou uma mesa limpa.
+   Quem cria a mesa é o mestre dela.
+3. Mande para os jogadores o **convite** (botão "Copiar convite"). Quem abre o link cria a conta e senta à mesa.
+
+Quem esquecer a senha pede ao administrador: em **Minha conta → Administração das contas**, ele gera uma
+senha provisória (ainda não há e-mail de recuperação).
 
 ### Dia a dia
 
@@ -173,13 +155,21 @@ Tudo fica na pasta `data/`, ao lado do `docker-compose.yml`:
 
 ```
 data/
-  mesas/       uma mesa por arquivo JSON
+  banco/       o PostgreSQL: contas e mesas
   uploads/     mapas, imagens de fundo e bonequinhos enviados
+  chaves/      as chaves que assinam o cookie de sessão (sem elas, todo mundo precisa entrar de novo)
   erros.log    erros que aconteceram nas telas dos jogadores (para investigar bugs)
 ```
 
-Para fazer **backup**, copie a pasta `data`. Para restaurar, ponha a pasta de volta e rode
-`docker compose up -d`. Atualizar o projeto não mexe nela.
+Para fazer **backup**, salve uma cópia do banco e a pasta `data` (menos `data/banco`, que muda enquanto roda):
+
+```bash
+docker compose exec -T banco pg_dump -U rpg -Fc rpg > rpg-$(date +%F).dump
+# restaurar num banco vazio:
+docker compose exec -T banco pg_restore -U rpg -d rpg --clean --if-exists < rpg-AAAA-MM-DD.dump
+```
+
+Atualizar o projeto não mexe nos dados: as tabelas novas entram sozinhas quando o servidor sobe.
 
 ### Mudar a porta ou o fuso
 
@@ -188,11 +178,12 @@ No `docker-compose.yml`, troque `"8090:8080"` por `"OUTRA-PORTA:8080"` e o `TZ` 
 
 ### Jogar com amigos de fora da sua rede
 
-O jogo não tem login (veja [Segurança](#segurança)), então o mais tranquilo é **não** abrir a porta
-direto para a internet. Duas opções:
+O jogo tem contas com senha, mas o login precisa de **HTTPS** quando passa pela internet (senão a senha
+viaja aberta). Não abra a porta 8090 direto no roteador. Três opções:
 
 - **VPN entre amigos**, como [Tailscale](https://tailscale.com/) ou ZeroTier: todo mundo acessa o
   servidor como se estivesse na mesma rede.
+- **Link público com HTTPS sem abrir porta**: `tailscale funnel 8090` (Tailscale Funnel) ou um Cloudflare Tunnel.
 - **Domínio com HTTPS** na frente do jogo, com um proxy reverso. Com o [Caddy](https://caddyserver.com/),
   que já cuida do certificado:
 
@@ -218,20 +209,26 @@ direto para a internet. Duas opções:
 
 ## Rodar no PC (para mexer no código)
 
-Precisa do **.NET 8 SDK** e do **Node.js 20+**.
+Precisa do **.NET 8 SDK**, do **Node.js 20+** e de um **PostgreSQL** (o jeito mais fácil é pelo Docker).
 
 ```bash
+# 0) um PostgreSQL para desenvolver (fica na porta 5432)
+docker run -d --name rpg-banco-dev -e POSTGRES_USER=rpg -e POSTGRES_PASSWORD=rpg -e POSTGRES_DB=rpg -p 5432:5432 postgres:17-alpine
+
 # 1) compila a tela uma vez (ela vai para server/wwwroot)
 cd web
 npm install
 npm run build
 
-# 2) sobe o servidor
+# 2) sobe o servidor (a connection string vem do ambiente, nunca do git)
 cd ../server
+export ConnectionStrings__Banco="Host=localhost;Database=rpg;Username=rpg;Password=rpg"
+export AdminEmail="seu@email"
 dotnet run
 ```
 
-Abra **http://localhost:5080**. As mesas ficam em `server/data/`.
+Abra **http://localhost:5080**. As tabelas são criadas sozinhas; imagens enviadas ficam em `server/data/`.
+Mudou o modelo do banco (`Infra/Banco.cs`)? Gere a migração: `dotnet ef migrations add NomeDaMudanca -o Infra/Migracoes`.
 
 ### Mexendo na tela com recarga automática
 
@@ -251,18 +248,19 @@ cd tests
 dotnet run
 ```
 
-São mais de 120 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
+São mais de 130 testes do motor do jogo: distância, caminho, visão, áreas, dados, turnos,
 condições, superfícies (lama e quem atravessa), invocação, saque, resumo, baú, a conversão das mesas antigas e as regras de combate (acerto contra a CA,
 resistência, espaços de magia, usos por descanso, sorte suave, testes contra a morte, ataque em herói caído,
 descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra, espaços de magia por tipo de
-conjurador e arquétipos). Não precisam de pacote extra.
+conjurador e arquétipos) e das regras de conta (senha, trava depois de erros, convite, quem é mestre ou jogador).
+Não precisam de banco.
 
 ---
 
 ## Onde fica cada coisa
 
 ```
-server/                       ASP.NET Core 8 (sem pacotes externos)
+server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
   Dominio/
     Regras.cs                 números gerais (limites de itens e skills, XP, nível máximo)
     RegrasDnd.cs              as contas do D&D (modificador, proficiência, CA, CD, níveis)
@@ -277,13 +275,13 @@ server/                       ASP.NET Core 8 (sem pacotes externos)
     Exemplos.cs               o que vem em toda mesa nova
     Modelos.cs                as classes (Mesa, Personagem, Skill, FichaDnd...)
   Infra/
-    MesaStore.cs              guarda as mesas em JSON, desfazer e tempo real
-    ModoLocal.cs              a versão do Windows: roda da pasta do .exe, mostra os endereços e abre o navegador
-    Visao.cs                  o que cada um recebe (mestre, jogador, visitante)
+    MesaStore.cs              guarda as mesas (no banco), desfazer e tempo real
+    Banco.cs                  as tabelas: contas e mesas (o documento da mesa em jsonb)
+    Contas.cs                 regras de conta: senha (hash), trava por erros, convite
+    Migracoes/                as migrações do banco (EF Core)
+    Visao.cs                  o que cada um recebe (mestre ou jogador)
   Api/                        as rotas /api/...
 tests/                        testes do motor
-release/LEIA-ME.txt           o manual que vai dentro do zip do Windows
-.github/workflows/            o GitHub Actions que monta o zip do Windows a cada tag v*
 web/                          React + TypeScript + Vite
   public/sons/                os sons gravados, a lista (sons.json) e os créditos
   src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...)
@@ -340,6 +338,10 @@ ainda são gerados na hora, e qualquer som sem arquivo cai na versão gerada.
 
 ## Segurança
 
-Não tem login: quem tem o **link do mestre** é mestre, e quem tem o **convite** entra como jogador.
-Não mande o link do mestre para os jogadores. O projeto foi feito para jogar entre amigos; se for
-deixar acessível pela internet, use uma VPN ou um proxy com HTTPS (veja acima) e não divulgue os links.
+- **Contas com senha**: a senha é guardada só como hash (PBKDF2, do ASP.NET Identity). Depois de 5 senhas erradas
+  seguidas, a conta espera (1, 2, 4... até 60 minutos), e cada endereço tem um limite de tentativas por minuto.
+- **Sessão em cookie** `HttpOnly` e `SameSite=Lax`, válida por 30 dias. Trocar a senha derruba as outras sessões.
+- **Quem não está na mesa não vê nada**: nem a mesa, nem o tempo real, nem as imagens. Entra só pelo convite, que
+  tem um código secreto; o mestre pode trocar o link a qualquer hora.
+- Use **HTTPS** quando o jogo passar pela internet (veja "Jogar com amigos de fora da sua rede").
+- Segredos (senha do banco) ficam no `.env`, fora do git.

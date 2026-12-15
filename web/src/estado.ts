@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as signalR from "@microsoft/signalr";
-import { chamar, lerIdentidade } from "./api";
+import { chamar } from "./api";
 import type { EntradaLog, Mesa, Papel } from "./tipos";
 
 /** Sinal "olha aqui!" que alguém fez no tabuleiro ou no mapa. */
@@ -52,8 +52,8 @@ export function useMesa(mesaId: string) {
       setPings((l) => [...l.slice(-8), { ...p, id }]);
       setTimeout(() => setPings((l) => l.filter((x) => x.id !== id)), 2600);
     });
-    // entra com a identidade, para receber a versão certa do estado (mestre vê os segredos)
-    const entrar = () => { const id = lerIdentidade(mesaId); return conexao.invoke("Entrar", mesaId, id.mestre ?? null, id.jogadorToken ?? null); };
+    // o servidor sabe quem é pela sessão e manda a versão certa do estado (mestre vê os segredos)
+    const entrar = () => conexao.invoke("Entrar", mesaId).catch(() => setErro("Você não está nesta mesa. Peça o link de convite ao mestre."));
     conexao.onreconnecting(() => setConectado(false));
     conexao.onreconnected(() => { setConectado(true); entrar(); });
     conexao.onclose(() => setConectado(false));
@@ -71,20 +71,11 @@ export function useMesa(mesaId: string) {
 
   const consumirRolagem = useCallback(() => setNovasRolagens((f) => f.slice(1)), []);
 
-  /** Depois de entrar como jogador, reconecta ao grupo certo. */
-  const reentrar = useCallback(async () => {
-    const c = conexaoRef.current;
-    if (!c || c.state !== signalR.HubConnectionState.Connected) return;
-    const id = lerIdentidade(mesaId);
-    await c.invoke("Entrar", mesaId, id.mestre ?? null, id.jogadorToken ?? null);
-  }, [mesaId]);
-
   const apontar = useCallback((onde: Ping["onde"], x: number, y: number, nome: string, cor: string) => {
     conexaoRef.current?.invoke("Apontar", mesaId, onde, x, y, nome, cor).catch(() => { /* sem conexão */ });
   }, [mesaId]);
 
   return {
-    mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, reentrar, pings, apontar,
-    identidade: lerIdentidade(mesaId),
+    mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, pings, apontar,
   };
 }

@@ -153,7 +153,11 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 Objetivo: deixar a base pronta para o jogo rodar aberto na internet e, se crescer, cobrar por espaço, sem refazer depois.
 O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina sem dor se crescer.
 
-- **Etapa 1: contas** (4 a 6 sessões)
+- **Etapa 1: contas** (4 a 6 sessões). *Código feito em 15/12 (ramo `contas`), em teste antes de ir ao ar:*
+  cadastro/entrar/sair, cookie, PostgreSQL com migrations, mesas no banco, convite com código, "Minhas mesas",
+  sair da mesa, apagar mesa, Minha conta (nome, senha, apagar conta), administração (senha provisória),
+  privacidade. Saiu o "link do mestre" e o modo visitante (só assistir): quem não está na mesa não vê nada.
+  Falta: aprovação do dono, ir ao ar (backup do banco no lugar dos JSON) e o teste de carga.
   - Conta com e-mail e senha. Login pelo cookie de sessão do ASP.NET (httpOnly, Secure, SameSite), **sem JWT**:
     é um site e um servidor só, e o SignalR usa o mesmo cookie. Senha com o hash do ASP.NET Identity e espera
     crescente depois de erros seguidos.

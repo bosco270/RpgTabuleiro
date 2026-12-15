@@ -752,20 +752,6 @@ public static class EndpointsMesa
             }
             return Results.Ok();
         });
-
-        // criar uma mesa nova a partir de um backup
-        app.MapPost("/api/mesas/importar", async (HttpContext ctx, MesaStore store) =>
-        {
-            try
-            {
-                var m = await JsonSerializer.DeserializeAsync<Mesa>(ctx.Request.Body, MesaStore.Json)
-                        ?? throw new RegraException("Arquivo vazio.");
-                var nova = await store.Importar(m);
-                return Results.Ok(new { nova.Id, nova.CodigoMestre });
-            }
-            catch (JsonException) { return Results.BadRequest(new { mensagem = "Esse arquivo não é um backup de mesa." }); }
-            catch (RegraException ex) { return Results.BadRequest(new { mensagem = ex.Message }); }
-        });
     }
 
     // ==================================================================== ajudantes

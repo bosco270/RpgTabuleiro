@@ -28,7 +28,8 @@ pela internet (de preferência numa chamada de voz). Não é uma ferramenta gen�
 ## Regras que não se quebram
 
 - Nenhum dado pessoal em arquivo do repositório: nome de servidor, caminho pessoal, nome de jogador de teste, nome do dono.
-- O **link do mestre** nunca é compartilhado com jogadores, nem exposto em tela de jogador.
+- O **código do convite** (`Mesa.CodigoConvite`) só vai para o mestre (`Visao.cs`). Quem não é membro da mesa não
+  recebe nada dela: nem REST, nem tempo real, nem imagens.
 - `data/` e `server/data/` ficam fora do git (mesas, imagens, erros.log).
 - Segredos (connection strings, chaves) ficam em variável de ambiente ou user-secrets, nunca no git.
 - Manter o crédito do **SRD 5.1 (CC-BY 4.0)** e do **SRD 5.2.1** (maestria de armas) e o aviso "não é produto oficial
@@ -36,22 +37,22 @@ pela internet (de preferência numa chamada de voz). Não é uma ferramenta gen�
 - **Sem IA controlando inimigos.** O mestre joga a vez deles.
 - O giro do mapa é **individual** de cada pessoa (coordenada de tela ≠ coordenada do jogo).
 - **Sons por último**, numa etapa própria.
-- A versão `.exe` do Windows continua **sem login**.
 
 ## Stack e estrutura
 
-- `server/`: ASP.NET Core 8, Minimal APIs e SignalR, **sem pacotes externos**. As mesas ficam em JSON no disco.
+- `server/`: ASP.NET Core 8, Minimal APIs e SignalR, EF Core com PostgreSQL (Npgsql). Contas e mesas ficam no banco
+  (a mesa inteira num documento jsonb, carregada em memória ao subir); imagens enviadas ficam em `data/uploads/{mesa}`.
 - `web/`: React 18, TypeScript, Vite e PixiJS 8 (o tabuleiro está em `web/src/pixi/TabuleiroPixi.tsx`). `npm run build`
   compila para `server/wwwroot/`, que fica fora do git.
 - `tests/`: um console app com um mini-framework próprio (`Teste`, `Igual`, `Verdade`, `Duelo()`, `Ordem(...)`).
-- `release/`: o manual do zip do Windows. O workflow do GitHub Actions monta o zip a cada tag `v*`.
-- Deploy: Docker (`Dockerfile` e `docker-compose.yml`, porta 8090 → 8080, volume `./data:/data`).
+- Deploy: Docker (`Dockerfile` e `docker-compose.yml` com o PostgreSQL, porta 8090 → 8080, volume `./data:/data`,
+  segredos no `.env`, veja `.env.exemplo`). A versão Windows (.exe) foi parada em 15/12/2026.
 
 ## Comandos
 
 ```bash
 cd web && npm install && npm run build        # tsc --noEmit + vite build → server/wwwroot
-cd server && dotnet run                        # http://localhost:5080
+cd server && dotnet run                        # http://localhost:5080 (precisa de ConnectionStrings__Banco, veja o README)
 cd web && npm run dev                          # http://localhost:5173, repassa /api para a 5080
 cd tests && dotnet run                         # testes do motor; a saída mostra ✔/✘ e "N passaram, M falharam."
 docker compose up -d --build                   # sobe a versão de servidor
@@ -66,7 +67,11 @@ Mudou regra: acrescente ou ajuste um teste em `tests/Program.cs`.
   `Mutacao(store, id, ctx, (m, q) => ...)` em `server/Api/Endpoints.cs`. Dentro dele: `q.ExigirMestre()`,
   `q.PodeControlar(p)`, `q.Mestre`. Use `desfazivel: true` em ação de combate (Ctrl+Z do mestre). Erro de regra é
   `RegraException` com uma mensagem em português que vai direto para a tela.
-- O mestre se identifica pelo header `X-Mestre`.
+- **Quem é quem**: login por cookie (`EndpointsConta.cs`, regras em `Infra/Contas.cs`). Na mesa, `Quem.De(mesa, conta)`:
+  o dono (`Mesa.DonoId`) é o mestre; o jogador é o `Jogador` com `ContaId` igual à conta. `Mutacao` e `Membro(...)`
+  recusam quem é de fora com 404. Tudo exige login, menos o que tem `AllowAnonymous` (cadastro, entrar, ver convite).
+- **Banco**: mudou `Infra/Banco.cs`? Gere a migração (`dotnet ef migrations add Nome -o Infra/Migracoes`); ela roda
+  sozinha quando o servidor sobe. Campo novo da mesa não precisa de migração: vai dentro do documento jsonb.
 - **`Infra/Visao.cs` mapeia os campos à mão** para cada pessoa (mestre, jogador, visitante). **Campo novo no modelo
   que a tela precisa → acrescente em `Visao.cs`**, senão ele não chega no cliente. É lá também que se esconde o que o
   jogador não pode ver (NPCs fora da névoa, segredos do wiki, loja fechada etc.).

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { chamar, lembrarMesa, mesasConhecidas, salvarIdentidade } from "../api";
+import { useCallback, useEffect, useState } from "react";
+import { chamar } from "../api";
+import { sair, useConta } from "./Conta";
 import { Dado, SKINS } from "./Dados";
 import { Guia } from "./Guia";
 
@@ -7,17 +8,27 @@ export function Inicio() {
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [criando, setCriando] = useState<"apresentacao" | "limpa" | null>(null);
-  const conhecidas = mesasConhecidas();
   const [guia, setGuia] = useState(false);
+  const { conta } = useConta();
+  const [mesas, setMesas] = useState<{ id: string; nome: string; papel: "mestre" | "jogador" }[] | null>(null);
+  const carregar = useCallback(() => { chamar<typeof mesas>(null, "GET", "/mesas").then(setMesas).catch((e) => setErro((e as Error).message)); }, []);
+  useEffect(carregar, [carregar]);
+
+  const apagar = async (m: { id: string; nome: string }) => {
+    if (!confirm(`Apagar a mesa "${m.nome}" de vez? Heróis, mapas, crônica e imagens somem, para todos. Não dá para desfazer.`)) return;
+    try { await chamar(null, "DELETE", `/mesas/${m.id}`); carregar(); } catch (e) { setErro((e as Error).message); }
+  };
+  const largar = async (m: { id: string; nome: string }) => {
+    if (!confirm(`Sair da mesa "${m.nome}"? Seus heróis ficam lá, sem jogador. Para voltar, peça o convite de novo.`)) return;
+    try { await chamar(m.id, "POST", "/sair"); carregar(); } catch (e) { setErro((e as Error).message); }
+  };
 
   const criar = async (tipo: "apresentacao" | "limpa") => {
     setCriando(tipo);
     setErro(null);
     try {
       const nomeMesa = tipo === "limpa" ? nome : "";
-      const r = await chamar<{ id: string; codigoMestre: string }>(null, "POST", "/mesas", { nome: nomeMesa, tipo });
-      salvarIdentidade(r.id, { mestre: r.codigoMestre });
-      lembrarMesa(r.id, tipo === "apresentacao" ? "O Sino de Pedravelha" : nome || "Mesa sem nome", true);
+      const r = await chamar<{ id: string }>(null, "POST", "/mesas", { nome: nomeMesa, tipo });
       location.href = `/mesa/${r.id}`;
     } catch (ex) { setErro((ex as Error).message); setCriando(null); }
   };
@@ -27,6 +38,11 @@ export function Inicio() {
       <div className="inicio-dados" aria-hidden="true">
         {[20, 12, 8, 6, 4].map((f, i) => <Dado key={f} faces={f} valor={f} skin={SKINS[i]} tamanho={58 - i * 4} />)}
       </div>
+      <nav className="inicio-conta">
+        <span>Olá, <strong>{conta?.nome}</strong></span>
+        <a href="/conta">Minha conta</a>
+        <button className="link" onClick={sair}>Sair</button>
+      </nav>
       <h1>RPG Tabuleiro</h1>
       <p className="inicio-sub">Um jogo de RPG tático de mesa, para jogar com os amigos pelo navegador. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
       <button className="botao inicio-guia" onClick={() => setGuia(true)}>📖 Como funciona? Abrir o guia</button>
@@ -61,19 +77,23 @@ export function Inicio() {
             const r = await fetch("/api/mesas/importar", { method: "POST", headers: { "Content-Type": "application/json" }, body: await arq.text() });
             const d = await r.json();
             if (!r.ok) throw new Error(d.mensagem ?? "Não consegui restaurar.");
-            salvarIdentidade(d.id, { mestre: d.codigoMestre });
-            lembrarMesa(d.id, arq.name.replace(/\.json$/, ""), true);
             location.href = `/mesa/${d.id}`;
           } catch (ex) { setErro((ex as Error).message); }
         }} />
       </label>
 
-      {conhecidas.length > 0 && (
+      {mesas && mesas.length > 0 && (
         <section className="inicio-mesas">
-          <h2>Mesas que você abriu neste navegador</h2>
+          <h2>Suas mesas</h2>
           <ul>
-            {conhecidas.map((m) => (
-              <li key={m.id}><a href={`/mesa/${m.id}`}>{m.nome}</a>{m.mestre && <span className="sutil"> · você é o mestre</span>}</li>
+            {mesas.map((m) => (
+              <li key={m.id}>
+                <a href={`/mesa/${m.id}`}>{m.nome}</a>
+                <span className="sutil"> · {m.papel === "mestre" ? "você é o mestre" : "você joga"}</span>
+                {m.papel === "mestre"
+                  ? <button className="link perigo" onClick={() => apagar(m)}>apagar</button>
+                  : <button className="link" onClick={() => largar(m)}>sair da mesa</button>}
+              </li>
             ))}
           </ul>
         </section>

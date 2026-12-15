@@ -1,11 +1,31 @@
 services:
+  banco:
+    image: postgres:17-alpine
+    container_name: rpg-banco
+    environment:
+      - POSTGRES_USER=rpg
+      - POSTGRES_DB=rpg
+      - POSTGRES_PASSWORD=${PG_SENHA:?Crie o arquivo .env a partir do .env.exemplo}
+    volumes:
+      - ./data/banco:/var/lib/postgresql/data   # contas e mesas
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rpg -d rpg"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
   rpg-tabuleiro:
     build: .
     container_name: rpg-tabuleiro
+    depends_on:
+      banco:
+        condition: service_healthy
     ports:
       - "8090:8080"        # abre em http://IP-DO-SERVIDOR:8090
     environment:
       - TZ=America/Sao_Paulo   # fuso dos horários do log (troque pelo seu)
+      - ConnectionStrings__Banco=Host=banco;Database=rpg;Username=rpg;Password=${PG_SENHA}
+      - AdminEmail=${ADMIN_EMAIL:-}   # quem cadastrar com este e-mail vira administrador
     volumes:
-      - ./data:/data       # mesas (JSON), imagens e erros.log ficam aqui
+      - ./data:/data       # imagens enviadas, chaves da sessão e erros.log
     restart: unless-stopped

@@ -1,25 +1,17 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using RpgTabuleiro.Api;
 using RpgTabuleiro.Dominio;
 using RpgTabuleiro.Infra;
 
-// versão do zip do Windows: roda da pasta do .exe, escuta na rede e abre o navegador (veja Infra/ModoLocal.cs)
-bool modoLocal = ModoLocal.Ativo(args);
-int porta = ModoLocal.Porta();
-if (modoLocal)
-{
-    ModoLocal.IrParaPastaDoPrograma();
-    Console.OutputEncoding = System.Text.Encoding.UTF8; // acentos e molduras certos no console do Windows
-    Console.Title = "RPG Tabuleiro";
-}
-
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-{
-    Args = args,
-    ContentRootPath = modoLocal ? AppContext.BaseDirectory : null
-});
-if (modoLocal) builder.WebHost.UseUrls($"http://0.0.0.0:{porta}");
+var builder = WebApplication.CreateBuilder(args);
+var cfg = builder.Configuration;
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
@@ -30,6 +22,78 @@ builder.Services.AddSignalR().AddJsonProtocol(o =>
     o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
+// ---------------------------------------------------------------- banco (PostgreSQL)
+// a connection string vem do ambiente (ConnectionStrings__Banco), nunca do git
+var conexao = cfg.GetConnectionString("Banco")
+    ?? throw new InvalidOperationException("Falta a variável ConnectionStrings__Banco (endereço do PostgreSQL).");
+builder.Services.AddDbContextFactory<Banco>(o => o.UseNpgsql(conexao));
+builder.Services.AddDbContext<Banco>(o => o.UseNpgsql(conexao));
+
+// ---------------------------------------------------------------- login (cookie de sessão)
+var pastaDados = Path.GetFullPath(cfg["PastaDados"] ?? "data");
+// as chaves que assinam o cookie ficam nos dados: reiniciar o servidor não desloga ninguém
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(pastaDados, "chaves")))
+    .SetApplicationName("RpgTabuleiro");
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = "rpg_sessao";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;                     // outro site não manda pedido com a sessão
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // https pelo link público, http na rede de casa
+        o.ExpireTimeSpan = TimeSpan.FromDays(30);
+        o.SlidingExpiration = true;
+        // é uma API: sem login responde 401 (a tela mostra "Entrar"), em vez de redirecionar
+        o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
+        o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
+        // senha trocada ou conta apagada: a sessão antiga cai
+        o.Events.OnValidatePrincipal = async c =>
+        {
+            var id = Contas.IdDe(c.Principal);
+            var carimbo = c.Principal?.FindFirst(Contas.ClaimCarimbo)?.Value;
+            var db = c.HttpContext.RequestServices.GetRequiredService<Banco>();
+            var atual = id is Guid g
+                ? await db.Contas.AsNoTracking().Where(x => x.Id == g).Select(x => x.Carimbo).FirstOrDefaultAsync()
+                : null;
+            if (atual == null || atual != carimbo)
+            {
+                c.RejectPrincipal();
+                await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
+    });
+// tudo exige login, menos o que for marcado com AllowAnonymous
+builder.Services.AddAuthorization(o =>
+    o.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// quem tenta senha demais pelo mesmo endereço espera (além da espera por conta, em Contas.Espera).
+// LimiteSenhaPorMinuto: só os testes automáticos mudam.
+var limiteSenha = cfg.GetValue("LimiteSenhaPorMinuto", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = 429;
+    o.OnRejected = async (c, t) =>
+        await c.HttpContext.Response.WriteAsJsonAsync(new { mensagem = "Muitas tentativas seguidas. Espere um minuto e tente de novo." }, t);
+    o.AddPolicy(EndpointsConta.LimiteSenha, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = limiteSenha, Window = TimeSpan.FromMinutes(1) }));
+});
+
+// atrás do link público (Tailscale) e do Docker: o endereço e o https verdadeiros vêm nos cabeçalhos X-Forwarded-*
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var rede in new[] { "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16" })
+    {
+        var p = rede.Split('/');
+        o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(p[0]), int.Parse(p[1])));
+    }
+});
+
 builder.Services.AddSingleton<Dados>();
 builder.Services.AddSingleton<MotorCombate>();
 builder.Services.AddSingleton<MesaStore>();
@@ -37,36 +101,43 @@ builder.Services.AddHostedService<TempoDeTurno>();
 
 var app = builder.Build();
 
-// a tela (React já compilado) fica em wwwroot
+// cria ou atualiza as tabelas antes de carregar as mesas
+using (var escopo = app.Services.CreateScope())
+    escopo.ServiceProvider.GetRequiredService<Banco>().Database.Migrate();
+
+app.UseForwardedHeaders();
+
+// a tela (React já compilado) fica em wwwroot: aberta, é ela que pede o login
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// imagens de fundo enviadas pelo mestre
+app.UseAuthentication();
+
+// imagens enviadas: só para quem entrou na conta
 var store = app.Services.GetRequiredService<MesaStore>();
+app.UseWhen(c => c.Request.Path.StartsWithSegments("/uploads"), ramo => ramo.Use(async (c, next) =>
+{
+    if (c.User.Identity?.IsAuthenticated != true) { c.Response.StatusCode = 401; return; }
+    await next();
+}));
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(store.PastaUploads),
     RequestPath = "/uploads"
 });
 
+app.UseRateLimiter();
+app.UseAuthorization();
+
 app.MapHub<MesaHub>("/hub");
 Endpoints.Mapear(app);
 EndpointsMesa.Mapear(app);
+EndpointsConta.Mapear(app);
 
-// versão do Windows: os endereços desta máquina na rede, para o convite não sair com "localhost"
-app.MapGet("/api/rede", () => modoLocal
-    ? Results.Ok(new { Porta = porta, Enderecos = ModoLocal.EnderecosNaRede() })
-    : Results.Ok(new { Porta = 0, Enderecos = new List<string>() }));
+// qualquer outra rota (ex.: /mesa/abc123, /convite/...) abre a tela
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
-// qualquer outra rota (ex.: /mesa/abc123) abre a tela
-app.MapFallbackToFile("index.html");
+app.Run();
 
-if (!modoLocal) { app.Run(); return; }
-
-app.Lifetime.ApplicationStarted.Register(() =>
-{
-    ModoLocal.MostrarBoasVindas(porta, Path.GetDirectoryName(store.PastaUploads)!);
-    ModoLocal.AbrirNavegador($"http://localhost:{porta}");
-});
-try { app.Run(); }
-catch (IOException) { ModoLocal.PortaOcupada(porta); }
+// para os testes e as migrations acharem o Program
+public partial class Program;

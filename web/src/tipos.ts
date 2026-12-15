@@ -230,6 +230,8 @@ export interface Animacao {
 }
 
 export interface Mesa {
+  /** Segredo do link de convite (só o mestre recebe). */
+  codigoConvite?: string | null;
   id: string; nome: string; skinMestre: string; mapa: Mapa;
   /** Névoa ligada: casas que os heróis enxergam agora, juntos (o servidor calcula). */
   visiveis?: Pos[] | null;

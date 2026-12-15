@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
 import type { Modo } from "./Tabuleiro";
-import { chamar as chamarApi, lerIdentidade } from "../api";
+import { chamar as chamarApi } from "../api";
 import { AMBIENTES } from "../jogo/som";
 import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
@@ -264,8 +264,7 @@ export function SecaoAmbiente({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
 
 export function SecaoBackup({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const baixar = async (caminho: string, nome: string) => {
-    const id = lerIdentidade(mesa.id);
-    const r = await fetch(`/api/mesas/${mesa.id}${caminho}`, { headers: { "X-Mestre": id.mestre ?? "" } });
+    const r = await fetch(`/api/mesas/${mesa.id}${caminho}`);
     if (!r.ok) return alert("Não consegui exportar.");
     const url = URL.createObjectURL(await r.blob());
     const a = document.createElement("a"); a.href = url; a.download = nome; a.click();

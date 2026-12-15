@@ -39,7 +39,10 @@ public class Mesa
 {
     public string Id { get; set; } = "";
     public string Nome { get; set; } = "";
-    public string CodigoMestre { get; set; } = "";   // segredo do mestre
+    /// <summary>Conta dona da mesa: é o mestre.</summary>
+    public Guid DonoId { get; set; }
+    /// <summary>Segredo do link de convite. O mestre pode trocar (o link antigo para de valer).</summary>
+    public string CodigoConvite { get; set; } = "";
     public DateTime CriadaEm { get; set; } = DateTime.UtcNow;
     public string SkinMestre { get; set; } = "obsidiana";
 
@@ -212,7 +215,8 @@ public class Jogador
     public string Nome { get; set; } = "";
     public string Cor { get; set; } = "#3fa34d";
     public string Skin { get; set; } = "esmeralda";   // aparência dos dados
-    public string Token { get; set; } = "";           // segredo do jogador
+    /// <summary>Conta de quem joga. Null: a conta foi apagada (o lugar e os heróis ficam na mesa).</summary>
+    public Guid? ContaId { get; set; }
 }
 
 public class Personagem

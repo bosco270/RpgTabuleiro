@@ -1,6 +1,6 @@
 import { Loja } from "./componentes/Loja";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { chamar, lembrarMesa, lerIdentidade, salvarIdentidade } from "./api";
+import { chamar } from "./api";
 import { useMesa } from "./estado";
 import type { EntradaLog, Personagem, Pos } from "./tipos";
 import { som, tocarAmbiente, tocarEntrada } from "./jogo/som";
@@ -12,6 +12,7 @@ import { Bau } from "./componentes/Bau";
 import { CriarPersonagem } from "./componentes/CriarPersonagem";
 import { type AbrirPrompts, JanelaPrompts } from "./componentes/PromptMapa";
 import { Inicio } from "./componentes/Inicio";
+import { Raiz } from "./componentes/Conta";
 import type { Modo } from "./componentes/Tabuleiro";
 import { Log } from "./componentes/Log";
 import { BarraAcoes } from "./componentes/BarraAcoes";
@@ -44,36 +45,19 @@ function anguloNorte(voltas: number, vista: "cima" | "inclinada") {
 }
 
 export default function App() {
-  const m = location.pathname.match(/^\/mesa\/([a-z0-9]+)/i);
-  if (!m) return <Inicio />;
-  return <MesaTela mesaId={m[1].toLowerCase()} />;
+  // a Raiz cuida do login, do convite e das páginas da conta; o resto é o início ou uma mesa
+  return <Raiz>{() => {
+    const m = location.pathname.match(/^\/mesa\/([a-z0-9]+)/i);
+    if (!m) return <Inicio />;
+    return <MesaTela mesaId={m[1].toLowerCase()} />;
+  }}</Raiz>;
 }
 
 interface Aviso { id: number; texto: string; tipo: "erro" | "ok" }
 
 function MesaTela({ mesaId }: { mesaId: string }) {
-  // link do mestre: /mesa/abc#mestre=CODIGO → guarda e limpa da barra de endereço
-  useState(() => {
-    const h = location.hash.match(/mestre=([a-f0-9]+)/i);
-    if (h) {
-      salvarIdentidade(mesaId, { ...lerIdentidade(mesaId), mestre: h[1] });
-      history.replaceState(null, "", location.pathname);
-    }
-    return null;
-  });
-
-  const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, atualizarIdentidade, reentrar, pings, apontar } = useMesa(mesaId);
+  const { mesa, papel, jogadorId, conectado, erro, novasRolagens, consumirRolagem, pings, apontar } = useMesa(mesaId);
   const [somLigado, setSomLigado] = useState(som.ligado);
-  // versão do Windows: quem abriu em "localhost" ganha o endereço da rede no convite (os amigos não entram por localhost)
-  const [origemRede, setOrigemRede] = useState<string | null>(null);
-  useEffect(() => {
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return;
-    fetch("/api/rede").then((r) => r.json()).then((d: { porta: number; enderecos: string[] }) => {
-      if (!d.porta || d.enderecos.length === 0) return;
-      const ip = d.enderecos.find((e) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(e)) ?? d.enderecos[0];
-      setOrigemRede(`http://${ip}:${d.porta}`);
-    }).catch(() => {});
-  }, []);
   const [volume, setVolume] = useState(som.volume);
   const [volumeAmb, setVolumeAmb] = useState(som.volumeAmbiente);
   const [cena, setCena] = useState<"tabuleiro" | "jornada" | "loja">("tabuleiro");
@@ -208,7 +192,6 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     } catch (e) { avisar((e as Error).message); return false; }
   }, [mesaId, avisar]);
 
-  useEffect(() => { if (mesa) lembrarMesa(mesa.id, mesa.nome, papel === "mestre"); }, [mesa?.id, mesa?.nome, papel]);
   useEffect(() => { if (papel === "mestre") setPainelAberto(true); }, [papel]);
   // todo mundo acompanha a cena que o mestre escolheu (dá para espiar a outra)
   useEffect(() => { if (mesa?.cena) setCena(mesa.cena); }, [mesa?.cena]);
@@ -303,13 +286,14 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   // os dados não animam se a pessoa desligou
   useEffect(() => { if (!animar && novasRolagens.length) consumirRolagem(); }, [animar, novasRolagens.length, consumirRolagem]);
 
-  if (erro && !mesa) {
-    return <main className="inicio"><h1>Mesa não encontrada</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
-  }
   // golpe ainda acontecendo na tela: fim de combate e anúncio da vez esperam
   const animando = useAnimando();
   // o tabuleiro desenha a mesa girada; cliques voltam para as casas do jogo
   const mesaNaTela = useMemo(() => (mesa ? girarMesa(mesa, giro) : mesa), [mesa, giro]);
+  // (os hooks ficam todos antes dos "return" abaixo: o React exige a mesma quantidade em toda renderização)
+  if (erro && !mesa) {
+    return <main className="inicio"><h1>Mesa não encontrada</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
+  }
   if (!mesa) return <main className="carregando"><p>Abrindo a mesa…</p></main>;
 
   const selecionado = mesa.personagens.find((p) => p.id === selecionadoId) ?? null;
@@ -367,7 +351,13 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   };
   const mochila = mochilaDe !== null ? mesa.personagens.find((p) => p.id === mochilaDe) : undefined;
 
-  const origemConvite = origemRede ?? location.origin;
+  // convite: só o mestre recebe o código; quem abre o link entra com a própria conta
+  const linkConvite = mesa.codigoConvite ? `${location.origin}/convite/${mesa.id}/${mesa.codigoConvite}` : null;
+  const copiarConvite = () => linkConvite && copiar(linkConvite, "Convite copiado. Quem abrir o link entra com a própria conta.");
+  const trocarConvite = async () => {
+    if (!confirm("Trocar o link de convite? O link antigo para de funcionar. Quem já entrou continua na mesa.")) return;
+    await acao("POST", "/convite", undefined, "Link novo criado. Copie e mande de novo.");
+  };
   const copiar = async (texto: string, msg: string) => {
     try { await navigator.clipboard.writeText(texto); avisar(msg, "ok"); }
     catch { prompt("Copie o link:", texto); }
@@ -417,7 +407,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         c.push({ id: "descansar", grupo: "Mestre", nome: "Descanso longo (todo mundo vivo, inimigos também: vida, espaços de magia e usos de volta)", busca: "descansar curar recuperar", rodar: () => acao("POST", "/descansar", undefined, "Descanso longo") });
       }
       if (mesa.resumo) c.push({ id: "resumo", grupo: "Mestre", nome: "Ver resumo do último combate", rodar: abrirResumo });
-      c.push({ id: "link-mestre", grupo: "Mestre", nome: "Copiar o link do mestre", rodar: () => copiar(`${origemConvite}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!") });
+      c.push({ id: "convite", grupo: "Mestre", nome: "Copiar convite", busca: "link chamar amigos", rodar: copiarConvite });
+      c.push({ id: "convite-novo", grupo: "Mestre", nome: "Trocar o link de convite", busca: "link novo invalidar", rodar: trocarConvite });
       for (const [m, rotulo] of [["preparar", "Preparar"], ["jogar", "Jogar"]] as const)
         for (const [id, icone, nome, dica] of SECOES[m])
           c.push({ id: `sec-${m}-${id}`, grupo: rotulo, nome: `${icone} ${nome}`, busca: `${dica} novo nova criar editar`, rodar: () => usarModoMesa(m, id) });
@@ -432,12 +423,11 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     }
     // mesa e tela
     c.push({ id: "guia", grupo: "Mesa", nome: "Abrir o guia", busca: "ajuda como jogar tutorial manual", rodar: () => abrirGuia() });
-    c.push({ id: "convite", grupo: "Mesa", nome: "Copiar convite", busca: "link chamar amigos", rodar: () => copiar(`${origemConvite}/mesa/${mesa.id}`, origemRede ? `Convite copiado com o endereço da rede (${origemRede}). Para VPN ou internet, veja a janela do programa.` : "Convite copiado") });
     c.push({ id: "cena-tab", grupo: "Mesa", nome: "Ver o tabuleiro", rodar: () => trocarCena("tabuleiro") });
     c.push({ id: "cena-jor", grupo: "Mesa", nome: "Ver a jornada", busca: "mapa mundo carroca", rodar: () => trocarCena("jornada") });
     for (const [id, nome] of [["cronica", "Crônica"], ["diario", "Diário"], ["wiki", "Wiki"], ["mesa", "Mesa (votação, agenda)"]] as const)
       c.push({ id: `lat-${id}`, grupo: "Mesa", nome: `Abrir ${nome}`, busca: "log", rodar: () => { if (preparando) usarModoMesa("jogar"); setAbaLateral(id); } });
-    c.push({ id: "eu", grupo: "Mesa", nome: papel === "visitante" ? "Entrar na mesa" : "Meus dados (nome, cor, dados)", rodar: () => setJanelaEntrar(true) });
+    c.push({ id: "eu", grupo: "Mesa", nome: "Meus dados (nome, cor, dados)", rodar: () => setJanelaEntrar(true) });
     c.push({ id: "vista", grupo: "Tela", nome: vista === "cima" ? "Vista normal (inclinada)" : "Vista precisão (de cima)", atalho: "V", rodar: trocarVista });
     c.push({ id: "tema", grupo: "Tela", nome: tema === "noite" ? "Tema Pergaminho" : "Tema Noite", busca: "cor escuro claro", rodar: trocarTema });
     c.push({ id: "som", grupo: "Tela", nome: somLigado ? "Desligar o som" : "Ligar o som", busca: "audio volume mudo", rodar: () => { const v = !somLigado; setSomLigado(v); som.configurar(v, volume); } });
@@ -445,7 +435,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
     return c;
   };
 
-  const mostrarEntrar = janelaEntrar ?? papel === "visitante";
+  const mostrarEntrar = janelaEntrar ?? false;
   const rolagemAtual = animar ? novasRolagens[0] : undefined;
   const desgirar = (c: Pos) => (mesa ? desgirarPos(c, giro, mesa.mapa.largura, mesa.mapa.altura) : c);
   // mover, posicionar ou teleportar criatura grande: a casa clicada é a ponta do corpo na tela, que vira outra ponta no jogo
@@ -484,11 +474,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         <div className="topo-botoes">
           <button onClick={() => abrirGuia()} title="Como jogar, como mestrar e o que cada botão faz">📖 Guia</button>
           <button className="botao-paleta" onClick={() => setPaleta(true)} title="Procurar qualquer comando (Ctrl+K)">⌘ Comandos <kbd>Ctrl K</kbd></button>
-          <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}`, origemRede ? `Convite copiado com o endereço da rede (${origemRede}). Para VPN ou internet, veja a janela do programa.` : "Convite copiado")}>Copiar convite</button>
-          {papel === "mestre" && (
-            <button onClick={() => copiar(`${origemConvite}/mesa/${mesa.id}#mestre=${lerIdentidade(mesa.id).mestre}`, "Link do mestre copiado — não mande para os jogadores!")}
-              title="Para abrir como mestre em outro aparelho">Link do mestre</button>
-          )}
+          {papel === "mestre" && <button onClick={copiarConvite} title="Link para os amigos entrarem na mesa com a conta deles">Copiar convite</button>}
           <span className="controle-som">
             <button onClick={() => { const v = !somLigado; setSomLigado(v); som.configurar(v, volume); if (v) som.sinoSuaVez(); }}
               aria-pressed={somLigado} title={somLigado ? "Desligar som" : "Ligar som"}>{somLigado ? "🔊" : "🔇"}</button>
@@ -518,7 +504,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
               </div>
             )}
           </span>
-          <button onClick={() => setJanelaEntrar(true)}>{papel === "visitante" ? "Entrar na mesa" : papel === "mestre" ? "Meus dados" : "Meu lugar"}</button>
+          <button onClick={() => setJanelaEntrar(true)}>{papel === "mestre" ? "Meus dados" : "Meu lugar"}</button>
           {papel === "mestre" && !preparando && <button className={painelAberto ? "ligado" : ""} onClick={() => setPainelAberto((v) => !v)}>🧰 Ferramentas</button>}
         </div>
       </header>
@@ -548,7 +534,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
         {prompts && (
           <JanelaPrompts mesa={mesa} papel={papel} meusIds={meus.map((p) => p.id)} inicial={prompts} aoFechar={() => setPrompts(null)}
             aoCopiarConvite={papel === "mestre" ? () => copiar(
-              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui:\n${origemConvite}/mesa/${mesa.id}\n\n` +
+              `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui (crie sua conta, é rapidinho):\n${linkConvite}\n\n` +
               `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
               `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
               `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
@@ -669,15 +655,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
       {mostrarEntrar && (
         <Entrar mesa={mesa} papel={papel} jogadorId={jogadorId}
           aoFechar={() => setJanelaEntrar(false)}
-          aoEntrar={async (nome, cor, skin) => {
-            try {
-              const r = await chamar<{ jogadorId: number; token: string }>(mesaId, "POST", "/entrar", { nome, cor, skin });
-              salvarIdentidade(mesaId, { ...lerIdentidade(mesaId), jogadorToken: r.token, jogadorId: r.jogadorId });
-              await atualizarIdentidade();
-              await reentrar();
-              setJanelaEntrar(true);
-            } catch (e) { avisar((e as Error).message); }
-          }}
+          aoEntrar={async () => { /* hoje se entra pelo link de convite */ }}
           aoAtualizar={async (d) => { await acao("PUT", "/eu", d, "Salvo"); }}
           aoAssumir={async (pid) => { if (await acao("POST", `/personagens/${pid}/assumir`)) setJanelaEntrar(false); }}
           aoSoltar={async (pid) => { await acao("POST", `/personagens/${pid}/soltar`); }}

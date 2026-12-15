@@ -28,6 +28,8 @@ public static class Visao
             m.Id,
             m.Nome,
             m.SkinMestre,
+            // segredo do link de convite: só o mestre recebe
+            CodigoConvite = mestre ? m.CodigoConvite : null,
             m.Mapa,
             // casas que os heróis enxergam agora (a névoa da tela desenha a partir disso)
             Visiveis = visiveis,

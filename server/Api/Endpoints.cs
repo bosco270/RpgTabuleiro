@@ -4,7 +4,6 @@ using RpgTabuleiro.Infra;
 namespace RpgTabuleiro.Api;
 
 public record CriarMesaDto(string Nome, string? Tipo = null);
-public record EntrarDto(string Nome, string? Cor, string? Skin);
 public record EuDto(string? Nome, string? Cor, string? Skin);
 public record PosicaoDto(int? X, int? Y);
 public record AjusteDto(int? Vida);
@@ -36,9 +35,15 @@ public record FixarDto(bool Fixo);
 public record MarcadorDto(string? Tipo, string? Nome);
 public record MoverMarcadorDto(double X, double Y, bool Final);
 
-/// <summary>Quem está fazendo o pedido: o mestre, um jogador ou um visitante.</summary>
+/// <summary>Quem está fazendo o pedido: o mestre (dono da mesa), um jogador ou alguém de fora.</summary>
 public record Quem(bool Mestre, Jogador? Jogador)
 {
+    /// <summary>Quem a conta é nesta mesa. Sem conta ou de fora: nem mestre nem jogador.</summary>
+    public static Quem De(Mesa m, Guid? conta) => conta is not Guid c
+        ? new Quem(false, null)
+        : new Quem(m.DonoId == c, m.Jogadores.FirstOrDefault(j => j.ContaId == c));
+    /// <summary>Faz parte da mesa. Quem é de fora não vê nem mexe em nada (só entra pelo convite).</summary>
+    public bool Membro => Mestre || Jogador != null;
     public bool PodeControlar(Personagem p) => Mestre || (Jogador != null && p.JogadorId == Jogador.Id);
     public void ExigirMestre() { if (!Mestre) throw new UnauthorizedAccessException("Só o mestre pode fazer isso."); }
 }
@@ -50,40 +55,17 @@ public static class Endpoints
         var api = app.MapGroup("/api");
 
         // ----------------------------------------------------------------- mesas
-        api.MapPost("/mesas", async (CriarMesaDto dto, MesaStore store) =>
-        {
-            var m = await store.Criar(dto.Nome, dto.Tipo);
-            return Results.Ok(new { m.Id, m.CodigoMestre });
-        });
-
         var mesa = api.MapGroup("/mesas/{id}");
 
         mesa.MapGet("", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
-            Results.Ok(await store.Ler(id, m => { var q = Identificar(m, ctx); return Visao.Para(m, q.Mestre, q.Jogador?.Id); }))));
+            Results.Ok(await store.Ler(id, m => { var q = Membro(m, ctx); return Visao.Para(m, q.Mestre, q.Jogador?.Id); }))));
 
         mesa.MapGet("/eu", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
             Results.Ok(await store.Ler(id, m =>
             {
-                var q = Identificar(m, ctx);
-                return new { Papel = q.Mestre ? "mestre" : q.Jogador != null ? "jogador" : "visitante", JogadorId = q.Jogador?.Id };
+                var q = Membro(m, ctx);
+                return new { Papel = q.Mestre ? "mestre" : "jogador", JogadorId = q.Jogador?.Id };
             }))));
-
-        mesa.MapPost("/entrar", (string id, EntrarDto dto, MesaStore store) => Tratar(async () =>
-        {
-            if (string.IsNullOrWhiteSpace(dto.Nome)) throw new RegraException("Escolha um nome.");
-            var r = await store.Mutar(id, m =>
-            {
-                var j = new Jogador
-                {
-                    Id = m.NovoId(), Nome = Limitar(dto.Nome, 30), Cor = dto.Cor ?? "#3fa34d",
-                    Skin = dto.Skin ?? "esmeralda", Token = Guid.NewGuid().ToString("N")
-                };
-                m.Jogadores.Add(j);
-                MotorCombate.Registrar(m, "sistema", $"🚪 {j.Nome} sentou-se à mesa.");
-                return new { JogadorId = j.Id, j.Token };
-            });
-            return Results.Ok(r);
-        }));
 
         mesa.MapPut("/eu", (string id, EuDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
@@ -934,13 +916,12 @@ public static class Endpoints
 
     // ================================================================= ajudantes
 
-    public static Quem Identificar(Mesa m, HttpContext ctx)
-    {
-        var mestre = ctx.Request.Headers["X-Mestre"].ToString();
-        var token = ctx.Request.Headers["X-Jogador"].ToString();
-        var j = string.IsNullOrEmpty(token) ? null : m.Jogadores.FirstOrDefault(j => j.Token == token);
-        return new Quem(!string.IsNullOrEmpty(mestre) && mestre == m.CodigoMestre, j);
-    }
+    /// <summary>Quem a sessão (cookie) é nesta mesa.</summary>
+    public static Quem Identificar(Mesa m, HttpContext ctx) => Quem.De(m, Contas.IdDe(ctx.User));
+
+    /// <summary>Como Identificar, mas quem é de fora recebe "mesa não encontrada" (não confirma que ela existe).</summary>
+    public static Quem Membro(Mesa m, HttpContext ctx) =>
+        Identificar(m, ctx) is { Membro: true } q ? q : throw new KeyNotFoundException();
 
     internal static void Controla(Mesa m, Quem q, int personagemId)
     {
@@ -957,7 +938,7 @@ public static class Endpoints
         {
             await store.Mutar(id, m =>
             {
-                acao(m, Identificar(m, ctx));
+                acao(m, Membro(m, ctx));
                 // quem estava na vez caiu ou saiu do tabuleiro durante a ação: a vez passa sozinha
                 if (m.Combate?.Ativo == true) ctx.RequestServices.GetService<MotorCombate>()?.ConferirVez(m);
                 return true;
@@ -970,7 +951,7 @@ public static class Endpoints
         try { return await f(); }
         catch (RegraException ex) { return Results.BadRequest(new { mensagem = ex.Message }); }
         catch (UnauthorizedAccessException ex) { return Results.Json(new { mensagem = ex.Message }, statusCode: 403); }
-        catch (KeyNotFoundException) { return Results.NotFound(new { mensagem = "Mesa não encontrada." }); }
+        catch (KeyNotFoundException) { return Results.NotFound(new { mensagem = "Ela não existe ou você ainda não está nela. Se um amigo te chamou, peça a ele o link de convite." }); }
     }
 
     private static void CopiarPersonagem(Personagem d, Personagem p, Mesa m)
