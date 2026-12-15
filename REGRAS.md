@@ -363,8 +363,9 @@ boneco mostra a condição no corpo.
 - **Cura** pode, em vez de curar: dar um **escudo** (vida temporária, apanha antes da vida até o fim da luta; não soma,
   fica o maior), **tirar as condições ruins** ou **reviver** quem morreu do mesmo lado.
 - **Dano** pode ter **roubo de vida** (25%, metade ou todo o dano volta como cura para quem usou), **empurrar ou puxar**
-  até 4 casas, e, num alvo, **vários projéteis** (cada um rola o próprio acerto e os dados da skill). Com "espalhar",
-  os projéteis vão um por inimigo, começando pelo da mira.
+  até 4 casas, e, num alvo, **vários projéteis**: os dados de dano de todos rolam juntos numa jogada só (3 dardos de
+  1d4 = 3d4) e cada projétil fica com o seu; se a skill tem ataque, cada um rola o próprio acerto. Tudo sai numa linha só
+  da crônica. Normalmente todos vão no alvo mirado; com "espalhar", vão um por inimigo, começando pelo da mira.
 - **Ícone**: o mestre sobe uma imagem (o fundo sai sozinho) que aparece na lista, na ficha e na barra de ações.
 - **O que voa**: bola, dardo, flecha, raio, feixe (linha que acende), cai do céu, onda (sai de quem usa) ou nada.
 - **Golpe de arma** na tela: espada e machado cortam em arco, lança e adaga estocam, maça e martelo dão pancada. Vem
@@ -381,7 +382,7 @@ quando o mestre marca "Aberta". Eles compram com o ouro do herói: item vai para
 ## Skills que já vêm na mesa
 
 Toda mesa D&D (até a limpa) traz as skills de exemplo. Além das clássicas de ataque e cura, vêm as que usam as peças
-novas: Mísseis Mágicos (3 dardos espalhados), Raio Ardente (3 raios), Chicote de Espinhos (puxa), Onda Trovejante
+novas: Mísseis Mágicos (3 dardos no mesmo alvo), Raio Ardente (3 raios), Chicote de Espinhos (puxa), Onda Trovejante
 (empurra), Toque Vampírico (rouba vida), Bênção, Perdição, Causar Medo, Invisibilidade, Cegueira, Silêncio, Velocidade,
 Vigor Sombrio e Pele de Ferro (escudo), Restauração Menor (tira condições), Revivificar, Golpe Habilidoso (arma com
 vantagem), Desafio (provoca), Empurrão de Escudo e, para monstros, Teia (prende) e Uivo Aterrorizante. Skill de

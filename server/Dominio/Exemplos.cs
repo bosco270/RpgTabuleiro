@@ -268,9 +268,9 @@ public static class Exemplos
             // ---------- conjuradores
             S("Raio de Fogo", "Um dardo de chamas atirado com a ponta dos dedos.", D, A, 6, 0, 1, 10, som: "fogo"),
             Com(S("Raio de Gelo", "Um feixe azul-claro que gela os ossos e prende os pés.", D, A, 5, 0, 1, 8, cond: "lento", som: "gelo"), s => s.VisualForma = "feixe"),
-            // três dardos que se espalham pelos inimigos perto da mira, cada um com o seu dado
-            Com(S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo. Dá para mandar todos no mesmo ou espalhar.", D, A, 8, 0, 1, 4, teste: "nenhum", nivel: 1, som: "luz"),
-                s => { s.Projeteis = 3; s.Espalhar = true; s.VisualCor = "#b48cff"; }),
+            // três dardos no mesmo alvo, cada um com o seu dado (3d4 que nunca erram)
+            Com(S("Mísseis Mágicos", "Três dardos de luz que sempre encontram o alvo.", D, A, 8, 0, 1, 4, teste: "nenhum", nivel: 1, som: "luz"),
+                s => { s.Projeteis = 3; s.VisualCor = "#b48cff"; }),
             Com(S("Onda Trovejante", "Um estrondo à sua frente que empurra e machuca quem estiver perto.", D, Co, 3, 3, 2, 8,
                 teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, som: "impacto"), s => { s.Empurrar = 2; s.VisualForma = "onda"; }),
             Com(S("Chicote de Espinhos", "Um cipó cheio de espinhos que agarra e puxa o inimigo para perto.", D, A, 6, 0, 1, 6, at: Atributo.Sab, som: "corte"),
@@ -524,7 +524,7 @@ public static class Exemplos
     {
         var dnd = m.Skills.Where(s => s.Sistema == Sistemas.Dnd && !s.Proposta).ToList();
         Skill? Ach(string nome) => dnd.FirstOrDefault(s => s.Nome == nome);
-        if (Ach("Mísseis Mágicos") is { Projeteis: 1, Quantidade: 3, Faces: 4 } mm) { mm.Quantidade = 1; mm.Projeteis = 3; mm.Espalhar = true; mm.VisualCor ??= "#b48cff"; }
+        if (Ach("Mísseis Mágicos") is { Projeteis: 1, Quantidade: 3, Faces: 4 } mm) { mm.Quantidade = 1; mm.Projeteis = 3; mm.VisualCor ??= "#b48cff"; }
         if (Ach("Onda Trovejante") is { Empurrar: 0 } ot) { ot.Empurrar = 2; ot.VisualForma ??= "onda"; }
         if (Ach("Raio de Gelo") is { } rg) rg.VisualForma ??= "feixe";
         if (Ach("Relâmpago") is { } re) re.VisualForma ??= "feixe";
@@ -539,7 +539,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 5;
+    public const int AjustesAtuais = 6;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -574,6 +574,9 @@ public static class Exemplos
         if (m.AjustesFeitos < 4) Caderno.Migrar(m);
         // 5 (15/12/2026): skills de exemplo repaginadas com as peças novas do construtor
         if (m.AjustesFeitos < 5 && m.Sistema == Sistemas.Dnd) RepaginarSkills(m);
+        // 6: os Mísseis Mágicos voltam a ir todos no alvo mirado (só se ainda estiverem como vieram)
+        if (m.AjustesFeitos < 6 && m.Skills.FirstOrDefault(x => x.Nome == "Mísseis Mágicos" && x.Sistema == Sistemas.Dnd) is
+            { Projeteis: 3, Espalhar: true, Quantidade: 1, Faces: 4 } mm6) { mm6.Espalhar = false; mm6.Historia = "Três dardos de luz que sempre encontram o alvo."; }
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

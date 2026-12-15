@@ -736,7 +736,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
               </select>
             </label>
             {s.formato === "Alvo" && (
-              <label title="Cada projétil rola o próprio acerto e os dados da skill (Mísseis Mágicos: 3 dardos de 1d4+1)">Projéteis
+              <label title="Os dados de todos os projéteis rolam juntos e cada um fica com o seu; com ataque, cada um rola o próprio acerto (Mísseis Mágicos: 3 dardos de 1d4)">Projéteis
                 <input type="number" min={1} max={10} value={s.projeteis ?? 1} onChange={(e) => muda("projeteis", Math.max(1, Math.min(10, Number(e.target.value) || 1)))} />
               </label>
             )}

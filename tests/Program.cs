@@ -639,7 +639,7 @@ Teste("skills de exemplo repaginadas: mesa nova já vem com as peças novas; mes
 {
     var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
     var mm = m.Skills.First(s => s.Nome == "Mísseis Mágicos");
-    Verdade(mm.Projeteis == 3 && mm.Espalhar && mm.Quantidade == 1, "mísseis sem projéteis");
+    Verdade(mm.Projeteis == 3 && !mm.Espalhar && mm.Quantidade == 1, "mísseis deveriam ter 3 projéteis num alvo só");
     foreach (var nome in new[] { "Bênção", "Invisibilidade", "Toque Vampírico", "Revivificar", "Desafio", "Golpe Habilidoso", "Vigor Sombrio" })
         Verdade(m.Skills.Any(s => s.Nome == nome), $"faltou {nome}");
     Verdade(m.Skills.First(s => s.Nome == "Bênção").NaCriacao, "bênção deveria vir liberada na criação");
@@ -652,6 +652,26 @@ Teste("skills de exemplo repaginadas: mesa nova já vem com as peças novas; mes
     Verdade(m.Skills.Any(s => s.Nome == "Bênção") && m.Skills.Any(s => s.Nome == "Invisibilidade"), "o ajuste não trouxe as novas");
     Verdade(mm.Projeteis == 3 && mm.Quantidade == 1, "o ajuste não repaginou os mísseis");
     Igual(1, m.Skills.Count(s => s.Nome == "Bênção"), "bênção repetida:");
+});
+Teste("ajuste 6: mísseis mágicos que vieram espalhando voltam a ir todos no alvo; os mexidos pelo mestre ficam", () =>
+{
+    var m = new Mesa(); Exemplos.Preencher(m); Exemplos.ParaDnd(m);
+    var mm = m.Skills.First(s => s.Nome == "Mísseis Mágicos");
+    mm.Espalhar = true; m.AjustesFeitos = 5;
+    Exemplos.AjustarDados(m);
+    Verdade(!mm.Espalhar, "não voltou para um alvo só");
+    mm.Espalhar = true; mm.Faces = 6; m.AjustesFeitos = 5;
+    Exemplos.AjustarDados(m);
+    Verdade(mm.Espalhar, "mexeu numa skill que o mestre tinha mudado");
+});
+Teste("mísseis mágicos sem espalhar: os três dardos vão no mirado, numa rolagem só", () =>
+{
+    var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+    var s = SkillTeste(25, CategoriaSkill.Dano); s.Quantidade = 1; s.Faces = 1; s.Projeteis = 3; s.Teste = "nenhum"; m.Skills.Add(s); m.Personagem(10)!.SkillIds.Add(25);
+    var alvo = m.Personagem(11)!; int antes = alvo.VidaAtual;
+    motor.UsarSkill(m, 10, 25, new Pos(alvo.X!.Value, alvo.Y!.Value));
+    Igual(antes - 3, alvo.VidaAtual, "os 3 dardos de 1d1 deveriam tirar 3:");
+    Igual(3, m.Combate!.Projeteis.Count(p => p.X == alvo.X && p.Y == alvo.Y), "os 3 dardos deveriam voar para o mirado:");
 });
 Teste("buff sem valor só deixa a condição (Bênção): sem buff de atributo", () =>
 {

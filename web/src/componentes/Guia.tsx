@@ -59,6 +59,9 @@ function Comecar() {
         <dt>Espaço de magia</dt><dd>Uma "carga" para magias mais fortes. Volta no descanso longo.</dd>
         <dt>Usos por descanso</dt><dd>Golpes especiais que dá para usar poucas vezes até descansar.</dd>
         <dt>Descanso curto e longo</dt><dd>Pausas que o mestre dá ao grupo para recuperar vida, magias e usos.</dd>
+        <dt>Condição</dt><dd>Um efeito que dura alguns turnos: envenenado, preso, invisível, amedrontado… O emoji fica em cima da cabeça.</dd>
+        <dt>Escudo</dt><dd>Vida temporária: apanha antes da vida de verdade e some quando a luta acaba.</dd>
+        <dt>Maestria</dt><dd>Um efeito extra da arma que acontece sozinho no ataque, como derrubar ou empurrar o alvo.</dd>
       </dl>
     </>
   );
@@ -89,9 +92,10 @@ function Jogador() {
       <h3>A ficha</h3>
       <ul>
         <li><strong>Atributos:</strong> nos níveis 4, 8, 12, 16 e 19 você ganha 2 pontos. Aparece uma faixa amarela e um <B>+</B> em cada atributo (só fora do combate).</li>
-        <li><strong>Mochila:</strong> equipe arma, armadura, escudo ou uma segunda arma leve (<B>Outra mão</B>). Itens mágicos poderosos pedem <B>Sintonizar</B> (no máximo 3).</li>
+        <li><strong>Mochila:</strong> equipe arma, armadura, escudo ou uma segunda arma leve (<B>Outra mão</B>). Itens mágicos poderosos pedem <B>Sintonizar</B> (no máximo 3).
+          A arma mostra a <strong>maestria</strong> dela, se tiver.</li>
         <li><strong>Consumíveis:</strong> poções, pergaminhos e livros. Um livro de habilidade ensina uma skill nova quando usado.</li>
-        <li><strong>Ouro e XP:</strong> quem dá é o mestre. Ao juntar XP suficiente, o nível sobe sozinho.</li>
+        <li><strong>Ouro e XP:</strong> quem dá é o mestre. Ao juntar XP suficiente, o nível sobe sozinho. O ouro serve na loja.</li>
         <li><strong>Efeitos agora:</strong> condições (envenenado, queimando…) e buffs ativos, com os turnos que faltam.</li>
       </ul>
 
@@ -100,6 +104,13 @@ function Jogador() {
         Skills não vêm de uma classe: elas chegam pela história. Livros, treino, recompensas ou criadas junto com o mestre.
         Se o mestre liberou, aparece na ficha o botão <B>💡 Propor uma skill ao mestre</B>: você monta a skill do seu jeito
         no mesmo construtor do mestre, e ele aprova, ajusta ou recusa.
+      </p>
+
+      <h3>A loja</h3>
+      <p>
+        Quando o mestre abre a loja, aparece a aba <B>🛒 Loja</B> ao lado de <B>⚔️ Tabuleiro</B>. Escolha o herói que vai pagar
+        e clique em <B>Comprar</B> (item vai para a mochila) ou <B>Aprender</B> (a skill entra na ficha na hora). Quem está
+        no meio de uma luta não compra, e skill que o herói já sabe fica apagada.
       </p>
     </>
   );
@@ -131,8 +142,20 @@ function Turno() {
         <li>Magias em área mostram a área antes; magias "só em si mesmo" saem direto ao clicar no botão.</li>
         <li>Na barra, <strong>◆◇</strong> são seus espaços de magia (cheio = livre) e <strong>● 1/2</strong> são usos que sobram até o descanso.</li>
         <li>A partir do nível 5, alguns heróis atacam duas vezes com a mesma ação: o botão mostra quantos ataques sobram.</li>
+        <li>Skills com <strong>vários projéteis</strong> (Mísseis Mágicos, Raio Ardente) rolam todos os dados juntos e tudo sai numa linha só da crônica.</li>
         <li><K>Esc</K> cancela o que você estava mirando.</li>
       </ul>
+
+      <h3>Condições que mudam a luta</h3>
+      <p>O emoji em cima da cabeça mostra a condição, e o boneco muda de cor ou de jeito. Na ficha, em "Efeitos agora", aparecem os turnos que faltam. As que mais pesam:</p>
+      <ul>
+        <li><strong>👻 Invisível:</strong> ataca com vantagem e é difícil de acertar. Acaba quando ele ataca.</li>
+        <li><strong>🎯 Provocado:</strong> só pode atacar quem provocou.</li>
+        <li><strong>🕸️ Preso:</strong> não anda, e fica mais fácil de acertar.</li>
+        <li><strong>🤐 Silenciado:</strong> não usa skills, só as que batem com a arma.</li>
+        <li><strong>✨ Abençoado / 🌑 Amaldiçoado:</strong> +1d4 ou −1d4 nos ataques e nas resistências.</li>
+      </ul>
+      <p className="sutil">A lista completa está no REGRAS.md. Uma skill de cura do tipo <strong>Restauração</strong> tira as condições ruins.</p>
 
       <h3>Se você cair</h3>
       <p>
@@ -173,13 +196,21 @@ function Mestre() {
         <dt>🗡️ Encontros</dt>
         <dd>Lutas prontas: monte o mapa e os inimigos, clique em <B>Salvar o atual</B> e depois carregue com um clique, no Preparar ou no Jogar.</dd>
         <dt>✨ Skills</dt>
-        <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, condição, superfície, som e o limite (truque, espaço de magia ou usos por descanso). Em "Efeito visual" você dá uma cor própria ao efeito e escolhe o que voa até o alvo (▶ Ver mostra antes). As propostas dos jogadores também chegam aqui.</dd>
+        <dd>O construtor: o que faz (dano, cura, buff, teleporte, invocação), o formato (um alvo, explosão, linha, cone ou <strong>desenhar</strong> a área na grade), dados, atributo, som e o limite (truque, espaço de magia ou usos por descanso). As propostas dos jogadores também chegam aqui.
+          <ul>
+            <li><strong>Depois do golpe:</strong> condição nos atingidos (e por quantos turnos), superfície, roubo de vida, empurrar ou puxar e vários projéteis.</li>
+            <li><strong>Rolagem:</strong> ataque normal, com vantagem ou com desvantagem.</li>
+            <li><strong>Cura</strong> também pode dar escudo, tirar condições ruins ou reviver quem morreu.</li>
+            <li><strong>Buff com valor 0</strong> só deixa a condição: é assim que se faz Bênção, Invisibilidade ou Velocidade.</li>
+            <li><strong>Ícone e efeito visual:</strong> suba uma imagem para o botão, dê uma cor própria e escolha o que voa até o alvo (▶ Ver mostra antes).</li>
+          </ul>
+          Toda mesa, até a limpa, já vem com umas 40 skills prontas (ataque, cura, controle, proteção e golpes de monstro) para usar ou copiar.</dd>
         <dt>🎒 Itens</dt>
-        <dd>Armas (uma ou duas mãos, leves, pesadas…), armaduras, escudos, itens mágicos, consumíveis, pergaminhos e livros.</dd>
+        <dd>Armas (uma ou duas mãos, leves, pesadas…, com a <strong>maestria</strong> de cada uma), armaduras, escudos, itens mágicos, consumíveis, pergaminhos e livros.</dd>
         <dt>🗺️ Mapa</dt>
         <dd>Tamanho do tabuleiro, cenário (árvores, muros, pedras, lagos…), clima, névoa e mapas salvos para trocar de lugar entre uma luta e outra.</dd>
         <dt>📒 Mesa</dt>
-        <dd>Sorte suave para quem está começando, propostas de skill dos jogadores, anotações em tópicos (⤢ Expandir abre o caderno, com busca e notas fixadas), backup e biblioteca.</dd>
+        <dd>Regras opcionais (sorte suave para quem está começando, maestria de armas ligada ou não), propostas de skill dos jogadores, anotações em tópicos (⤢ Expandir abre o caderno, com busca e notas fixadas), backup e biblioteca.</dd>
       </dl>
       <p className="sutil">
         A ajuda de equilíbrio (nas skills, itens e fichas) compara com o comum do 5e e avisa quando algo está forte ou
@@ -257,7 +288,8 @@ function Sessao() {
         <li><strong>Ouro, XP e itens:</strong> na mochila de cada personagem, <B>± Ouro</B>, <B>+ XP</B> e <B>Dar item</B>.</li>
       </ul>
       <p className="sutil">
-        A economia é sua: não existe loja automática. Combine os preços na conversa e ajuste o ouro e os itens na mochila.
+        Fora da loja, a economia continua na sua mão: um mercador improvisado, uma recompensa ou um suborno se resolvem com
+        <B>± Ouro</B> e <B>Dar item</B> na mochila.
       </p>
 
       <h3>Quando alguém sobe de nível</h3>
@@ -291,6 +323,9 @@ function Duvidas() {
       <dl className="guia-glossario">
         <dt>Não aparece nenhum personagem para mim</dt><dd>O mestre precisa criar um herói livre. Depois use <B>Meu lugar</B> para escolher.</dd>
         <dt>Não consigo atacar</dt><dd>Você já usou a ação neste turno, o alvo está fora de alcance ou algo bloqueia a visão. A dica sobre o alvo diz qual.</dd>
+        <dt>Não aparece a aba da loja</dt><dd>O mestre ainda não abriu. Ela some quando ele fecha.</dd>
+        <dt>O botão de comprar está apagado</dt><dd>Falta ouro, acabou o estoque, o herói já sabe a skill ou está no meio de uma luta.</dd>
+        <dt>Não consigo atacar quem eu quero</dt><dd>Seu herói está <strong>🎯 provocado</strong>: só pode atacar quem provocou, até essa pessoa cair ou a condição acabar.</dd>
         <dt>Minha magia está apagada</dt><dd>Acabaram os espaços de magia ou os usos. Eles voltam no descanso que o mestre der.</dd>
         <dt>Meu alcance de movimento ficou menor</dt><dd>Tem <B>lama</B> 🟫 no caminho: é terreno difícil, cada casa custa o dobro. Óleo, gelo, veneno e fogo pegam até quem só passa por cima.</dd>
         <dt>A imagem do bonequinho ficou estranha</dt><dd>Peça à IA um fundo verde liso e mais espaço entre as poses. Na janela, a tolerância ajusta o recorte do fundo.</dd>
