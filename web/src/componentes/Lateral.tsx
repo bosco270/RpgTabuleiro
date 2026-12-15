@@ -1,3 +1,4 @@
+import { GeradorNpc } from "./GeradorNpc";
 import { useState } from "react";
 import type { Mesa, Papel, PaginaDiario, Verbete } from "../tipos";
 import { chamar as chamarApi } from "../api";
@@ -129,7 +130,9 @@ export function Wiki({ mesa, papel, chamar }: { mesa: Mesa; papel: Papel; chamar
   const [filtro, setFiltro] = useState("");
   const [busca, setBusca] = useState("");
   const [editando, setEditando] = useState<Verbete | "novo" | null>(null);
+  const [gerando, setGerando] = useState(false);
   const mestre = papel === "mestre";
+  if (gerando && mestre) return <div className="aba-lateral"><h3>🎲 Gerar NPC</h3><GeradorNpc chamar={chamar} aoFechar={() => setGerando(false)} /></div>;
   if (editando) return <FormVerbete mesaId={mesa.id} inicial={editando === "novo" ? null : editando} chamar={chamar} aoFechar={() => setEditando(null)} />;
 
   const lista = mesa.wiki
@@ -146,6 +149,7 @@ export function Wiki({ mesa, papel, chamar }: { mesa: Mesa; papel: Papel; chamar
           {TIPOS_WIKI.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
         </select>
         {mestre && <button className="botao principal" onClick={() => setEditando("novo")}>Novo</button>}
+        {mestre && <button className="botao" onClick={() => setGerando(true)} title="Rola um NPC pronto e salva escondido dos jogadores">🎲 NPC</button>}
       </div>
       {lista.length === 0 && <p className="sutil">{mesa.wiki.length === 0 ? "Nada anotado sobre o mundo ainda." : "Nada encontrado."}</p>}
       {lista.map((v) => (

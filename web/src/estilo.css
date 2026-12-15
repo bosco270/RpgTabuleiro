@@ -1967,3 +1967,40 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
   position: relative; overflow: hidden; border-radius: 6px;
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 45px, rgba(0,0,0,.25) 45px 46px), #2a3324;
 }
+
+/* ===================================================================== GERADOR DE NPC */
+.gerador-npc { display: grid; gap: 10px; }
+.gerador-npc-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.gerador-npc-filtros select { flex: 1 1 120px; min-width: 0; }
+.gerador-npc-ficha { border: 1px solid rgba(201,162,74,.35); border-radius: var(--raio-pequeno); padding: 10px 12px; background: rgba(0,0,0,.18); }
+.gerador-npc-ficha > .sutil { margin: 0 0 6px; }
+.gerador-npc-nome { display: flex; align-items: center; gap: 6px; }
+.gerador-npc-nome input { flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 700; color: var(--latao-claro); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; }
+.gerador-npc-nome input:hover, .gerador-npc-nome input:focus { border-color: var(--latao-escuro); }
+.gerador-npc dl { margin: 0; display: grid; gap: 6px; }
+.gerador-npc dl > div { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: start; }
+.gerador-npc dt { color: var(--latao-claro); font-size: .85rem; padding-top: 2px; }
+.gerador-npc dd { margin: 0; }
+.gerador-npc dl > div.do-mestre dd { font-style: italic; }
+.gerador-npc dl .link { padding: 0 4px; }
+
+/* ===================================================================== PAINEL DA SESSÃO */
+.aba-sessao { display: grid; gap: 14px; }
+.sessao-bloco { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid rgba(201,162,74,.2); }
+.sessao-bloco:last-child { border-bottom: 0; }
+.sessao-bloco h3 { margin: 0; }
+.sessao-bloco h4 { margin: 4px 0 0; font-size: .95rem; }
+.sessao-bloco > .link { justify-self: start; padding-left: 0; }
+.sessao-pronto { margin: 0; color: #7fd08a; }
+.checklist, .sessao-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checklist li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: start; }
+.checklist li.falta .checklist-texto { color: #f0b46a; }
+.checklist .link { padding: 0 4px; white-space: nowrap; }
+.sessao-lista li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sessao-lista li > span { min-width: 0; }
+.nota-fixada { border-left: 3px solid var(--latao); padding: 2px 0 2px 10px; }
+.nota-fixada h4 { margin: 0 0 4px; }
+.nota-fixada-texto { white-space: pre-wrap; max-height: 220px; overflow: auto; font-size: .95rem; line-height: 1.45; }
+.sessao-preparado { align-items: center; justify-content: space-between; }
+.sessao-npc summary { cursor: pointer; list-style: revert; }
+.sessao-npc summary h3 { display: inline; }

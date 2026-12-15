@@ -93,6 +93,12 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const [selecionadoId, setSelecionadoId] = useState<number | null>(null);
   const [painelAberto, setPainelAberto] = useState(false);
   const [bauAberto, setBauAberto] = useState(false);
+  // o painel da sessão (e o checklist) abrem o baú por evento, sem passar estado por tudo
+  useEffect(() => {
+    const abrir = () => setBauAberto(true);
+    window.addEventListener("abrirBau", abrir);
+    return () => window.removeEventListener("abrirBau", abrir);
+  }, []);
   // mestre: Preparar (montar a aventura) × Jogar (sessão). Cada aparelho lembra o seu.
   const [modoMesa, setModoMesa] = useState<ModoMesa>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "preparar" : "jogar"));
   const [abaMestre, setAbaMestre] = useState<Aba>(() => (localStorage.getItem(`rpg-tabuleiro:${mesaId}:modo`) === "preparar" ? "personagens" : "combate"));
@@ -515,7 +521,8 @@ function MesaTela({ mesaId }: { mesaId: string }) {
 
       {papel === "mestre" && (
         <PainelMestre mesa={mesa} chamar={acao} modo={modo} setModo={setModo} aberto={painelAberto} aoFechar={() => setPainelAberto(false)}
-          abrirImagem={setImagemDe} abrirMochila={setMochilaDe} modoMesa={modoMesa} aba={abaMestre} setAba={setAbaMestre} />
+          abrirImagem={setImagemDe} abrirMochila={setMochilaDe} modoMesa={modoMesa} aba={abaMestre} setAba={setAbaMestre}
+          irPara={(a) => usarModoMesa(SECOES[modoMesa].some(([id]) => id === a) ? modoMesa : "preparar", a)} />
       )}
 
       <main className="palco">

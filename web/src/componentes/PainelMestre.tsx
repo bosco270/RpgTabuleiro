@@ -1,3 +1,4 @@
+import { AbaSessao } from "./Sessao";
 import { FORMAS_VISUAL, estiloDaCor, formaDoProjetil } from "../jogo/visual";
 import { todosOsLados } from "../jogo/lados";
 import { useEffect, useRef, useState } from "react";
@@ -17,12 +18,13 @@ import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS, avaliarMagia, custoDnd, des
 import { AbaAoVivo, AbaBestiario, AbaCombate, AbaMesa, ExtrasMapa, ListaConsumiveis, SecaoMapasSalvos, SecaoEncontros } from "./PainelMestreExtras";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
-export type Aba = "combate" | "aovivo" | "personagens" | "arquetipos" | "skills" | "itens" | "bestiario" | "encontros" | "mapa" | "mesa";
+export type Aba = "sessao" | "combate" | "aovivo" | "personagens" | "arquetipos" | "skills" | "itens" | "bestiario" | "encontros" | "mapa" | "mesa";
 export type ModoMesa = "preparar" | "jogar";
 
 /** As seções de cada modo, na ordem do menu (ícone, nome, para que serve). */
 export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
   preparar: [
+    ["sessao", "📋", "Sessão", "Checklist do que falta, notas fixadas e o que está pronto para a próxima sessão"],
     ["personagens", "👥", "Personagens", "Heróis e NPCs da mesa"],
     ["arquetipos", "🧭", "Arquétipos", "Modelos opcionais para montar personagens"],
     ["bestiario", "🐺", "Bestiário", "Modelos de monstros e encontros prontos"],
@@ -33,6 +35,7 @@ export const SECOES: Record<ModoMesa, [Aba, string, string, string][]> = {
     ["mesa", "📒", "Mesa", "Anotações, backup e biblioteca"],
   ],
   jogar: [
+    ["sessao", "📋", "Sessão", "Checklist, notas fixadas, onde o grupo está, lutas prontas, baú e NPC rápido"],
     ["combate", "⚔️", "Combate", "Iniciativa, tempo, testes e condições"],
     ["aovivo", "🎭", "Ao vivo", "Revelar, som, clima, névoa e anotações"],
     ["personagens", "👥", "Personagens", "Fichas, vida e posição"],
@@ -46,13 +49,15 @@ const FACES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
  * O painel do mestre. Em "preparar" é a tela de montar a aventura (menu lateral + formulário);
  * em "jogar" é uma gaveta só com o que se usa durante a sessão.
  */
-export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, abrirImagem, abrirMochila, modoMesa, aba, setAba }: {
+export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, abrirImagem, abrirMochila, modoMesa, aba, setAba, irPara }: {
   mesa: Mesa; chamar: Chamar; modo: Modo; setModo: (m: Modo) => void; aberto: boolean; aoFechar: () => void;
   abrirImagem: (personagemId: number) => void;
   abrirMochila: (personagemId: number) => void;
   modoMesa: ModoMesa;
   aba: Aba;
   setAba: (a: Aba) => void;
+  /** Vai para uma aba, trocando para "preparar" se ela só existe lá (skills, mapa...). */
+  irPara: (a: Aba) => void;
 }) {
   // arquétipos são do D&D
   const secoes = SECOES[modoMesa];
@@ -72,6 +77,7 @@ export function PainelMestre({ mesa, chamar, modo, setModo, aberto, aoFechar, ab
         {modoMesa === "preparar" && (
           <header className="painel-cabeca"><h2>{atual[2]}</h2><p className="sutil">{atual[3]}</p></header>
         )}
+        {atual[0] === "sessao" && <AbaSessao mesa={mesa} chamar={chamar} irPara={irPara} preparando={modoMesa === "preparar"} />}
         {atual[0] === "combate" && <AbaCombate mesa={mesa} chamar={chamar} />}
         {atual[0] === "aovivo" && <AbaAoVivo mesa={mesa} chamar={chamar} modo={modo} setModo={setModo} />}
         {atual[0] === "personagens" && <AbaPersonagens mesa={mesa} chamar={chamar} setModo={setModo} abrirImagem={abrirImagem} abrirMochila={abrirMochila} />}

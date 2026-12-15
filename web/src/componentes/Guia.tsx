@@ -237,6 +237,9 @@ function Sessao() {
       <ul>
         <li><strong>Desfazer</strong> (<K>Ctrl</K>+<K>Z</K>): voltou atrás, sem drama.</li>
         <li><strong>Testes de atributo</strong> com dificuldade (CD) e <strong>vantagem/desvantagem</strong> na próxima rolagem de alguém.</li>
+        <li><strong>📋 Sessão</strong> (primeira aba do painel, ao preparar e ao jogar): o checklist do que falta (herói sem skill,
+          encontro sem saque, proposta esperando, sessão sem data...), as notas fixadas do caderno, onde o grupo está com as lutas
+          prontas para carregar, o que espera no baú e um <strong>NPC rápido</strong>.</li>
         <li><strong>🗝 Baú</strong> (ao lado de Jogar): prepare cenas e segredos antes da sessão (título, texto, imagem) e solte com o <B>▶</B>.
           Na hora você escolhe para quem: todos ou só alguns heróis, com um <strong>teste secreto</strong> opcional (ex.: Sabedoria CD 13).
           Só quem passa vê; quem falha nem fica sabendo que havia algo. O evento pode ter até 3 <strong>botões de escolha</strong>
@@ -263,7 +266,7 @@ function Sessao() {
       <h3>Organizar a campanha</h3>
       <p>
         Ao lado da crônica ficam o <B>Diário</B> (o que aconteceu em cada sessão), a <B>Wiki</B> do mundo (com segredos
-        que só você vê) e <B>Mesa</B> (votação e agenda da próxima sessão).
+        que só você vê; o <B>🎲 NPC</B> rola uma pessoa pronta e salva escondida dos jogadores) e <B>Mesa</B> (votação e agenda da próxima sessão).
       </p>
 
       <h3>Checklist da primeira sessão</h3>

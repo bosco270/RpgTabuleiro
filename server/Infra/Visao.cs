@@ -84,7 +84,9 @@ public static class Visao
             Desfazer = mestre ? desfazer : null,
             m.Testes,
             Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m)).ToList() : null,
-            Encontros = mestre ? m.Encontros.Select(e => new { e.Id, e.Nome, Inimigos = e.Inimigos.Count, e.Mapa.Largura, e.Mapa.Altura }).ToList() : null,
+            Encontros = mestre ? m.Encontros.Select(e => new { e.Id, e.Nome, Inimigos = e.Inimigos.Count, e.Mapa.Largura, e.Mapa.Altura,
+                // o checklist avisa luta que não deixa nada para os heróis
+                TemSaque = e.Inimigos.Any(i => i.Ouro > 0 || i.Inventario.Count > 0) }).ToList() : null,
             m.Votacao,
             m.TempoTurno,
             m.Agenda,

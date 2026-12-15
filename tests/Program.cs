@@ -723,6 +723,7 @@ Teste("aventura de apresentação: lugares, lutas e baú ligados entre si", () =
         Verdade(m.Personagens.All(h => !e.Mapa.Bloqueado(h.X!.Value, h.Y!.Value)), $"herói nasceria em cima de algo em {e.Nome}");
     }
     Verdade(m.Bau.Count == 8 && m.Bau.Any(b => b.Opcoes.Count == 3), "baú incompleto");
+    Verdade(m.Topicos.SelectMany(t => t.Notas).Count(n => n.Fixada) == 1, "o roteiro deveria vir fixado para o painel da sessão");
     Verdade(m.Skills.Any(s => s.Nome == "Badalada Fúnebre") && m.Equipamentos.Any(e => e.Nome == "Medalhão do Sino"), "faltou o chefe ou o item");
     Verdade(m.Bau.Single(b => b.ItemId != null) is { BotaoItem: 0 } ev7 && m.Equipamento(ev7.ItemId!.Value)!.Nome == "Medalhão do Sino", "o medalhão não virou card no baú");
     // mesa limpa

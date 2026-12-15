@@ -254,7 +254,7 @@ export interface Mesa {
   consumiveis: Consumivel[];
   testes: PedidoTeste[];
   modelos: Personagem[] | null;
-  encontros: { id: number; nome: string; inimigos: number; largura: number; altura: number }[] | null;
+  encontros: { id: number; nome: string; inimigos: number; largura: number; altura: number; temSaque?: boolean }[] | null;
   votacao: Votacao | null;
   tempoTurno: number;
   agenda: Agenda;

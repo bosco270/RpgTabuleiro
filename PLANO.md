@@ -104,7 +104,7 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
 *Narrativa*
 - Cenas preparadas: texto de abertura escrito antes e solto com um clique, para todos, com fundo e som.
 - Ganchos e segredos: notas presas a lugares, NPCs e itens, reveladas quando o mestre quiser e levadas ao Diário.
-- Resumo da sessão: a crônica vira um "da última vez em..." que o mestre edita e lê na sessão seguinte.
+- Resumo da sessão (a crônica virando "da última vez em..."): descartado pelo dono em 15/12.
 
 *Construtor de skills*
 - Página própria para o construtor, com um **mini tabuleiro de teste** ao lado: um mapa genérico com um conjurador e
@@ -126,11 +126,16 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   luta junto fica no mesmo lado). NPC no lado Heróis luta com o grupo, enxerga na névoa e não dá XP. Fim: só o lado
   dos Heróis de pé (vitória) ou ele caído inteiro (derrota). Anel na cor do lado só quando a mesa usa lados.
   Lado é do combate, não é a facção do wiki.
-- Gerador de NPC: cria o verbete no wiki já escondido dos jogadores (nome, aparência, jeito, segredo, gancho).
-- Painel da sessão: próximos encontros, NPCs da cena, itens a entregar e notas num lugar só.
+- Gerador de NPC (feito em 15/12): tabelas nossas por povo e gênero (nome, ocupação, aparência, jeito, o que quer,
+  segredo, gancho), rola tudo ou uma linha só e salva no wiki já escondido (o que quer/segredo/gancho vão para o
+  segredo do verbete). Fica no wiki (🎲 NPC) e no painel da sessão.
+- Checklist de preparação (feito em 15/12): heróis sem skill, sem jogador ou caídos, propostas de skill esperando,
+  encontros vazios ou sem saque, tabuleiro sem fundo, lugar da jornada sem tabuleiro, baú vazio, item revelado que
+  ninguém pegou, nenhuma nota fixada, sessão sem data. "Falta" (trava) vem antes de "dica"; cada um tem "Ir".
+- Painel da sessão (feito em 15/12): aba 📋 Sessão, a primeira nos dois modos, com checklist, notas fixadas, onde
+  o grupo está (e o tabuleiro preparado para o lugar), lutas prontas para carregar, o que espera no baú e NPC rápido.
 - Encontro com um clique: monstros posicionados, terreno e saque já ligados ao encontro.
 - Gerador rápido: nome de NPC, taverna, gancho ou saque aleatório para quando o grupo foge do roteiro.
-- Checklist de preparação: herói sem skill, encontro sem saque, mapa sem fundo...
 
 **Abrir para o público (para depois, discutido em 09/12)**
 - Contas com login (JWT curto + renovação em cookie httpOnly), PostgreSQL com EF Core e migrations, mesas guardadas
