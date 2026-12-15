@@ -47,6 +47,7 @@ export function useMesa(mesaId: string) {
       }
       ultimoLog.current = ultimo;
     });
+    conexao.on("apagada", () => { setMesa(null); setErro("O mestre apagou esta mesa."); });
     conexao.on("ping", (p: Omit<Ping, "id">) => {
       const id = Date.now() + Math.random();
       setPings((l) => [...l.slice(-8), { ...p, id }]);

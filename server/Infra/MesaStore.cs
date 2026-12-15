@@ -222,6 +222,7 @@ public class MesaStore
             await banco.Mesas.Where(x => x.Id == id).ExecuteDeleteAsync();
             _mesas.TryRemove(id, out _);
             _desfazer.TryRemove(id, out _);
+            await _hub.Clients.Group(id).SendAsync("apagada"); // quem está com a mesa aberta sai dela
             var pasta = Path.Combine(PastaUploads, id);
             if (Directory.Exists(pasta)) Directory.Delete(pasta, recursive: true);
         }

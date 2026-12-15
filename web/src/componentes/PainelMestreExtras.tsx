@@ -5,6 +5,7 @@ import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../tipos";
 import type { Modo } from "./Tabuleiro";
 import { chamar as chamarApi } from "../api";
+import { ConfirmarDigitando } from "./ConfirmarDigitando";
 import { AMBIENTES } from "../jogo/som";
 import { resumoConsumivel } from "./JanelaMochila";
 import { Retrato } from "./Token";
@@ -262,6 +263,24 @@ export function SecaoAmbiente({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) 
 }
 
 
+/** O fim da aba Mesa: apagar de vez, com "confirmar" digitado. */
+function SecaoApagarMesa({ mesa }: { mesa: Mesa }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <section className="secao zona-perigo">
+      <h3>Apagar a mesa</h3>
+      <p className="sutil">Apaga tudo desta mesa, para todos: heróis, mapas, crônica, anotações e imagens. Baixe o backup acima antes, se quiser guardar.</p>
+      <button className="botao perigo" onClick={() => setAberto(true)}>Apagar esta mesa…</button>
+      {aberto && (
+        <ConfirmarDigitando titulo={`Apagar "${mesa.nome}"?`} botao="Apagar a mesa"
+          texto="Os jogadores perdem o lugar e tudo some. Não dá para desfazer."
+          aoFechar={() => setAberto(false)}
+          aoConfirmar={async () => { await chamarApi(mesa.id, "DELETE", ""); location.href = "/"; }} />
+      )}
+    </section>
+  );
+}
+
 /** Quem está na mesa, o convite e "tirar da mesa". */
 export function SecaoJogadores({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const link = mesa.codigoConvite ? `${location.origin}/convite/${mesa.id}/${mesa.codigoConvite}` : "";
@@ -370,6 +389,7 @@ export function AbaMesa({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
       <SecaoJogadores mesa={mesa} chamar={chamar} />
       <SecaoNotas mesa={mesa} chamar={chamar} linhas={14} />
       <SecaoBackup mesa={mesa} chamar={chamar} />
+      <SecaoApagarMesa mesa={mesa} />
     </div>
   );
 }

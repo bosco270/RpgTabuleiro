@@ -293,7 +293,7 @@ function MesaTela({ mesaId }: { mesaId: string }) {
   const mesaNaTela = useMemo(() => (mesa ? girarMesa(mesa, giro) : mesa), [mesa, giro]);
   // (os hooks ficam todos antes dos "return" abaixo: o React exige a mesma quantidade em toda renderização)
   if (erro && !mesa) {
-    return <main className="inicio"><h1>Mesa não encontrada</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
+    return <main className="inicio"><h1>{erro.includes("apagou") ? "Mesa apagada" : "Mesa não encontrada"}</h1><p className="inicio-sub">{erro}</p><a className="botao" href="/">Voltar para o início</a></main>;
   }
   if (!mesa) return <main className="carregando"><p>Abrindo a mesa…</p></main>;
 

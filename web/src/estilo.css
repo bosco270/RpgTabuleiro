@@ -2146,3 +2146,6 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .lista-jogadores .bolinha { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .lista-jogadores .link { margin-left: auto; }
 .topo-botoes .salvar-lugar { text-decoration: none; }
+.zona-perigo { border: 1px solid #6b2a24; border-radius: var(--raio); padding: 12px; margin-top: 18px; }
+.confirmar-digitando label { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.confirmar-digitando .botao.perigo:disabled { opacity: .45; cursor: not-allowed; }

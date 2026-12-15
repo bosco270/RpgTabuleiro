@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { chamar } from "../api";
 import { sair, useConta } from "./Conta";
+import { ConfirmarDigitando } from "./ConfirmarDigitando";
 import { Dado, SKINS } from "./Dados";
 import { Guia } from "./Guia";
 
@@ -14,10 +15,7 @@ export function Inicio() {
   const carregar = useCallback(() => { chamar<typeof mesas>(null, "GET", "/mesas").then(setMesas).catch((e) => setErro((e as Error).message)); }, []);
   useEffect(carregar, [carregar]);
 
-  const apagar = async (m: { id: string; nome: string }) => {
-    if (!confirm(`Apagar a mesa "${m.nome}" de vez? Heróis, mapas, crônica e imagens somem, para todos. Não dá para desfazer.`)) return;
-    try { await chamar(null, "DELETE", `/mesas/${m.id}`); carregar(); } catch (e) { setErro((e as Error).message); }
-  };
+  const [apagando, setApagando] = useState<{ id: string; nome: string } | null>(null);
   const largar = async (m: { id: string; nome: string }) => {
     if (!confirm(`Sair da mesa "${m.nome}"? Seus heróis ficam lá, sem jogador. Para voltar, peça o convite de novo.`)) return;
     try { await chamar(m.id, "POST", "/sair"); carregar(); } catch (e) { setErro((e as Error).message); }
@@ -90,6 +88,12 @@ export function Inicio() {
 
       </>}
       {erro && <p className="erro">{erro}</p>}
+      {apagando && (
+        <ConfirmarDigitando titulo={`Apagar "${apagando.nome}"?`} botao="Apagar a mesa"
+          texto="Heróis, mapas, crônica, anotações e imagens somem para todos, e os jogadores perdem o lugar. Não dá para desfazer. Se quiser guardar, baixe o backup antes (Preparar → Mesa)."
+          aoFechar={() => setApagando(null)}
+          aoConfirmar={async () => { await chamar(null, "DELETE", `/mesas/${apagando.id}`); setApagando(null); carregar(); }} />
+      )}
 
       {mesas && mesas.length > 0 && (
         <section className="inicio-mesas">
@@ -100,7 +104,7 @@ export function Inicio() {
                 <a href={`/mesa/${m.id}`}>{m.nome}</a>
                 <span className="sutil"> · {m.papel === "mestre" ? "você é o mestre" : "você joga"}</span>
                 {m.papel === "mestre"
-                  ? <button className="link perigo" onClick={() => apagar(m)}>apagar</button>
+                  ? <button className="link perigo" onClick={() => setApagando(m)}>apagar</button>
                   : <button className="link" onClick={() => largar(m)}>sair da mesa</button>}
               </li>
             ))}

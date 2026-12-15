@@ -333,6 +333,8 @@ function Duvidas() {
         <dt>A imagem do bonequinho ficou estranha</dt><dd>Peça à IA um fundo verde liso e mais espaço entre as poses. Na janela, a tolerância ajusta o recorte do fundo.</dd>
         <dt>Não ouço nada</dt><dd>Clique no 🔊 do topo. Os volumes de efeitos e ambiente ficam em <B>⚙ Ajustes</B>.</dd>
         <dt>O mapa ficou de lado</dt><dd>Você girou a sua tela com <K>Q</K>/<K>E</K>. Só você vê girado; os outros não mudam.</dd>
+        <dt>Como apago uma mesa?</dt><dd>No início, em "Suas mesas", clique em <B>apagar</B>, ou dentro da mesa em <B>🛠 Preparar → Mesa → Apagar esta mesa</B>.
+          Para não apagar por engano, é preciso escrever <B>confirmar</B>. Não dá para desfazer: baixe o backup antes, se quiser guardar.</dd>
         <dt>Troquei de aparelho e perdi meu lugar</dt><dd>Se você não salvou o lugar, abra o convite de novo e peça ao mestre o seu herói
           (ele fica na mesa, sem jogador). Para não acontecer de novo, use <B>💾 Salvar meu lugar</B>.</dd>
         <dt>Esqueci a senha</dt><dd>Fale com quem cuida do servidor: ele gera uma senha provisória, e você troca em <B>Minha conta</B> assim que entrar.</dd>
