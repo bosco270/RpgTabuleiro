@@ -486,7 +486,8 @@ public partial class MotorCombate
         return c;
     }
 
-    private List<Personagem> DndSkillDano(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco)
+    /// <param name="dardos">Vários projéteis: alvos tem uma entrada por projétil (pode repetir) e cada um leva o seu grupo de dados.</param>
+    private List<Personagem> DndSkillDano(Mesa m, Personagem p, Skill s, List<Personagem> alvos, string espaco, bool dardos = false)
     {
         var rolagens = new List<Rolagem>();
         var linhas = new List<string>();
@@ -496,7 +497,11 @@ public partial class MotorCombate
         // com a arma equipada, o bônus mágico dela soma no acerto e no dano, como num ataque normal
         int mod = (s.SomaModificador ? RegrasDnd.ModDe(p, s.Atributo, m) : 0) + (arma?.BonusMagico ?? 0);
         // o dano é rolado uma vez para todos (como no D&D); crítico rola os dados extras só para aquele alvo
-        var dano = dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
+        // vários projéteis: todos os dados rolam de uma vez (3 dardos de 1d4 = 3d4) e cada projétil fica com o seu
+        var dano = dardos
+            ? dados.Rolar(s.Quantidade * alvos.Count, s.Faces, 0, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome} ({alvos.Count} projéteis)", skin: SkinDe(m, p))
+            : dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
+        int Base(int k) => dardos ? dano.Finais.Skip(k * s.Quantidade).Take(s.Quantidade).Sum() + mod : dano.Total;
         // golpe (soma o modificador): acerto e CD usam o atributo da própria skill, como um ataque com arma
         int acertoSkill = s.SomaModificador ? RegrasDnd.Prof(p) + mod : RegrasDnd.AcertoMagia(p, m);
         int cdSkill = s.SomaModificador ? 8 + RegrasDnd.Prof(p) + mod : RegrasDnd.Cd(p, m);
@@ -507,15 +512,17 @@ public partial class MotorCombate
             _ => s.UsaArma ? $"ataque {RegrasDnd.Sinal(acertoSkill)} com [{arma?.Nome ?? "Punhos"}]"
                 : s.SomaModificador ? $"ataque {RegrasDnd.Sinal(acertoSkill)} ({Regras.Sigla(s.Atributo)})" : $"ataque de magia {RegrasDnd.Sinal(acertoSkill)}"
         };
-        foreach (var a in alvos)
+        for (int k = 0; k < alvos.Count; k++)
         {
+            var a = alvos[k];
             int valor;
             string linha;
             bool caido = RegrasDnd.Caido(a, m), critou = false;
+            if (dardos && !a.Vivo && !caido) { linhas.Add($"projétil {k + 1}: {a.Nome} já caiu"); continue; }
             if (s.Teste == "resistencia" && caido && s.Resistencia is Atributo.For or Atributo.Des)
             {
                 // desacordado não se esquiva nem resiste com força: falha sozinho
-                valor = dano.Total; cheios.Add(a);
+                valor = Base(k); cheios.Add(a);
                 linha = $"{a.Nome}: está caído, falha sozinho em {Regras.Sigla(s.Resistencia)}: 💥 {valor}";
             }
             else if (s.Teste == "resistencia")
@@ -524,14 +531,14 @@ public partial class MotorCombate
                 var (r, todas, modo) = RolarD20(m, a, RegrasDnd.Resistencia(a, s.Resistencia, m), $"Resistência · {a.Nome}", 0, 0);
                 rolagens.AddRange(todas);
                 bool passou = r.Total >= cd;
-                valor = passou ? (s.MetadeSePassar ? dano.Total / 2 : 0) : dano.Total;
+                valor = passou ? (s.MetadeSePassar ? Base(k) / 2 : 0) : Base(k);
                 if (passou) m.Combate!.Resistiram.Add(a.Id); else cheios.Add(a);
                 linha = $"{a.Nome}: resistência d20 [{r.Naturais[0]}] {RegrasDnd.Sinal(r.Bonus)} = {r.Total} contra CD {cd}" +
                         (passou ? (s.MetadeSePassar ? $" → passou, metade: 💥 {valor}" : " → passou, nada") : $" → falhou: 💥 {valor}");
             }
             else if (s.Teste == "nenhum")
             {
-                valor = dano.Total; cheios.Add(a);
+                valor = Base(k); cheios.Add(a);
                 linha = $"{a.Nome}: 💥 {valor}";
             }
             else
@@ -550,7 +557,7 @@ public partial class MotorCombate
                 if (!acertou) { m.Combate!.Erros.Add(a.Id); valor = 0; }
                 else
                 {
-                    valor = dano.Total;
+                    valor = Base(k);
                     if (critico)
                     {
                         var extra = dados.Rolar(s.Quantidade, s.Faces, piso: PisoSorte(m, p, s.Faces), rotulo: $"Crítico · {s.Nome}", skin: SkinDe(m, p));
@@ -564,14 +571,15 @@ public partial class MotorCombate
             }
             if (valor > 0) impactos.Add((a, Ferir(m, a, valor)));
             if (valor > 0 && caido) linha += FalhaCaido(a, critou).Replace("\n", " ");
-            linhas.Add(linha);
+            linhas.Add(dardos ? $"projétil {k + 1} → {linha}" : linha);
         }
         // na tela: no ataque, primeiro os acertos e depois o dano; na resistência, o dano antes
         if (s.Teste == "ataque") rolagens.Add(dano); else rolagens.Insert(0, dano);
         var texto = $"{(SomDaSkill(s) == "fogo" ? "🔥" : "✨")} {p.Nome} usou [{s.Nome}]!{espaco}\n" +
-                    $"╭─ {comoTesta} · Dano: {dano.Formatado()}{(mod != 0 ? $" {RegrasDnd.Sinal(mod)} = {dano.Total}" : "")}\n" +
+                    (dardos ? $"╭─ {comoTesta} · Dano: {dano.Formatado()} ({s.Quantidade}d{s.Faces}{(mod != 0 ? $" {RegrasDnd.Sinal(mod)}" : "")} por projétil)\n"
+                        : $"╭─ {comoTesta} · Dano: {dano.Formatado()}{(mod != 0 ? $" {RegrasDnd.Sinal(mod)} = {dano.Total}" : "")}\n") +
                     (linhas.Count == 0 ? "╰─ ...não atingiu ninguém." : string.Join("\n", linhas.Select((l, i) => (i == linhas.Count - 1 ? "╰─ " : "├─ ") + l))) +
-                    "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n" + string.Join("\n", alvos.Select(a => LinhaVida(a, m)));
+                    "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n" + string.Join("\n", alvos.Distinct().Select(a => LinhaVida(a, m)));
         Registrar(m, "acao", texto, rolagens, p).Som = SomDaSkill(s);
         DepoisDoDano(m, impactos);
         return cheios;
@@ -762,15 +770,10 @@ public partial class MotorCombate
                     && Grade.MelhorPar(m.Mapa, p.Ancora, p.Tam, o.Ancora, o.Tam).visao)
                 .OrderBy(o => Grade.DistanciaCorpos(alvoPos, 1, o.Ancora, o.Tam)));
         if (fila.Count == 0) { Registrar(m, "acao", $"✨ {p.Nome} usou [{s.Nome}]!{espaco}\n╰─ ...os projéteis não acharam ninguém.", autor: p); return new(); }
-        var cheios = new List<Personagem>();
-        for (int i = 0; i < s.Projeteis; i++)
-        {
-            var alvo = fila[i % fila.Count];
-            if (!alvo.Vivo && !RegrasDnd.Caido(alvo, m)) { alvo = fila.FirstOrDefault(f => f.Vivo) ?? alvo; if (!alvo.Vivo) break; }
-            m.Combate?.Projeteis.Add(new Pos(alvo.X!.Value, alvo.Y!.Value));
-            cheios.AddRange(DndSkillDano(m, p, s, new() { alvo }, i == 0 ? espaco + $" · {s.Projeteis} projéteis" : $" · projétil {i + 1} de {s.Projeteis}"));
-        }
-        return cheios;
+        // um alvo por projétil (o mirado primeiro); tudo numa jogada só, numa linha só da crônica
+        var alvosDosDardos = Enumerable.Range(0, s.Projeteis).Select(i => fila[i % fila.Count]).ToList();
+        foreach (var a in alvosDosDardos) m.Combate?.Projeteis.Add(new Pos(a.X!.Value, a.Y!.Value));
+        return DndSkillDano(m, p, s, alvosDosDardos, espaco + $" · {s.Projeteis} projéteis", dardos: true);
     }
 
     /// <summary>Depois do dano: roubo de vida para quem usou e empurrão/puxão em quem levou.</summary>

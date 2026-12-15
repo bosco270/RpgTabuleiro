@@ -69,7 +69,7 @@ function girarEntrada(e: EntradaLog, g: Giro, l: number, a: number, tamDe: (id?:
   return {
     ...e,
     caminho: e.caminho?.map((p) => girarAncora(p, t, g, l, a)) ?? e.caminho,
-    animacao: e.animacao ? { ...e.animacao, de: e.animacao.de ? gp(e.animacao.de) : null, casas: e.animacao.casas.map(gp) } : e.animacao,
+    animacao: e.animacao ? { ...e.animacao, de: e.animacao.de ? gp(e.animacao.de) : null, casas: e.animacao.casas.map(gp), projeteis: e.animacao.projeteis?.map(gp) } : e.animacao,
   };
 }
 

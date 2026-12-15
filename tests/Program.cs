@@ -605,6 +605,9 @@ Teste("efeitos novos: vários projéteis rolam um por um e se espalham pelos ini
     motor.UsarSkill(m, 10, 24, new Pos(1, 1));
     Igual(28, m.Personagem(11)!.VidaAtual, "vilão (mirado) leva 2 dardos:");
     Igual(29, m.Personagem(12)!.VidaAtual, "capanga leva 1 dardo:");
+    Igual(1, m.Log.Count(l => l.Texto.Contains("usou [Teste 24]")), "os projéteis deveriam sair numa linha só da crônica:");
+    var r = m.Log.Last(l => l.Texto.Contains("usou [Teste 24]")).Rolagens.Single(x => x.Rotulo.StartsWith("Dano"));
+    Igual(3, r.Quantidade, "os três dados rolam juntos:");
 });
 Teste("efeitos novos: limpar tira condição ruim; reviver traz herói morto", () =>
 {
