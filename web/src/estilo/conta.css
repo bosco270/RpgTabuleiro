@@ -39,3 +39,8 @@
 @media (prefers-reduced-motion: reduce) { .barra-espaco-cheio { transition: none; } }
 .tabela-admin select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; }
 .aviso-espaco { margin: 0 0 18px; }
+.tabela-admin tr.esperando td { background: rgba(214, 168, 74, .12); }
+.inicio.admin { max-width: 1100px; }
+.acoes-admin { display: flex; gap: 6px; }
+.tabela-admin .botao { padding: 3px 9px; font-size: .8rem; white-space: nowrap; }
+.aviso-aprovar { border-color: var(--latao); }

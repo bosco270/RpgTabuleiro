@@ -33,6 +33,10 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                         .HasColumnType("boolean")
                         .HasColumnName("admin");
 
+                    b.Property<bool>("Aprovada")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aprovada");
+
                     b.Property<DateTimeOffset?>("BloqueadaAte")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bloqueada_ate");

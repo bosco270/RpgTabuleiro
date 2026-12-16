@@ -20,6 +20,10 @@ aberto na internet. Próximos passos dessa frente: a página "Apoie" (Pix manual
 mais ferramentas no administrador (bloquear e apagar conta, último acesso, busca) e apagar convidados parados há muito
 tempo. A versão para Windows foi um teste e está parada.
 
+**Aprovação de contas (16/12):** com o link público aberto, qualquer um podia criar conta e mesas. Agora conta nova
+só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e joga onde for convidada. As contas que já
+existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
+
 **Código em fatias (16/12):** os arquivos grandes viraram um arquivo por assunto, sem mudar comportamento (mesmos
 testes, mesmo CSS final). Faltam dois que pedem reorganização por dentro, não só recorte: o componente do
 tabuleiro (`pixi/TabuleiroPixi.tsx`, ~1.000 linhas num componente só) e o `MesaTela` do `App.tsx` (~650). O caminho é

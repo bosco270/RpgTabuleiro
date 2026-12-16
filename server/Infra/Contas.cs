@@ -20,6 +20,9 @@ public static class Contas
 
     public const string ClaimCarimbo = "carimbo";
 
+    public const string EsperandoAprovacao =
+        "Sua conta está esperando a aprovação do administrador para criar mesas. Enquanto isso, você já pode jogar nas mesas em que for convidado.";
+
     private static readonly PasswordHasher<Conta> Hasher = new();
     // conferida quando o e-mail não existe, para a resposta demorar o mesmo (não entrega quais e-mails têm conta)
     private static readonly string HashFalso = Hasher.HashPassword(new Conta(), "senha-que-ninguem-tem");

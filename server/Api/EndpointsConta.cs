@@ -17,6 +17,7 @@ public record AceitarConviteDto(string? Cor, string? Skin);
 public record ConvidadoDto(string? Nome, string? Cor, string? Skin);
 public record SalvarLugarDto(string? Email, string? Senha);
 public record CotaDto(int CotaMb);
+public record AprovarDto(bool Aprovada);
 
 /// <summary>Conta (cadastro, entrar, sair, senha, apagar), administração, "minhas mesas" e convites.</summary>
 public static class EndpointsConta
@@ -33,7 +34,8 @@ public static class EndpointsConta
             var email = Contas.ValidarCadastro(dto.Nome, dto.Email, dto.Senha);
             if (await db.Contas.AnyAsync(c => c.Email == email))
                 throw new RegraException("Já existe uma conta com esse e-mail. Use \"Entrar\".");
-            var c = new Conta { Email = email, Nome = dto.Nome!.Trim(), Admin = EhAdmin(cfg, email) };
+            var admin = EhAdmin(cfg, email);
+            var c = new Conta { Email = email, Nome = dto.Nome!.Trim(), Admin = admin, Aprovada = admin };
             Contas.DefinirSenha(c, dto.Senha!);
             db.Contas.Add(c);
             try { await db.SaveChangesAsync(); }
@@ -51,7 +53,7 @@ public static class EndpointsConta
             if (c != null) await db.SaveChangesAsync(); // contador de erros
             if (r == Contas.Login.Bloqueada) throw new RegraException(Contas.MensagemBloqueio(c!, agora));
             if (r == Contas.Login.SenhaErrada) throw new RegraException("E-mail ou senha incorretos.");
-            if (!c!.Admin && EhAdmin(cfg, c.Email!)) { c.Admin = true; await db.SaveChangesAsync(); }
+            if (!c!.Admin && EhAdmin(cfg, c.Email!)) { c.Admin = true; c.Aprovada = true; await db.SaveChangesAsync(); }
             await AbrirSessao(ctx, c);
             return Results.Ok(Resumo(c));
         })).AllowAnonymous().RequireRateLimiting(LimiteSenha);
@@ -156,10 +158,11 @@ public static class EndpointsConta
         admin.MapGet("/contas", (HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
         {
             await ExigirAdmin(ctx, db);
-            var lista = await db.Contas.AsNoTracking().OrderBy(c => c.CriadaEm).ToListAsync();
+            // quem espera aprovação vem primeiro
+            var lista = await db.Contas.AsNoTracking().OrderBy(c => c.Aprovada || c.Email == null).ThenBy(c => c.CriadaEm).ToListAsync();
             return Results.Ok(lista.Select(c => new
             {
-                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado, c.CotaMb,
+                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado, c.CotaMb, c.Aprovada,
                 Usado = Espaco.UsoDaConta(store, c.Id),
                 Mesas = store.DaConta(c.Id).Count(m => m.DonoId == c.Id),
                 Bloqueada = c.BloqueadaAte > DateTimeOffset.UtcNow
@@ -175,6 +178,17 @@ public static class EndpointsConta
             c.CotaMb = dto.CotaMb;
             await db.SaveChangesAsync();
             return Results.Ok(new { c.CotaMb });
+        }));
+
+        // conta nova só cria mesa depois que o administrador aprova (tirar a aprovação não apaga as mesas que ela já tem)
+        admin.MapPost("/contas/{contaId:guid}/aprovar", (Guid contaId, AprovarDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
+        {
+            await ExigirAdmin(ctx, db);
+            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
+            if (c.Admin && !dto.Aprovada) throw new RegraException("O administrador não perde a aprovação.");
+            c.Aprovada = dto.Aprovada;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { c.Aprovada });
         }));
 
         // "esqueci a senha" enquanto não há e-mail: o admin gera uma senha provisória e passa para a pessoa
@@ -327,6 +341,7 @@ public static class EndpointsConta
     {
         var c = await Eu(ctx, db);
         if (c.Convidado) throw new UnauthorizedAccessException("Para criar uma mesa, salve sua conta com e-mail e senha em \"Minha conta\".");
+        if (!c.Aprovada) throw new UnauthorizedAccessException(Contas.EsperandoAprovacao);
         // mesa nova também ocupa espaço: com o espaço cheio, não cria (as que existem continuam jogando)
         var store = ctx.RequestServices.GetRequiredService<MesaStore>();
         var uso = Espaco.UsoDaConta(store, c.Id);
@@ -339,7 +354,7 @@ public static class EndpointsConta
         if (!(await Eu(ctx, db)).Admin) throw new UnauthorizedAccessException("Só o administrador pode fazer isso.");
     }
 
-    private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin, c.Convidado };
+    private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin, c.Convidado, c.Aprovada };
 
     private static Task AbrirSessao(HttpContext ctx, Conta c) =>
         ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Contas.Sessao(c),

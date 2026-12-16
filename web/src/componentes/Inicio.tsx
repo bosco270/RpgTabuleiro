@@ -17,6 +17,12 @@ export function Inicio() {
   // o espaço só aparece aqui quando passa de 80% (o resto do tempo fica em "Minha conta")
   const [espaco, setEspaco] = useState<InfoEspaco | null>(null);
   useEffect(() => { if (!conta?.convidado) chamar<InfoEspaco>(null, "GET", "/conta/espaco").then(setEspaco).catch(() => {}); }, [conta?.convidado, mesas]);
+  // o administrador vê aqui quando tem conta nova esperando aprovação
+  const [esperando, setEsperando] = useState(0);
+  useEffect(() => {
+    if (conta?.admin) chamar<{ convidado: boolean; aprovada: boolean }[]>(null, "GET", "/admin/contas")
+      .then((l) => setEsperando(l.filter((c) => !c.convidado && !c.aprovada).length)).catch(() => {});
+  }, [conta?.admin]);
   const espacoAlto = espaco && espaco.usado >= espaco.cotaMb * 1048576 * 0.8;
 
   const [apagando, setApagando] = useState<{ id: string; nome: string } | null>(null);
@@ -47,6 +53,11 @@ export function Inicio() {
       </nav>
       <h1>RPG Tabuleiro</h1>
       <p className="inicio-sub">Um jogo de RPG tático de mesa, para jogar com os amigos pelo navegador. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
+      {esperando > 0 && (
+        <p className="inicio-opcao aviso-aprovar" role="status">
+          🔔 {esperando} conta{esperando > 1 ? "s novas esperam" : " nova espera"} aprovação. <a href="/admin">Ver na administração</a>
+        </p>
+      )}
       {espacoAlto && (
         <section className="inicio-opcao aviso-espaco" role="status">
           <BarraEspaco usado={espaco.usado} cotaMb={espaco.cotaMb} />
@@ -63,6 +74,12 @@ export function Inicio() {
           <h2>Quer ser mestre?</h2>
           <p>Você entrou como convidado. Para criar mesas, salve sua conta com e-mail e senha: suas mesas e heróis continuam.</p>
           <a className="botao principal" href="/conta">💾 Salvar meu lugar</a>
+        </section>
+      ) : conta && !conta.aprovada ? (
+        <section className="inicio-opcao conta-caixa" role="status">
+          <h2>⏳ Conta esperando aprovação</h2>
+          <p>O jogo ainda está em teste, então cada conta nova é aprovada à mão. Assim que for aprovada, você cria suas mesas aqui.
+            Enquanto isso, já dá para jogar nas mesas em que o mestre te convidar.</p>
         </section>
       ) : <>
       <div className="inicio-opcoes">

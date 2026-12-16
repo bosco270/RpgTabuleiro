@@ -30,6 +30,7 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.Property(x => x.BloqueadaAte).HasColumnName("bloqueada_ate");
             e.Property(x => x.Carimbo).HasColumnName("carimbo").HasMaxLength(32).IsRequired();
             e.Property(x => x.CotaMb).HasColumnName("cota_mb").HasDefaultValue(Espaco.CotaPadraoMb);
+            e.Property(x => x.Aprovada).HasColumnName("aprovada");
             e.Ignore(x => x.Convidado);
         });
         b.Entity<MesaRegistro>(e =>
@@ -66,6 +67,11 @@ public class Conta
     public string Carimbo { get; set; } = Guid.NewGuid().ToString("N");
     /// <summary>Espaço do plano, em MB (Espaco.PlanosMb). Quem muda é o administrador.</summary>
     public int CotaMb { get; set; } = Espaco.CotaPadraoMb;
+    /// <summary>
+    /// Conta nova espera o administrador aprovar para criar mesas (enquanto o jogo é experimental).
+    /// Sem aprovação entra, joga nas mesas em que foi convidada e mexe na própria conta.
+    /// </summary>
+    public bool Aprovada { get; set; }
 }
 
 public class MesaRegistro

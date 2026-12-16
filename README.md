@@ -137,7 +137,12 @@ sudo ufw allow 8090/tcp
    Quem cria a mesa é o mestre dela.
 3. Mande para os jogadores o **convite** (botão "Copiar convite"). Quem abre o link digita o nome e senta à mesa, sem
    senha (fica guardado no navegador). Quando quiser, a pessoa salva o lugar com e-mail e senha. Só quem tem conta
-   salva cria mesas. Em **Preparar → Mesa → Jogadores da mesa**, o mestre tira alguém da mesa e troca o link.
+   salva cria mesas, e só depois que o administrador **aprova** a conta. Em **Preparar → Mesa → Jogadores da mesa**, o mestre tira alguém da mesa e troca o link.
+
+**Aprovação de contas.** Enquanto o jogo é experimental, toda conta nova (e todo convidado que salva o lugar) espera
+o administrador aprovar em **Minha conta → Administração das contas** (as que esperam aparecem primeiro, e o início
+do administrador avisa quantas são). Sem aprovação, a pessoa entra e joga nas mesas para onde foi convidada, mas não
+cria nem restaura mesa. A conta do `ADMIN_EMAIL` já nasce aprovada.
 
 Quem esquecer a senha pede ao administrador: em **Minha conta → Administração das contas**, ele gera uma
 senha provisória (ainda não há e-mail de recuperação).
