@@ -9,3 +9,4 @@ data
 web/dist
 tests
 *.md
+.env
