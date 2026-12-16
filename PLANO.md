@@ -160,7 +160,14 @@ O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina s
   Decidido em 15/12: **jogador entra só com o nome** (convidado, sem senha, preso ao navegador) e salva o lugar com
   e-mail e senha quando quiser; ser mestre exige conta salva. O mestre **tira alguém da mesa** (Preparar → Mesa).
   Para depois: apagar convidados parados há muito tempo (LGPD, minimizar dados).
-  Falta: aprovação do dono, ir ao ar (backup do banco no lugar dos JSON) e o teste de carga.
+  **No ar desde 15/12** (com o backup do banco por pg_dump).
+  **Teste de carga (15/12)**, no próprio servidor (2 núcleos de 1,1 GHz, 3,6 GB), com a aventura de apresentação, 1
+  mestre e 4 jogadores por mesa, todos no tempo real, e uma ação a cada ~2 s por mesa (bem mais rápido que um jogo de
+  verdade). Tempo até as 5 telas receberem a ação: 40 mesas (200 pessoas), 65 ms na metade das vezes e 144 ms em 95%,
+  com o servidor usando ~40% de um núcleo e 320 MB; 60 mesas, 82/300 ms; 80 mesas (400 pessoas), 260/600 ms, com a
+  máquina no limite (o gerador de carga rodou nela também, então o número real é um pouco melhor). Nenhuma ação
+  perdida. Cada atualização tem ~76 KB sem compressão (12 KB comprimida): se um dia a internet de casa apertar,
+  comprimir ou mandar só o que mudou é o primeiro ganho.
   - Conta com e-mail e senha. Login pelo cookie de sessão do ASP.NET (httpOnly, Secure, SameSite), **sem JWT**:
     é um site e um servidor só, e o SignalR usa o mesmo cookie. Senha com o hash do ASP.NET Identity e espera
     crescente depois de erros seguidos.
