@@ -1,0 +1,177 @@
+/* sistema D&D, arquétipos, propostas, guia, tamanho da criatura e busca */
+
+/* ======================================================== sistema D&D */
+/* esquiva: agacha, pula para o lado e cai de volta */
+
+/* tombo: a miniatura já desenha o corpo deitado quando chega a 0; aqui ele cai até lá, depois da tremida do golpe.
+   O grupo de fora gira ao contrário do deitado (82°) e volta a 0, então o boneco começa em pé e termina no chão. */
+
+/* com a pose "caído", ela entra com uma queda curta */
+
+/* caído no D&D (ainda pode levantar) fica menos apagado que morto */
+
+@media (prefers-reduced-motion: reduce) {
+  
+  
+}
+.numero-flutua small.rotulo-errou { color: #e6e1d6; font-size: 15px; }
+.numero-flutua small.rotulo-resistiu { color: #a9caff; }
+
+.secao-sistema .sistemas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.secao-sistema .sorte-suave { margin-top: 10px; }
+.secao-sistema .sorte-suave label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.secao-sistema .sorte-suave select { width: auto; }
+.sistema { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 8px;
+  background: rgba(255,255,255,.03); border: 1px solid rgba(233,185,73,.2); color: inherit; font: inherit; cursor: pointer; }
+.sistema strong { font-size: 1.05rem; }
+.sistema span { font-size: .85rem; opacity: .8; line-height: 1.3; }
+.sistema.ativo { border-color: #e9b949; background: rgba(233,185,73,.12); box-shadow: inset 0 0 0 1px #e9b949; }
+.sistema:disabled { opacity: .45; cursor: not-allowed; }
+
+.atributos-dnd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
+.atributos-dnd label { display: flex; align-items: center; gap: 6px; }
+.mod-dnd { font-weight: 800; min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; color: #e9b949; }
+.linha-dnd input { width: 5em; }
+.resist-dnd, .magia-dnd { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.resist-dnd legend, .magia-dnd legend { width: 100%; }
+.espacos-edit { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; }
+.espacos-edit label { display: flex; flex-direction: column; align-items: center; font-size: 12px; }
+.espacos-edit input { width: 3em; text-align: center; }
+.espacos-sugestao { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px; }
+.skill-dnd { display: flex; flex-direction: column; gap: 6px; }
+.aviso-equilibrio { margin: 2px 0; padding: 6px 10px; border-radius: 6px; font-size: .9rem; }
+.aviso-equilibrio.ok { background: rgba(95,191,90,.1); border-left: 3px solid #5fbf5a; }
+.aviso-equilibrio.alto { background: rgba(255,107,90,.1); border-left: 3px solid #ff6b5a; }
+.aviso-equilibrio.baixo { background: rgba(233,185,73,.1); border-left: 3px solid #e9b949; }
+
+.turno-dnd { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12.5px; }
+.tdnd { padding: 1px 7px; border-radius: 999px; background: rgba(233,185,73,.2); color: #f4e6c8; font-weight: 700; white-space: nowrap; }
+.tdnd.bonus { background: rgba(120,170,255,.22); }
+.tdnd.reacao { background: rgba(190,160,255,.22); }
+.tdnd.gasta { opacity: .35; text-decoration: line-through; }
+.tdnd.vant.vantagem { background: rgba(95,191,90,.3); }
+.tdnd.vant.desvantagem { background: rgba(255,107,90,.3); }
+.botoes-vantagem { display: flex; gap: 4px; margin-top: 4px; }
+.botoes-vantagem button { font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: rgba(255,255,255,.05); border: 1px solid rgba(233,185,73,.25); color: inherit; cursor: pointer; }
+.botoes-vantagem button.ligado { background: #e9b949; color: #1c140c; }
+
+.testes-morte { display: flex; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 700; }
+.tm-linha { display: inline-flex; gap: 3px; align-items: center; }
+.tm-linha i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid currentColor; opacity: .6; }
+.tm-linha i.cheio.ok { background: #5fbf5a; border-color: #5fbf5a; opacity: 1; }
+.tm-linha i.cheio.ruim { background: #ff6b5a; border-color: #ff6b5a; opacity: 1; }
+
+.resumo-dnd { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.atributos-dnd-leitura { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.atr-dnd { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 8px; border: 1px solid rgba(233,185,73,.25); background: rgba(255,255,255,.03); }
+.atr-dnd span { font-size: 11px; letter-spacing: .04em; opacity: .75; }
+.atr-dnd strong { font-size: 1.3rem; line-height: 1.1; }
+.atr-dnd small { font-size: 11px; opacity: .7; }
+.numeros-dnd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: .92rem; }
+.espacos-leitura { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.espaco-nivel { display: inline-flex; gap: 3px; align-items: center; }
+.espaco-nivel small { margin-right: 2px; opacity: .8; }
+.espaco { width: 12px; height: 12px; padding: 0; border-radius: 3px; transform: rotate(45deg); border: 1px solid #b9a6ff; background: transparent; cursor: pointer; }
+.espaco.livre { background: #b9a6ff; }
+.espaco:disabled { cursor: default; }
+
+/* mapa girando: os bonecos continuam em pé enquanto o chão vira */
+
+.rosa-giro { display: grid; place-items: center; width: 30px; color: #e9b949; font: 700 11px/1 sans-serif; }
+.rosa-giro span { display: inline-block; transition: transform .5s cubic-bezier(.65,0,.35,1); }
+.mochila-slot { display: block; font-size: 10.5px; letter-spacing: .04em; opacity: .65; }
+.equip-dnd .linha select { max-width: 100%; }
+.magicos-check { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.espacos-barra { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+.espacos-nivel { display: inline-flex; align-items: center; gap: 3px; }
+.espacos-nivel small { opacity: .8; margin-right: 1px; }
+.espacos-nivel i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #b9a6ff; border-radius: 2px; }
+.espacos-nivel i.livre { background: #b9a6ff; }
+.espacos-nivel.vazio { opacity: .5; }
+.atr-dnd { position: relative; }
+.atr-dnd .mais-ponto { position: absolute; top: -8px; right: -6px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 18px; }
+.resumo-dnd .ficha-pontos { margin: 0; }
+.resumo-dnd .ficha-pontos small { opacity: .75; font-weight: 400; }
+.resumo-dnd .ficha-pontos { border-radius: 8px; padding: 5px 10px; display: block; }
+
+/* ======================================================== arquétipos */
+.lista-arquetipos li { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.lista-arquetipos li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lista-arquetipos li small { opacity: .8; }
+.lista-arquetipos .botoes { display: flex; gap: 4px; flex-wrap: wrap; flex: none; }
+.prioridade-arquetipo ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 12px; }
+.prioridade-arquetipo li { display: flex; align-items: center; gap: 6px; }
+.prioridade-arquetipo li > span { width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; opacity: .75; }
+.prioridade-arquetipo li strong { flex: 1; }
+.arquetipo-escolha .linha { align-items: center; }
+.arquetipo-escolha select { width: auto; }
+
+/* ======================================================== propostas de skill */
+.propostas { border: 1px dashed color-mix(in srgb, var(--destaque, #e6b84a) 60%, transparent); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+.propostas h3 { margin-top: 0; }
+.propostas li.proposta { flex-wrap: wrap; }
+.propostas li.proposta em { opacity: .8; }
+.propostas li.proposta form.linha { width: 100%; align-items: center; }
+.propostas-minhas li { opacity: .8; align-items: center; }
+.proposta-janela { max-height: 90vh; overflow: auto; }
+.secao-propostas { margin-top: 14px; }
+
+/* ======================================================== guia */
+.guia-janela { width: min(980px, 100%); height: min(86vh, 760px); padding: 0; gap: 0; overflow: hidden; }
+.guia-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 2px solid var(--latao-escuro); }
+.guia-topo h2 { margin: 0; }
+.guia-topo .ficha-fechar { position: static; }
+.guia-corpo { display: grid; grid-template-columns: 220px 1fr; min-height: 0; flex: 1; }
+.guia-nav { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border-right: 1px solid rgba(107,89,64,.35); overflow-y: auto; }
+.guia-nav button { display: flex; gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: var(--raio-pequeno); background: none; border: none; color: inherit; opacity: .85; font: inherit; cursor: pointer; }
+.guia-nav button:hover { background: rgba(140,120,90,.18); opacity: 1; }
+.guia-nav button.ativo { background: rgba(199,154,59,.28); color: inherit; opacity: 1; font-weight: 700; box-shadow: inset 3px 0 0 #c79a3b; }
+.guia-nav button:focus-visible { outline: 2px solid var(--latao-escuro); outline-offset: 2px; }
+.guia-texto { overflow-y: auto; padding: 16px 24px 20px; line-height: 1.55; max-width: 72ch; }
+.guia-texto h3 { margin: 18px 0 6px; font-size: 1.1rem; }
+.guia-texto h3:first-child { margin-top: 0; }
+.guia-texto p { margin: 0 0 8px; }
+.guia-texto ol, .guia-texto ul { margin: 0 0 8px; padding-left: 1.4em; display: flex; flex-direction: column; gap: 4px; }
+.guia-texto dl { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 14px; margin: 0 0 8px; }
+.guia-texto dt { font-weight: 700; }
+.guia-texto dd { margin: 0; }
+.guia-momentos dt { color: #c79a3b; }
+.guia-botao { display: inline-block; padding: 0 6px; border: 1px solid rgba(107,89,64,.55); border-radius: 4px; background: rgba(255,255,255,.35); font-weight: 600; font-size: .92em; white-space: nowrap; }
+.guia-texto kbd { font: 600 .85em ui-monospace, monospace; padding: 0 5px; border: 1px solid rgba(107,89,64,.55); border-bottom-width: 2px; border-radius: 4px; background: #fbf5e4; color: #2a1d10; }
+.guia-atalhos { border-collapse: collapse; margin-bottom: 8px; }
+.guia-atalhos td { padding: 4px 10px 4px 0; }
+.guia-rodape { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(107,89,64,.3); }
+.guia-rodape .principal { margin-left: auto; }
+@media (max-width: 720px) {
+  .guia-corpo { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .guia-nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid rgba(107,89,64,.35); }
+  .guia-nav button { white-space: nowrap; }
+  .guia-texto dl { grid-template-columns: 1fr; }
+  .guia-texto dd { margin-bottom: 6px; }
+}
+.convite-guia { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 850; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  max-width: min(640px, calc(100vw - 24px)); padding: 10px 14px; background: var(--pergaminho); color: var(--tinta);
+  border: 2px solid var(--latao-escuro); border-radius: var(--raio); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.convite-guia span { flex: 1 1 260px; }
+.inicio-guia { margin: 4px auto 0; }
+
+/* ======================================================== tamanho da criatura */
+.tamanho-criatura { display: flex; flex-wrap: wrap; gap: 6px; }
+.tamanho-criatura > button { display: grid; justify-items: center; gap: 3px; padding: 6px 10px; min-width: 76px;
+  background: transparent; border: 1px solid rgba(140,120,90,.4); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.tamanho-criatura > button.ativo { border-color: #e9b949; background: rgba(233,185,73,.15); }
+.tamanho-criatura > button:focus-visible { outline: 2px solid #e9b949; outline-offset: 2px; }
+.tamanho-criatura > p { flex-basis: 100%; margin: 2px 0 0; }
+.tamanho-grade { display: grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
+.tamanho-grade i { width: 9px; height: 9px; border: 1px solid rgba(140,120,90,.45); border-radius: 1px; }
+.tamanho-grade i.pintada { background: #e9b949; border-color: #e9b949; }
+
+/* ======================================================== busca nas listas */
+.lista-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lista-topo > .campo-busca { flex: 1 1 220px; }
+.campo-busca { display: flex; align-items: center; gap: 6px; margin: 6px 0; padding: 4px 8px; border: 1px solid rgba(140,120,90,.45); border-radius: 6px; background: rgba(0,0,0,.18); }
+.campo-busca:focus-within { border-color: #e9b949; box-shadow: 0 0 0 2px rgba(233,185,73,.25); }
+.campo-busca input { flex: 1; min-width: 0; border: none; background: transparent; color: inherit; font: inherit; padding: 4px 0; outline: none; }
+.campo-busca input::-webkit-search-cancel-button { display: none; }
+.campo-busca-conta { white-space: nowrap; font-size: .85em; }
+.nada-achado { margin: 6px 0; }

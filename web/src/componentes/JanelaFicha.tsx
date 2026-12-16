@@ -5,7 +5,7 @@ import { Mochila } from "./JanelaMochila";
 import { IconeSkill } from "./BarraAcoes";
 import { ResumoFichaDnd } from "./Dnd";
 import { custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema, usosLivres } from "../jogo/dnd";
-import { FormSkill, novaSkill } from "./PainelMestre";
+import { FormSkill, novaSkill } from "./mestre/FormSkill";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 

@@ -1,0 +1,97 @@
+/* variáveis, base, botões e a tela inicial */
+
+/* =============================================================
+   RPG Tabuleiro — a mesa de jogo
+   Nogueira (a mesa), feltro (o tabuleiro), latão (molduras),
+   pergaminho (a crônica). O pergaminho é a peça principal.
+   ============================================================= */
+
+:root {
+  --nogueira: #2f1f15;
+  --nogueira-clara: #4a3221;
+  --nogueira-escura: #1d130c;
+  --feltro: #1e3b30;
+  --latao: #c9a24a;
+  --latao-claro: #e8cf8a;
+  --latao-escuro: #7d6229;
+  --pergaminho: #ecdfbd;
+  --pergaminho-escuro: #d6c394;
+  --tinta: #2b2118;
+  --tinta-suave: #6b5940;
+  --sangue: #a2342b;
+  --vida: #5c9c3f;
+  --mana: #3d6fb0;
+  --texto-claro: #f1e7cf;
+  --texto-claro-suave: #b9a98a;
+
+  --fonte-titulo: "Alegreya", Georgia, serif;
+  --fonte-ui: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+
+  --raio-pequeno: 4px;
+  --raio: 8px;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--fonte-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--texto-claro);
+  background:
+    repeating-linear-gradient(92deg, rgba(0,0,0,.08) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(255,255,255,.025) 0 1px, transparent 1px 23px),
+    linear-gradient(180deg, var(--nogueira-clara), var(--nogueira) 40%, var(--nogueira-escura));
+  background-attachment: fixed;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 2px solid var(--latao-claro); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 700; margin: 0; }
+a { color: var(--latao-claro); }
+.sutil { color: var(--texto-claro-suave); font-size: .92em; }
+
+/* ---------------------------------------------------- botões base */
+.botao, .topo-botoes button, .item-botoes button, .log-filtro button, .modo-aviso button {
+  border: 1px solid var(--latao-escuro);
+  background: linear-gradient(180deg, #5a3e28, #3d2a1b);
+  color: var(--texto-claro);
+  border-radius: var(--raio-pequeno);
+  padding: 6px 12px;
+  text-decoration: none;
+  display: inline-block;
+}
+.botao:hover:not(:disabled), .topo-botoes button:hover, .item-botoes button:hover { border-color: var(--latao); }
+.botao.principal {
+  background: linear-gradient(180deg, var(--latao-claro), var(--latao));
+  color: var(--tinta);
+  border-color: var(--latao-escuro);
+  font-weight: 700;
+}
+.botao.perigo { background: linear-gradient(180deg, #8f2c24, #6a1f19); border-color: #c45a4f; }
+
+/* ============================================================ INÍCIO */
+.inicio, .carregando {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 72px 24px 40px;
+}
+.inicio h1 { font-size: 3.2rem; font-weight: 800; letter-spacing: -.01em; color: var(--pergaminho); line-height: 1.05; }
+.inicio-sub { font-family: var(--fonte-titulo); font-size: 1.2rem; color: var(--texto-claro-suave); max-width: 52ch; margin: 14px 0 36px; }
+.inicio-dados { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 26px; }
+.inicio-dados .dado:nth-child(odd) { transform: rotate(-8deg); }
+.inicio-dados .dado:nth-child(even) { transform: rotate(6deg) translateY(4px); }
+.inicio-form label { display: block; font-weight: 700; margin-bottom: 6px; }
+.inicio-form .linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.inicio-form input {
+  flex: 1 1 240px; padding: 10px 12px; border-radius: var(--raio-pequeno);
+  border: 1px solid var(--latao-escuro); background: var(--pergaminho); color: var(--tinta);
+}
+.inicio-form .botao { padding: 10px 16px; }
+.inicio-mesas { margin-top: 40px; }
+.inicio-mesas h2 { font-size: 1.15rem; margin-bottom: 8px; }
+.inicio-mesas ul { padding-left: 18px; margin: 0; }
+.inicio-mesas li { margin: 4px 0; }
+.inicio-rodape { margin-top: 40px; }
+.erro { color: #ff9b8f; }

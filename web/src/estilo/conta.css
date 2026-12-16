@@ -1,0 +1,41 @@
+/* conta: entrar, criar conta, convite, minha conta, administração e espaço */
+
+/* ---------- conta: entrar, criar conta, convite, minha conta, admin ---------- */
+.conta-caixa { max-width: 440px; margin: 18px 0 0; width: 100%; }
+.conta-caixa label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.conta-abas { display: flex; gap: 6px; }
+.conta-abas button { flex: 1; padding: 8px; border-radius: var(--raio); border: 1px solid var(--latao-escuro); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.conta-abas button.ativo { background: var(--latao); border-color: var(--latao); color: #111; font-weight: 700; }
+.conta-senha { display: flex; gap: 6px; }
+.conta-senha input { flex: 1; min-width: 0; }
+.conta-perigo { border-color: #6b2a24; }
+.inicio-conta { display: flex; gap: 14px; justify-content: flex-end; align-items: center; font-size: .9rem; }
+.inicio-mesas li .link { margin-left: 8px; }
+.link.perigo { color: #ff9b8f; }
+.link-titulo { color: inherit; text-decoration: none; }
+.ok { color: #8fd49b; }
+.senha-provisoria { font-size: 1.2rem; padding: 2px 8px; user-select: all; }
+.tabela-admin { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.tabela-admin th, .tabela-admin td { padding: 6px 8px; border-bottom: 1px solid var(--latao-escuro); }
+.texto-legal { text-align: left; max-width: 720px; }
+.texto-legal li { margin: 6px 0; }
+.lista-jogadores { list-style: none; padding: 0; margin: 0 0 10px; }
+.lista-jogadores li { display: flex; align-items: center; gap: 6px; padding: 4px 0; flex-wrap: wrap; }
+.lista-jogadores .bolinha { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lista-jogadores .link { margin-left: auto; }
+.topo-botoes .salvar-lugar { text-decoration: none; }
+.zona-perigo { border: 1px solid #6b2a24; border-radius: var(--raio); padding: 12px; margin-top: 18px; }
+.confirmar-digitando label { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.confirmar-digitando .botao.perigo:disabled { opacity: .45; cursor: not-allowed; }
+.barra-espaco { position: relative; height: 22px; border-radius: 11px; background: rgba(255,255,255,.08); border: 1px solid var(--latao-escuro); overflow: hidden; }
+.barra-espaco-cheio { height: 100%; background: var(--vida); transition: width .4s; }
+.barra-espaco-cheio.alto { background: var(--latao); }
+.barra-espaco-cheio.cheio { background: var(--sangue); }
+.barra-espaco span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.seu-espaco { margin-top: 18px; }
+.lista-espaco { list-style: none; padding: 0; margin: 0; }
+.lista-espaco li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+.aviso-espaco { margin-top: 18px; border-color: var(--latao); }
+@media (prefers-reduced-motion: reduce) { .barra-espaco-cheio { transition: none; } }
+.tabela-admin select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; }
+.aviso-espaco { margin: 0 0 18px; }

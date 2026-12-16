@@ -1,0 +1,144 @@
+/* tema noite (padrão): crônica em terminal, bonequinho, vista inclinada */
+
+/* =============================================================
+   TEMA NOITE (padrão) — preto, inspirado no CombatTerminal do
+   RpgCombatLog. A crônica vira um terminal em fonte mono.
+   ============================================================= */
+html[data-tema="noite"] {
+  --nogueira: #0b0b0d;
+  --nogueira-clara: #121215;
+  --nogueira-escura: #060607;
+  --feltro: #0f1011;
+  --latao: #e9b949;
+  --latao-claro: #f3cf72;
+  --latao-escuro: #34343c;
+  --pergaminho: #ece7dc;
+  --pergaminho-escuro: #b8b2a5;
+  --tinta: #111113;
+  --tinta-suave: #8c8a85;
+  --texto-claro: #e7e5e0;
+  --texto-claro-suave: #8f8c86;
+  --fonte-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+html[data-tema="noite"] body { background: radial-gradient(ellipse at top, #141417, #0b0b0d 55%, #060607); }
+
+html[data-tema="noite"] .botao,
+html[data-tema="noite"] .topo-botoes button,
+html[data-tema="noite"] .item-botoes button,
+html[data-tema="noite"] .modo-aviso button { background: #18181c; border-color: #2e2e35; }
+html[data-tema="noite"] .botao:hover:not(:disabled),
+html[data-tema="noite"] .topo-botoes button:hover,
+html[data-tema="noite"] .item-botoes button:hover { border-color: var(--latao); }
+html[data-tema="noite"] .botao.principal { background: var(--latao); color: #111; border-color: var(--latao); }
+html[data-tema="noite"] .botao.perigo { background: #2a1212; border-color: #6b2a24; color: #ffb3a8; }
+
+html[data-tema="noite"] .topo { background: #0d0d0f; border-bottom: 1px solid #26262c; }
+html[data-tema="noite"] .topo-marca { color: var(--latao); }
+html[data-tema="noite"] .papel { border-color: #33333a; }
+html[data-tema="noite"] .papel-mestre { background: rgba(233,185,73,.12); }
+html[data-tema="noite"] .sua-vez { background: var(--latao); color: #111; }
+
+html[data-tema="noite"] .palco { background: radial-gradient(ellipse at center, #16171a, #0b0b0c 70%); box-shadow: inset 0 0 80px #000; }
+html[data-tema="noite"] .iniciativa { background: #0b0b0d; border-bottom: 1px solid #1f1f24; }
+
+html[data-tema="noite"] .modo-aviso { background: rgba(10,10,12,.92); border-color: #2e2e35; }
+
+/* crônica = terminal */
+html[data-tema="noite"] .log {
+  background: #08080a; color: #d9d4c7; border-left: 1px solid #26262c; box-shadow: none;
+}
+html[data-tema="noite"] .log-topo { border-bottom: 1px solid #1f1f24; }
+html[data-tema="noite"] .log-topo h2 { font-family: var(--fonte-mono); font-size: 1.05rem; font-weight: 700; color: var(--latao); }
+html[data-tema="noite"] .log-topo h2::before { content: "> "; color: #5b5a56; }
+html[data-tema="noite"] .log-topo h2::after { content: "▍"; margin-left: 4px; animation: piscar 1.1s steps(1) infinite; }
+html[data-tema="noite"] .log .log-filtro button { border-color: #2e2e35; color: #8f8c86; }
+html[data-tema="noite"] .log .log-filtro button.ativo { background: #1d1d22; color: #e7e5e0; }
+html[data-tema="noite"] .log-entrada pre { font-family: var(--fonte-mono); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
+html[data-tema="noite"] .log-vazio { font-family: var(--fonte-mono); color: #6b6964; font-style: normal; font-size: .85rem; }
+html[data-tema="noite"] .tipo-acao, html[data-tema="noite"] .tipo-cura, html[data-tema="noite"] .tipo-buff {
+  background: rgba(255,255,255,.025); border-left-width: 2px;
+}
+html[data-tema="noite"] .tipo-acao pre::first-line,
+html[data-tema="noite"] .tipo-cura pre::first-line,
+html[data-tema="noite"] .tipo-buff pre::first-line { font-weight: 700; color: #f4efe4; }
+html[data-tema="noite"] .tipo-cura { background: rgba(95,191,90,.07); }
+html[data-tema="noite"] .tipo-buff { background: rgba(91,141,239,.08); }
+html[data-tema="noite"] .tipo-rodada pre { color: var(--latao); }
+html[data-tema="noite"] .tipo-turno pre, html[data-tema="noite"] .tipo-movimento pre { color: #77746e; }
+html[data-tema="noite"] .tipo-sistema pre { color: #a9a59c; }
+html[data-tema="noite"] .tipo-narracao pre { color: #cfc6b3; border-left-color: var(--latao); }
+html[data-tema="noite"] .tipo-morte pre { color: #ff6b5a; }
+html[data-tema="noite"] .tipo-vitoria pre { color: var(--latao-claro); }
+html[data-tema="noite"] .tipo-rolagem { background: rgba(255,255,255,.03); }
+html[data-tema="noite"] .log-entrada-form { background: #0b0b0d; border-top: 1px solid #1f1f24; }
+html[data-tema="noite"] .log input, html[data-tema="noite"] .log select {
+  background: #111114; border-color: #2e2e35; color: #e7e5e0; font-family: var(--fonte-mono); font-size: .85rem;
+}
+html[data-tema="noite"] .log-falar button, html[data-tema="noite"] .log-rolar button { background: var(--latao); color: #111; }
+html[data-tema="noite"] .log-rolar button[type="button"] { background: transparent; color: #cfcac0; border-color: #2e2e35; font-family: var(--fonte-mono); }
+html[data-tema="noite"] .log-descer { background: var(--latao); color: #111; }
+
+html[data-tema="noite"] .barra { background: #0d0d0f; border-top: 1px solid #26262c; }
+html[data-tema="noite"] .acao { background: #16161a; border-color: #2e2e35; }
+html[data-tema="noite"] .acao:hover:not(:disabled) { border-color: var(--latao); }
+html[data-tema="noite"] .acao.ligada { background: #2a2416; border-color: var(--latao); box-shadow: 0 0 0 2px rgba(233,185,73,.25); }
+html[data-tema="noite"] .barra-vida { background: #1b0d0b; }
+
+html[data-tema="noite"] .painel-mestre { background: #0e0e10; border-right: 1px solid #26262c; }
+html[data-tema="noite"] .abas { border-bottom-color: #26262c; }
+html[data-tema="noite"] .abas button.ativa { border-color: #2e2e35; background: #18181c; }
+html[data-tema="noite"] .lista-itens li { border-bottom-color: #1f1f24; }
+html[data-tema="noite"] .form input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+html[data-tema="noite"] .form select, html[data-tema="noite"] .form textarea {
+  background: #111114; color: #e7e5e0; border-color: #2e2e35;
+}
+html[data-tema="noite"] .form fieldset { border-color: #26262c; }
+html[data-tema="noite"] .stepper button { background: #18181c; border-color: #2e2e35; }
+html[data-tema="noite"] .escolha-classe button, html[data-tema="noite"] .segmentos button { background: #121215; border-color: #26262c; }
+html[data-tema="noite"] .escolha-classe button.ativo, html[data-tema="noite"] .segmentos button.ativo { border-color: var(--latao); background: #221e14; }
+html[data-tema="noite"] .previa { background: rgba(233,185,73,.07); }
+html[data-tema="noite"] .previa-forma span { background: #1a1b1e; }
+html[data-tema="noite"] .upload { border-color: #33333a; }
+
+html[data-tema="noite"] .modal { background: #131316; color: #e7e5e0; border: 1px solid #2e2e35; }
+html[data-tema="noite"] .modal h2 { color: var(--latao-claro); }
+html[data-tema="noite"] .modal input { background: #0b0b0d; border-color: #33333a; color: #e7e5e0; }
+html[data-tema="noite"] .modal fieldset { border-color: #26262c; }
+html[data-tema="noite"] .modal .sutil, html[data-tema="noite"] .escolher-personagem em { color: #8f8c86; }
+html[data-tema="noite"] .cores button.ativo { border-color: #fff; box-shadow: 0 0 0 2px #131316, 0 0 0 4px #fff; }
+html[data-tema="noite"] .skins button { color: #e7e5e0; }
+html[data-tema="noite"] .skins button.ativo { border-color: var(--latao); background: #1d1a12; }
+html[data-tema="noite"] .escolher-personagem button { background: #18181c; border-color: #2e2e35; color: #e7e5e0; }
+html[data-tema="noite"] .escolher-personagem button.ativo { border-color: var(--latao); background: #221e14; }
+html[data-tema="noite"] .modal .botao { color: #e7e5e0; }
+html[data-tema="noite"] .modal .botao.principal { color: #111; }
+
+html[data-tema="noite"] .inicio-form input { background: #111114; color: #e7e5e0; border-color: #33333a; }
+html[data-tema="noite"] .inicio h1 { color: #f4efe4; }
+
+/* imagem do bonequinho */
+.ficha-retrato { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.trocar-imagem { font-size: .7rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--latao-escuro); background: transparent; color: var(--texto-claro-suave); white-space: nowrap; }
+.trocar-imagem:hover { border-color: var(--latao); color: var(--texto-claro); }
+.modal-largo { width: min(820px, 100%); }
+.modal h3 { font-size: 1.05rem; margin-bottom: 4px; }
+.img-passos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.img-passos > div { display: flex; flex-direction: column; gap: 8px; }
+.img-passos textarea { width: 100%; font-size: .8rem; resize: vertical; padding: 6px 8px; border-radius: var(--raio-pequeno); border: 1px solid var(--tinta-suave); background: #fbf5e4; color: var(--tinta); }
+.img-ajustes { display: flex; flex-direction: column; gap: 6px; }
+.img-ajustes label { font-weight: 500; }
+.amostra { display: inline-block; width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.4); margin-left: 6px; vertical-align: middle; }
+.img-previa { display: flex; gap: 18px; }
+.img-previa > div { display: flex; flex-direction: column; gap: 4px; }
+.img-palco { width: 150px; height: 160px; display: grid; place-items: center; border-radius: var(--raio); background: radial-gradient(circle at 50% 80%, #2c4a3a, #12201a); }
+html[data-tema="noite"] .img-passos textarea { background: #0b0b0d; color: #e7e5e0; border-color: #33333a; }
+html[data-tema="noite"] .img-palco { background: radial-gradient(circle at 50% 80%, #23252a, #0b0b0d); }
+@media (max-width: 700px) { .img-passos { grid-template-columns: 1fr; } }
+
+/* vista inclinada */
+
+.modal label.check { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; }
+.img-ajustes label { align-items: stretch; }
+.lista-itens li { flex-wrap: wrap; }
+.lista-itens li .item-texto { flex: 1 1 160px; }
+.lista-itens li .item-botoes { flex: 1 1 100%; justify-content: flex-start; padding-left: 36px; }

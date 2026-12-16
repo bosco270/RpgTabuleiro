@@ -20,6 +20,12 @@ aberto na internet. Próximos passos dessa frente: a página "Apoie" (Pix manual
 mais ferramentas no administrador (bloquear e apagar conta, último acesso, busca) e apagar convidados parados há muito
 tempo. A versão para Windows foi um teste e está parada.
 
+**Código em fatias (16/12):** os arquivos grandes viraram um arquivo por assunto, sem mudar comportamento (mesmos
+testes, mesmo CSS final). Faltam dois que pedem reorganização por dentro, não só recorte: o componente do
+tabuleiro (`pixi/TabuleiroPixi.tsx`, ~1.000 linhas num componente só) e o `MesaTela` do `App.tsx` (~650). O caminho é
+tirar cada parte (câmera, bonecos, efeitos, clima; avisos, atalhos, painéis) para um hook ou componente próprio,
+conferindo o tabuleiro na tela a cada passo.
+
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
 

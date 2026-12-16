@@ -104,6 +104,11 @@ Mexeu em algo que o usuário vê? Atualize, na mesma entrega:
 
 ## Estilo
 
+- **Arquivos pequenos, um assunto por arquivo** (o projeto precisa continuar legível para uma pessoa). Passou de
+  ~400 linhas, divida por assunto: em C#, `partial class` com um arquivo por área (`Endpoints.Area.cs`); na tela,
+  um componente por arquivo na pasta do assunto (`componentes/mestre/`, `pixi/`). Dados (como `Exemplos.cs`) podem
+  ser maiores. Faltam dois grandes: `pixi/TabuleiroPixi.tsx` e o `MesaTela` do `App.tsx` (veja o PLANO).
+
 - Código, comentários, nomes e textos em **português**. Comentário explica o porquê, curto.
 - Texto de interface: verbos simples, sem jargão técnico, frase curta. Erro diz o que houve e como resolver.
 - Visual escuro (pergaminho e ouro sobre preto). Respeitar "reduzir animações" do sistema e a opção de desligar o tranco.

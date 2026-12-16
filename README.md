@@ -274,14 +274,14 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     RegrasDnd.cs              as contas do D&D (modificador, proficiência, CA, CD, níveis)
     Narrador.cs               o texto da crônica: só frases, sem regra nenhuma
     MotorCombate.cs           iniciativa, mover, turnos, invocação, vitória
-    MotorCombate.Dnd.cs       o combate do D&D (acerto, resistência, magias, morte, descanso)
+    MotorCombate.Dnd*.cs      o combate do D&D: base (rolagens, turno, morte), Ataque, Magias e Consumiveis (com descanso)
     MotorCombate.Efeitos.cs   condições, superfícies, XP, itens e livros
     MotorCombate.Animacao.cs  o roteiro da animação que vai junto com cada ação
     MotorCombate.Resumo.cs    saque e resumo do fim do combate
     Grade.cs                  distância, caminho, linha de visão, áreas
     Dados.cs                  rolagem (com piso para a sorte suave)
     Exemplos.cs               o que vem em toda mesa nova
-    Modelos/                  as classes, uma pasta por assunto (Mesa, Personagem, Skill, Combate...)
+    Modelos/                  as classes, um arquivo por assunto (Mesa, Personagem, Skill, Combate...)
   Infra/
     MesaStore.cs              guarda as mesas (no banco), desfazer e tempo real
     Banco.cs                  as tabelas: contas e mesas (o documento da mesa em jsonb)
@@ -289,11 +289,20 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     Espaco.cs                 espaço por conta: planos, quanto cada mesa ocupa, imagens sem uso
     Migracoes/                as migrações do banco (EF Core)
     Visao.cs                  o que cada um recebe (mestre ou jogador)
-  Api/                        as rotas /api/... (EndpointsConta.cs: contas, mesas, convites e administração)
-tests/                        testes do motor
+  Api/                        as rotas /api/...
+    Endpoints.cs              registro das rotas da mesa e os ajudantes (Mutacao, quem é quem)
+    Endpoints.*.cs            uma área por arquivo: Personagens, Skills, Mapa, Combate, Jornada...
+    EndpointsMesa*.cs         ferramentas da mesa, uma por arquivo: Diario, Bau, Loja, Notas, Inventario...
+    EndpointsConta.cs         contas, mesas, convites, espaço e administração
+    Dtos.cs, Quem.cs          o formato dos pedidos e quem está pedindo (mestre, jogador, de fora)
+tests/                        testes do motor: Program.cs chama Testes/*.cs (um arquivo por área); Ajuda.cs tem
+                              o mini-framework (Teste, Igual, Verdade) e as mesas prontas (Duelo, Arena...)
 web/                          React + TypeScript + Vite
   public/sons/                os sons gravados, a lista (sons.json) e os créditos
-  src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...); Conta.tsx: entrar, convite, minha conta e administração
+  src/estilo/                 o CSS por assunto; estilo.css só importa, e a ordem importa
+  src/componentes/            telas (tabuleiro, crônica, ficha, D&D...); Conta.tsx: entrar, convite, minha conta e administração
+  src/componentes/mestre/     as abas do painel do mestre (personagens, skills, combate, mesa, mapa, bestiário...)
+  src/pixi/                   o tabuleiro: TabuleiroPixi.tsx e as peças dele (medidas, texturas, bonecos, marcas, clima)
   src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D, compressão das imagens antes de enviar
 ```
 

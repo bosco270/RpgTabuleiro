@@ -2,14 +2,19 @@ import { desgirarPos, girarPos, type Giro } from "../jogo/girar";
 import { HEROIS, corDoLado, ladoDe, usaLados } from "../jogo/lados";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RadialBlurFilter } from "pixi-filters/radial-blur";
-import { Application, ColorMatrixFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
-import type { ObjetoMapa, Personagem, Pos } from "../tipos";
+import { Application, Container, Graphics, Matrix, Sprite } from "pixi.js";
+import type { Personagem, Pos } from "../tipos";
 import { densidadeNevoa, type Props, useAnguloGiro, useMiolo } from "../componentes/Tabuleiro";
 import { Miniatura } from "../componentes/Miniatura";
-import { conteudoEmPe, DefsCenario, OBJETOS_NO_CHAO, vizinhos } from "../componentes/Cenario";
+import { DefsCenario, OBJETOS_NO_CHAO, vizinhos } from "../componentes/Cenario";
 import { chave, tamanhoDe } from "../jogo/grade";
 import { fundoCss, fundoProprio } from "../jogo/fundos";
+import { T, K, R2, ZOOM_MIN, ZOOM_MAX, RES, type Camera, type Retangulo } from "./medidas";
+import { texturaSvg, fotoEmbutida, texSombra, texNuvem, aoCarregarTextura } from "./texturas";
+import { OBJ_X0, OBJ_Y0, OBJ_W, OBJ_H, svgObjeto, SVG_SAQUE } from "./objetos";
+import { NoBoneco } from "./NoBoneco";
+import { type Marca, type MarcaJogo, MARCA_DO_ELEMENTO, desenharMarca } from "./marcas";
+import { type Particula, type Gota, type Floco, type Respingo, AMBIENTE, interp, filtroGiro, filtroCaido } from "./clima";
 
 // =============================================================
 //  Tabuleiro em PixiJS (em teste, ligado em Ajustes).
@@ -20,59 +25,10 @@ import { fundoCss, fundoProprio } from "../jogo/fundos";
 //  puxar) e gira suave.
 // =============================================================
 
-/** Pixels de uma casa no "mundo" (antes do zoom). */
-const T = 64;
-/** Achatamento da vista inclinada (o mesmo do tabuleiro de sempre). */
-const K = 0.56;
-const R2 = Math.SQRT2;
-const ZOOM_MIN = 0.6, ZOOM_MAX = 3.5;
-/** Resolução das texturas feitas a partir de SVG (2× para continuar nítido com zoom). */
-const RES = 2.5;
 
-type Camera = { zoom: number; panX: number; panY: number };
-type Retangulo = { id: number; x: number; y: number; w: number; h: number; z: number; casa: Pos };
 
-// ---------------------------------------------------------------- texturas a partir dos desenhos SVG do jogo
-const texturas = new Map<string, Texture | "carregando">();
-let avisarTextura: (() => void) | null = null;
 
-function texturaSvg(chaveTex: string, fazerSvg: () => string | Promise<string>): Texture | null {
-  const t = texturas.get(chaveTex);
-  if (t && t !== "carregando") return t;
-  if (!t) {
-    texturas.set(chaveTex, "carregando");
-    Promise.resolve(fazerSvg()).then((svg) => {
-      const img = new Image();
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-      return img.decode().then(() => {
-        texturas.set(chaveTex, Texture.from(img));
-        avisarTextura?.();
-      });
-    }).catch(() => texturas.delete(chaveTex));
-  }
-  return null;
-}
 
-/**
- * Um SVG virado imagem não pode buscar nada de fora (regra do navegador), então a foto do boneco
- * entra dentro dele já como data URL.
- */
-const fotos = new Map<string, Promise<string>>();
-function fotoEmbutida(url: string): Promise<string> {
-  if (url.startsWith("data:")) return Promise.resolve(url);
-  if (!fotos.has(url)) {
-    fotos.set(url, fetch(url).then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.blob();
-    }).then((b) => new Promise<string>((ok, erro) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(String(fr.result));
-      fr.onerror = () => erro(fr.error);
-      fr.readAsDataURL(b);
-    })).catch((e) => { fotos.delete(url); throw e; }));
-  }
-  return fotos.get(url)!;
-}
 
 async function svgBoneco(p: Personagem, cor: string, ativo: boolean, selecionado: boolean, imagemUrl: string | null | undefined, caido: boolean) {
   // sem conseguir a foto, cai no bonequinho desenhado (melhor que sumir)
@@ -83,203 +39,22 @@ async function svgBoneco(p: Personagem, cor: string, ativo: boolean, selecionado
     </svg>);
 }
 
-/** Caixa do desenho em pé: o (0,0) é o centro da casa no chão. */
-const S_OBJ = T, HW = (T * R2) / 2, HH = HW * K;
-const OBJ_X0 = -HW - T * 0.15, OBJ_Y0 = -T * 1.8, OBJ_W = 2 * (HW + T * 0.15), OBJ_H = T * 1.8 + HH + T * 0.15;
-function svgObjeto(o: ObjetoMapa, viz: ReturnType<typeof vizinhos>) {
-  return renderToStaticMarkup(
-    <svg xmlns="http://www.w3.org/2000/svg" width={OBJ_W * RES} height={OBJ_H * RES} viewBox={`${OBJ_X0} ${OBJ_Y0} ${OBJ_W} ${OBJ_H}`}>
-      <DefsCenario />
-      {conteudoEmPe(o.tipo ?? "pedra", viz, S_OBJ, HW, HH)}
-    </svg>);
-}
 
-const SVG_SAQUE = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 40 44"><ellipse cx="20" cy="41" rx="14" ry="3" fill="rgba(0,0,0,.35)"/><path d="M8 38 C3 30 6 18 15 14 L25 14 C34 18 37 30 32 38 Z" fill="#9a6a34" stroke="#3e2712" stroke-width="2"/><path d="M14 14 C12 9 15 6 20 8 C25 6 28 9 26 14 Z" fill="#b07c3f" stroke="#3e2712" stroke-width="2"/><path d="M14 14.5 Q20 17 26 14.5" stroke="#e9b949" stroke-width="2.4" fill="none"/><circle cx="20" cy="27" r="6" fill="#e9b949" stroke="#7a5a12" stroke-width="1.6"/></svg>`;
 
-const ESTILO_NOME = { fontFamily: "Alegreya Sans, system-ui, sans-serif", fontSize: 12, fill: "#ecdfbd", fontWeight: "600" as const };
 
-type Bote = { t0: number; pose: string; dx: number; dy: number };
-type Golpe = { t0: number; tipo: "dano" | "cura" | "errou" };
 
-/** Um boneco no Pixi: imagem, base pulsando na vez, rastro do bote, brilho, barra de vida, condições e nome. */
-class NoBoneco {
-  raiz = new Container();
-  sombra = new Sprite();
-  aura = new Graphics();
-  /** Anel na cor do lado, no chão (só quando a mesa usa lados). */
-  anel = new Graphics();
-  fantasma = new Sprite();
-  corpo = new Container();
-  sprite = new Sprite();
-  brilho = new Sprite();
-  vida = new Graphics();
-  nomeFundo = new Graphics();
-  nome = new Text({ text: "", style: ESTILO_NOME, resolution: 2 });
-  cond = new Text({ text: "", style: { fontSize: 14 }, resolution: 2 });
-  // posição mostrada e para onde vai (em casas): o boneco desliza em vez de pular
-  pos: Pos | null = null;
-  alvo: Pos = { x: 0, y: 0 };
-  andando = false;
-  /** Quanto a base fica abaixo do centro da casa (em casas; só na vista de cima). */
-  descida = 0;
-  lw = 0; lh = 0;
-  ativo = false;
-  heroi = false;
-  /** Casa da última pegada (a mesma casa não marca duas vezes seguidas). */
-  ultimaPegada = "";
-  vivo: boolean | null = null;
-  bote: Bote | null = null;
-  ultimoAtor = false;
-  golpe: Golpe | null = null;
-  ultimoGolpe: string | null = null;
-  tombo: { t0: number; depois: Texture | null } | null = null;
-  texEmPe: Texture | null = null;
-  /** Condições no corpo (envenenado, queimando...) e quando sai a próxima partícula de cada uma. */
-  conds: string[] = [];
-  proxFx: Record<string, number> = {};
-  /** Estrelinhas girando em volta da cabeça de quem está atordoado. */
-  estrelas = new Graphics();
-  constructor() {
-    this.corpo.addChild(this.sprite, this.brilho);
-    this.brilho.blendMode = "add";
-    this.brilho.alpha = 0;
-    this.fantasma.alpha = 0;
-    this.sombra.anchor.set(0.5);
-    this.raiz.addChild(this.sombra, this.anel, this.aura, this.fantasma, this.corpo, this.estrelas, this.vida, this.cond, this.nomeFundo, this.nome);
-    this.nome.anchor.set(0.5, 0);
-    this.cond.anchor.set(0.5, 1);
-  }
-}
 
-/** Marca que fica no chão até o combate acabar (x, y em casas, no centro de onde aconteceu). */
-type Marca = { x: number; y: number; tipo: string; ang: number; seed: number; tam: number; centro?: boolean };
-/** Guardada em casas do jogo (não da tela): girar o mapa leva as marcas junto. */
-type MarcaJogo = Marca & { ax: number; ay: number };
 
-/** Elemento do golpe → marca que deixa no chão (os outros não deixam nada). */
-const MARCA_DO_ELEMENTO: Record<string, string> = { fogo: "queimado", raio: "raio", gelo: "gelo", veneno: "veneno", sombra: "sombra", maldicao: "sombra", acido: "veneno" };
 
-/** Sorteio repetível: a mesma marca sai igual sempre que o chão é redesenhado. */
-function sorteio(seed: number) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 
-/** Desenha uma marca no plano do chão (pixels do mundo: T por casa). */
-function desenharMarca(g: Graphics, mc: Marca) {
-  const r = sorteio(mc.seed);
-  const cx = (mc.x + 0.5) * T, cy = (mc.y + 0.5) * T, k = T * mc.tam * (mc.centro ? 1.15 : 0.85);
-  const manchas = (n: number, cor: number, alfa: number, raio: number, espalha: number) => {
-    for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2, d = r() * espalha * k;
-      g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, raio * k * (0.5 + r() * 0.7), raio * k * (0.35 + r() * 0.5)).fill({ color: cor, alpha: alfa });
-    }
-  };
-  switch (mc.tipo) {
-    case "queimado":
-      // maior que a base do boneco: o chamuscado aparece em volta de quem está em cima
-      manchas(8, 0x1b130d, 0.3, 0.26, 0.34);
-      manchas(4, 0x3a1d0c, 0.26, 0.13, 0.4);
-      break;
-    case "raio":
-      manchas(3, 0x16131a, 0.3, 0.14, 0.1);
-      for (let i = 0; i < 6; i++) {
-        const a = mc.ang + i * Math.PI / 3 + (r() - 0.5) * 0.5, l = k * (0.22 + r() * 0.18);
-        g.moveTo(cx, cy).lineTo(cx + Math.cos(a) * l * 0.5 + (r() - 0.5) * k * 0.06, cy + Math.sin(a) * l * 0.5).lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l)
-          .stroke({ color: 0x1a1720, width: Math.max(1, k * 0.025), alpha: 0.45 });
-      }
-      break;
-    case "gelo":
-      manchas(4, 0xdff4ff, 0.22, 0.2, 0.18);
-      for (let i = 0; i < 5; i++) {
-        const a = mc.ang + i * 1.26, l = k * (0.12 + r() * 0.16);
-        g.moveTo(cx, cy).lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l).stroke({ color: 0xffffff, width: Math.max(1, k * 0.02), alpha: 0.5 });
-      }
-      break;
-    case "veneno": manchas(5, 0x5f8f2a, 0.22, 0.18, 0.2); break;
-    case "sombra": manchas(5, 0x24132e, 0.3, 0.18, 0.2); break;
-    case "sangue":
-      manchas(1, 0x5a0c0c, 0.5, 0.3, 0);
-      manchas(3, 0x6e1010, 0.42, 0.13, 0.32);
-      manchas(5, 0x6e1010, 0.45, 0.04, 0.45);
-      break;
-    case "pegada": {
-      // dois pés, um pouco de lado, virados para onde ele andou
-      const lado = { x: -Math.sin(mc.ang), y: Math.cos(mc.ang) }, frente = { x: Math.cos(mc.ang), y: Math.sin(mc.ang) };
-      for (const s of [-1, 1]) {
-        const px = cx + lado.x * s * T * 0.07 + frente.x * s * T * 0.08, py = cy + lado.y * s * T * 0.07 + frente.y * s * T * 0.08;
-        // pé = calcanhar + ponta, em linha com a direção
-        g.circle(px - frente.x * T * 0.03, py - frente.y * T * 0.03, T * 0.026).fill({ color: 0x34333a, alpha: 0.42 });
-        g.circle(px + frente.x * T * 0.035, py + frente.y * T * 0.035, T * 0.032).fill({ color: 0x34333a, alpha: 0.42 });
-      }
-      break;
-    }
-  }
-}
 
-/** Faísca, brilho ou poeira: anda em "casas" e é projetada a cada quadro (acompanha zoom e giro). */
-type Particula = {
-  g: Graphics; cx: number; cy: number; ox: number; oy: number; vx: number; vy: number; grav: number; vida: number; total: number; raio: number; cresce: number;
-  /** Jeito de andar: folha balança, vagalume pisca, o resto só segue a velocidade. */
-  jeito?: "folha" | "vaga" | "poeira"; fase?: number; ambiente?: boolean;
-};
 
-/** Mancha macia (sombra no chão). */
-const texSombra = (() => {
-  let t: Texture | null = null;
-  return () => {
-    if (t) return t;
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const ctx = c.getContext("2d")!;
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, "rgba(0,0,0,.75)"); g.addColorStop(0.55, "rgba(0,0,0,.4)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
-    t = Texture.from(c);
-    return t;
-  };
-})();
 
-type Gota = { x: number; y: number; v: number; l: number };
-type Floco = { x: number; y: number; z: number; fase: number };
-type Respingo = { x: number; y: number; t: number };
 
-/** Nuvem macia para a neblina (manchas brancas sobrepostas, bordas sumindo). */
-const texNuvem = (() => {
-  let t: Texture | null = null;
-  return () => {
-    if (t) return t;
-    const c = document.createElement("canvas");
-    c.width = 256; c.height = 128;
-    const ctx = c.getContext("2d")!;
-    for (let i = 0; i < 46; i++) {
-      const x = 40 + Math.random() * 176, y = 30 + Math.random() * 68, r = 18 + Math.random() * 34;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(235,238,242,.22)"); g.addColorStop(1, "rgba(235,238,242,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
-    t = Texture.from(c);
-    return t;
-  };
-})();
 
-/** O que vive no ar de cada fundo pronto. */
-const AMBIENTE: Record<string, "folha" | "vaga" | "poeira" | "areia" | undefined> = {
-  campo: "folha", floresta: "vaga", masmorra: "poeira", taverna: "poeira", deserto: "areia",
-};
 
-/** Interpola uma linha do tempo [[instante 0..1, valor], ...]. */
-function interp(pontos: number[][], f: number) {
-  for (let i = 1; i < pontos.length; i++) {
-    const [t1, v1] = pontos[i], [t0, v0] = pontos[i - 1];
-    if (f <= t1) return v0 + (v1 - v0) * ((f - t0) / Math.max(1e-6, t1 - t0));
-  }
-  return pontos[pontos.length - 1][1];
-}
 
-const filtroGiro = new RadialBlurFilter({ angle: 0, kernelSize: 9, radius: -1 });
 
-const filtroCaido = (() => { const f = new ColorMatrixFilter(); f.desaturate(); return f; })();
 
 export default function TabuleiroPixi(props: Props) {
   const { mesa, modo, selecionadoId, corAnel, overlay, vista, pings, giroAnim } = props;
@@ -348,10 +123,10 @@ export default function TabuleiroPixi(props: Props) {
         a.ticker.add(() => quadro.current());
         setPronto(true);
       });
-    avisarTextura = () => setVersaoTex((v) => v + 1);
+    aoCarregarTextura(() => setVersaoTex((v) => v + 1));
     return () => {
       vivo = false;
-      avisarTextura = null;
+      aoCarregarTextura(null);
       if (app.current) { app.current.destroy(true, { children: true }); app.current = null; }
       nos.current.clear();
     };
