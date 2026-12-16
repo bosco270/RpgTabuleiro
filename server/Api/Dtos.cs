@@ -1,0 +1,73 @@
+using RpgTabuleiro.Dominio;
+
+namespace RpgTabuleiro.Api;
+
+// O formato do que a tela manda para as rotas.
+public record CriarMesaDto(string Nome, string? Tipo = null);
+public record EuDto(string? Nome, string? Cor, string? Skin);
+public record PosicaoDto(int? X, int? Y);
+public record AjusteDto(int? Vida);
+public record NomeMapaDto(string? Nome);
+public record SorteSuaveDto(string Modo);
+public record AtivarDto(bool Ativa);
+public record PropostasDto(bool Ligado);
+public record PropostaDto(int PersonagemId, Skill Skill);
+public record EspacoDto(int Nivel, int Mudanca);
+public record VantagemDto(string? Tipo);
+public record AcaoDto(int PersonagemId, int X, int Y, int? SkillId, bool Secundaria = false);
+public record PassarDto(int PersonagemId);
+public record TextoDto(string Texto, int? ComoPersonagemId = null, int? ParaJogadorId = null, bool ParaMestre = false);
+public record RolarDto(string Expressao, string? Motivo, int? PersonagemId, bool Secreto = false);
+public record MapaDto(int Largura, int Altura, string? ImagemFundo);
+public record CelulaDto(int X, int Y);
+public record ObjetosDto(List<Pos> Casas, string? Tipo);
+public record AtributoDto(Atributo Atributo);
+public record CenaDto(string Cena);
+public record JornadaDto(bool MostrarRastro);
+public record LugarDto(string? Nome, int? MarcadorId);
+public record EntrarLugarDto(int LugarId);
+public record VoltarDto(int Nivel);
+public record LigarDto(int? LugarId);
+public record CriarHeroiDto(string? Nome, string? Historia, string? Visual, int? ArquetipoId, List<Atributo>? Ordem,
+    int? ArmaId = null, int? ArmaduraId = null, int? EscudoId = null, List<int>? SkillIds = null, Arquetipo? Estilo = null);
+public record TabuleiroLugarDto(string? Tipo, int? RefId);
+public record FixarDto(bool Fixo);
+public record MarcadorDto(string? Tipo, string? Nome);
+public record MoverMarcadorDto(double X, double Y, bool Final);
+
+// Ferramentas da mesa (EndpointsMesa).
+public record PaginaDto(string? Titulo, string? Texto, DateTime? Data);
+public record ArquivarDto(bool Arquivada);
+public record DestacarDto(int EntradaId);
+public record VerbeteDto(string? Tipo, string? Nome, string? Imagem, string? Texto, string? Segredo, bool Visivel);
+public record EventoBauDto(string? Titulo, string? Texto, string? Imagem, List<string>? Opcoes, string? ItemTipo = null, int? ItemId = null, int? BotaoItem = null);
+public record EntregarItemDto(int PersonagemId);
+public record ResponderDto(int RevelacaoId, int Opcao);
+public record RevelarEventoDto(bool Todos, List<int>? PersonagemIds, Atributo? Teste, int? Dificuldade);
+public record RevelarDto(string? Titulo, string? Texto, string? Imagem, List<int>? Para);
+public record ValorTextoDto(string? Valor);
+public record LadoDto(string? Nome, string? Cor);
+public record LojaDto(bool? Aberta, string? Nome);
+public record ItemLojaDto(string? Tipo, int RefId, int? Preco, int? Estoque);
+public record ComprarDto(int ItemId, int PersonagemId);
+public record NovaNotaDto(int? TopicoId, string? Titulo, string? Texto);
+public record NotaDto(string? Titulo, string? Texto, bool? Fixada, int? TopicoId);
+public record ClimaDto(string? Clima);
+public record NevoaDto(bool Ativa, string? Densidade = null);
+public record RevelarCasasDto(List<CelulaDto> Casas, bool Revelar);
+public record SuperficieDto(int X, int Y, string? Tipo);
+public record TesteDto(Atributo Atributo, int Dificuldade, string? Motivo, List<int>? PersonagemIds, string? Condicao, int? Turnos);
+public record RolarTesteDto(int PersonagemId);
+public record DarItemDto(string Tipo, int RefId, int Quantidade);
+public record QuantidadeDto(int Quantidade);
+public record EntregarDto(int ParaPersonagemId, int Quantidade);
+public record UsarItemDto(int PersonagemId, int ItemId, int? X, int? Y);
+public record DesequiparDto(string Slot);
+public record CondicaoDto(string Tipo, int? Turnos);
+public record InvocarDto(int Quantidade, int? X, int? Y);
+public record NomeDto(string? Nome);
+public record VotacaoDto(string Pergunta, List<string> Opcoes);
+public record VotoDto(int Opcao);
+public record TempoDto(int Segundos);
+public record AgendaDto(DateTime? Quando, string? Observacao);
+public record PresencaDto(string Resposta);

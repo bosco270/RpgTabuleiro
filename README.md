@@ -281,7 +281,7 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     Grade.cs                  distância, caminho, linha de visão, áreas
     Dados.cs                  rolagem (com piso para a sorte suave)
     Exemplos.cs               o que vem em toda mesa nova
-    Modelos.cs                as classes (Mesa, Personagem, Skill, FichaDnd...)
+    Modelos/                  as classes, uma pasta por assunto (Mesa, Personagem, Skill, Combate...)
   Infra/
     MesaStore.cs              guarda as mesas (no banco), desfazer e tempo real
     Banco.cs                  as tabelas: contas e mesas (o documento da mesa em jsonb)
