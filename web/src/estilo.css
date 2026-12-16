@@ -2149,3 +2149,15 @@ html[data-tema="noite"] .notas-grande { background: #141417; border-color: #3a3a
 .zona-perigo { border: 1px solid #6b2a24; border-radius: var(--raio); padding: 12px; margin-top: 18px; }
 .confirmar-digitando label { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .confirmar-digitando .botao.perigo:disabled { opacity: .45; cursor: not-allowed; }
+.barra-espaco { position: relative; height: 22px; border-radius: 11px; background: rgba(255,255,255,.08); border: 1px solid var(--latao-escuro); overflow: hidden; }
+.barra-espaco-cheio { height: 100%; background: var(--vida); transition: width .4s; }
+.barra-espaco-cheio.alto { background: var(--latao); }
+.barra-espaco-cheio.cheio { background: var(--sangue); }
+.barra-espaco span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.seu-espaco { margin-top: 18px; }
+.lista-espaco { list-style: none; padding: 0; margin: 0; }
+.lista-espaco li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+.aviso-espaco { margin-top: 18px; border-color: var(--latao); }
+@media (prefers-reduced-motion: reduce) { .barra-espaco-cheio { transition: none; } }
+.tabela-admin select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 3px; padding: 3px 6px; }
+.aviso-espaco { margin: 0 0 18px; }

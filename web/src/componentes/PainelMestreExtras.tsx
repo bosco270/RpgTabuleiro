@@ -1,4 +1,5 @@
 import { EnviarImagemItem, IconeItem } from "./ImagemItem";
+import { comprimirImagem } from "../jogo/comprimir";
 import { densidadeNevoa } from "./Tabuleiro";
 import { useState } from "react";
 import { CampoBusca, NadaAchado, casaBusca } from "./Busca";
@@ -223,8 +224,8 @@ export function SecaoRevelar({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
         <input type="file" accept="image/*" onChange={async (e) => {
           const arq = e.target.files?.[0]; if (!arq) return;
           setEnviando(true);
-          const fd = new FormData(); fd.append("imagem", arq);
-          try { setImagem((await chamarApi<{ url: string }>(mesa.id, "POST", "/upload", fd)).url); } catch { /* aviso já mostrado */ }
+          const fd = new FormData(); fd.append("imagem", await comprimirImagem(arq));
+          try { setImagem((await chamarApi<{ url: string }>(mesa.id, "POST", "/upload", fd)).url); } catch (ex) { alert((ex as Error).message); }
           setEnviando(false);
         }} />
       </label>

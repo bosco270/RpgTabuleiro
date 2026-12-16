@@ -1,4 +1,5 @@
 import { GeradorNpc } from "./GeradorNpc";
+import { comprimirImagem } from "../jogo/comprimir";
 import { useState } from "react";
 import type { Mesa, Papel, PaginaDiario, Verbete } from "../tipos";
 import { chamar as chamarApi } from "../api";
@@ -10,8 +11,8 @@ const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "
 /** Envia uma imagem pelo upload do mestre e devolve a URL. */
 async function enviarImagem(mesaId: string, arq: File): Promise<string | null> {
   const fd = new FormData();
-  fd.append("imagem", arq);
-  try { return (await chamarApi<{ url: string }>(mesaId, "POST", "/upload", fd)).url; } catch { return null; }
+  fd.append("imagem", await comprimirImagem(arq));
+  try { return (await chamarApi<{ url: string }>(mesaId, "POST", "/upload", fd)).url; } catch (ex) { alert((ex as Error).message); return null; }
 }
 
 // ===================================================================== DIÁRIO

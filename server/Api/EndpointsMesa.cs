@@ -62,6 +62,7 @@ public static class EndpointsMesa
             var arq = form.Files.FirstOrDefault();
             if (arq == null || arq.Length == 0) return Results.BadRequest(new { mensagem = "Nenhuma imagem enviada." });
             if (arq.Length > 15 * 1024 * 1024) return Results.BadRequest(new { mensagem = "Imagem maior que 15 MB." });
+            if (await Espaco.ConferirEnvio(ctx, m, arq.Length) is string falta) return Results.BadRequest(new { mensagem = falta });
             var ext = Path.GetExtension(arq.FileName).ToLowerInvariant();
             if (ext is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".gif")) return Results.BadRequest(new { mensagem = "Use PNG, JPG, WEBP ou GIF." });
             var pasta = Path.Combine(store.PastaUploads, id, "imagens");

@@ -142,6 +142,12 @@ sudo ufw allow 8090/tcp
 Quem esquecer a senha pede ao administrador: em **Minha conta → Administração das contas**, ele gera uma
 senha provisória (ainda não há e-mail de recuperação).
 
+**Espaço por conta.** Cada conta tem um limite para as mesas em que ela é mestre (imagens enviadas e a própria mesa);
+jogadores não gastam espaço. Os planos são 60 MB (grátis, o padrão), 250 MB e 512 MB, e o administrador escolhe na
+mesma tela, na coluna "Plano". As imagens são comprimidas no navegador antes de subir (WebP, até 2048 px). Cheio, o
+jogo continua: só param os envios de imagem e as mesas novas. Em **Minha conta → Seu espaço**, cada um vê o que
+ocupa mais e apaga as imagens que nenhuma mesa usa mais.
+
 ### Dia a dia
 
 | Para…                         | Comando                                                  |

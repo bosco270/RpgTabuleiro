@@ -71,6 +71,9 @@ Mudou regra: acrescente ou ajuste um teste em `tests/Program.cs`.
   o dono (`Mesa.DonoId`) é o mestre; o jogador é o `Jogador` com `ContaId` igual à conta. `Mutacao` e `Membro(...)`
   recusam quem é de fora com 404. Tudo exige login, menos o que tem `AllowAnonymous` (cadastro, entrar, convite).
   **Convidado** = `Conta` sem e-mail (entrou só com o nome pelo convite): joga, mas não cria mesa até salvar o lugar.
+- **Espaço** (`Infra/Espaco.cs`): só o mestre gasta (uploads da mesa + o documento). **Todo endpoint novo que recebe
+  arquivo chama `Espaco.ConferirEnvio` antes de gravar.** Planos em `Espaco.PlanosMb`; imagem nova na tela passa
+  por `web/src/jogo/comprimir.ts`. Cheio nunca trava o jogo.
 - **Banco**: mudou `Infra/Banco.cs`? Gere a migração (`dotnet ef migrations add Nome -o Infra/Migracoes`); ela roda
   sozinha quando o servidor sobe. Campo novo da mesa não precisa de migração: vai dentro do documento jsonb.
 - **`Infra/Visao.cs` mapeia os campos à mão** para cada pessoa (mestre, jogador, visitante). **Campo novo no modelo

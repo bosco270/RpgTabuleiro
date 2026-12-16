@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { comprimirImagem } from "../jogo/comprimir";
 import type { AtributoDnd, EventoBau, Mesa } from "../tipos";
 import { chamar as chamarApi } from "../api";
 import { NOME_ATR, SEIS } from "../jogo/dnd";
@@ -116,8 +117,8 @@ function FormEvento({ mesa, chamar, evento, aoTerminar }: { mesa: Mesa; chamar: 
         <input type="file" accept="image/*" onChange={async (e) => {
           const arq = e.target.files?.[0]; if (!arq) return;
           setEnviando(true);
-          const fd = new FormData(); fd.append("imagem", arq);
-          try { setImagem((await chamarApi<{ url: string }>(mesa.id, "POST", "/upload", fd)).url); } catch { /* aviso já mostrado */ }
+          const fd = new FormData(); fd.append("imagem", await comprimirImagem(arq));
+          try { setImagem((await chamarApi<{ url: string }>(mesa.id, "POST", "/upload", fd)).url); } catch (ex) { alert((ex as Error).message); }
           setEnviando(false);
         }} />
       </label>

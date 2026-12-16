@@ -173,7 +173,12 @@ O jogo roda no servidor próprio (Docker); tudo pensado para mudar de máquina s
   - As mesas e imagens que já existem passam para a conta do dono do servidor.
   - LGPD: página de privacidade e apagar a própria conta.
   - Ao terminar: teste de carga para saber quantas mesas jogam ao mesmo tempo no servidor.
-- **Etapa 2: espaço por conta** (1 a 2 sessões). Decidido em 15/12: **60 MB no plano grátis, 512 MB no Apoiador**.
+- **Etapa 2: espaço por conta: feita em 15/12, no teste (porta de teste), esperando aprovação.** Decidido em 15/12:
+  **três planos, 60 MB (grátis), 250 MB e 512 MB**, marcados à mão pelo administrador (coluna "Plano" na tela de
+  administração), respeitando o limite do disco do servidor. Feito: compressão no navegador, recusa do envio que não
+  cabe (o jogo segue), mesa nova bloqueada só com o espaço cheio, "Seu espaço" em Minha conta com o tamanho de cada
+  mesa e "Limpar imagens sem uso" (imagem que nenhuma mesa nem o Ctrl+Z usa, com mais de 10 minutos), aviso no
+  início a partir de 80%.
   - Conta só o espaço do mestre (dono das mesas): imagens enviadas e as mesas. Jogadores não gastam nada.
   - **Compressão das imagens no navegador antes de enviar** (até 2048 px, WebP): obrigatória com 60 MB, e deixa a
     mesa mais leve para carregar. Medido em 15/12: mapa ~900 KB (até 2,3 MB), bonequinho ~70 KB, a mesa em si ~200 KB.

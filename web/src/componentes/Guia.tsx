@@ -337,6 +337,9 @@ function Duvidas() {
           Para não apagar por engano, é preciso escrever <B>confirmar</B>. Não dá para desfazer: baixe o backup antes, se quiser guardar.</dd>
         <dt>Troquei de aparelho e perdi meu lugar</dt><dd>Se você não salvou o lugar, abra o convite de novo e peça ao mestre o seu herói
           (ele fica na mesa, sem jogador). Para não acontecer de novo, use <B>💾 Salvar meu lugar</B>.</dd>
+        <dt>Meu espaço acabou</dt><dd>O espaço conta só as mesas em que você é o mestre (quase tudo são as imagens). Em <B>Minha conta → Seu espaço</B>
+          você vê quanto cada mesa ocupa e usa <B>Limpar imagens sem uso</B> para apagar fundos trocados e afins. Cheio, o jogo continua:
+          só não dá para enviar imagens nem criar mesas. Para ter mais espaço, fale com quem cuida do servidor.</dd>
         <dt>Esqueci a senha</dt><dd>Fale com quem cuida do servidor: ele gera uma senha provisória, e você troca em <B>Minha conta</B> assim que entrar.</dd>
       </dl>
 

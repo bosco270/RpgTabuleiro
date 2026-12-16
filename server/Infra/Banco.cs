@@ -29,6 +29,7 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.Property(x => x.FalhasSeguidas).HasColumnName("falhas_seguidas");
             e.Property(x => x.BloqueadaAte).HasColumnName("bloqueada_ate");
             e.Property(x => x.Carimbo).HasColumnName("carimbo").HasMaxLength(32).IsRequired();
+            e.Property(x => x.CotaMb).HasColumnName("cota_mb").HasDefaultValue(Espaco.CotaPadraoMb);
             e.Ignore(x => x.Convidado);
         });
         b.Entity<MesaRegistro>(e =>
@@ -63,6 +64,8 @@ public class Conta
     public DateTimeOffset? BloqueadaAte { get; set; }
     /// <summary>Muda quando a senha muda: as sessões abertas com o carimbo antigo caem.</summary>
     public string Carimbo { get; set; } = Guid.NewGuid().ToString("N");
+    /// <summary>Espaço do plano, em MB (Espaco.PlanosMb). Quem muda é o administrador.</summary>
+    public int CotaMb { get; set; } = Espaco.CotaPadraoMb;
 }
 
 public class MesaRegistro

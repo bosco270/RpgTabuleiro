@@ -207,6 +207,17 @@ public class MesaStore
 
     public IEnumerable<string> Ids => _mesas.Keys;
 
+    /// <summary>Tudo o que a mesa ainda usa (ela e os estados guardados pelo desfazer), para achar imagens sem uso.</summary>
+    public string Referencias(string id)
+    {
+        var m = Obter(id);
+        if (m == null) return "";
+        var partes = new List<string> { JsonSerializer.Serialize(m, Json) };
+        if (_desfazer.TryGetValue(id, out var pilha))
+            lock (pilha) partes.AddRange(pilha.Select(p => JsonSerializer.Serialize(p.antes, Json)));
+        return string.Join("\n", partes);
+    }
+
     /// <summary>Mesas em que a conta é mestre ou jogador.</summary>
     public IEnumerable<Mesa> DaConta(Guid conta) =>
         _mesas.Values.Where(m => m.DonoId == conta || m.Jogadores.Any(j => j.ContaId == conta));

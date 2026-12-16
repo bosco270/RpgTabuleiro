@@ -43,6 +43,12 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                         .HasColumnType("character varying(32)")
                         .HasColumnName("carimbo");
 
+                    b.Property<int>("CotaMb")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(60)
+                        .HasColumnName("cota_mb");
+
                     b.Property<DateTimeOffset>("CriadaEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criada_em");

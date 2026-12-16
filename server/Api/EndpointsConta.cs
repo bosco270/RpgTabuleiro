@@ -16,6 +16,7 @@ public record ApagarContaDto(string? Senha);
 public record AceitarConviteDto(string? Cor, string? Skin);
 public record ConvidadoDto(string? Nome, string? Cor, string? Skin);
 public record SalvarLugarDto(string? Email, string? Senha);
+public record CotaDto(int CotaMb);
 
 /// <summary>Conta (cadastro, entrar, sair, senha, apagar), administração, "minhas mesas" e convites.</summary>
 public static class EndpointsConta
@@ -121,6 +122,34 @@ public static class EndpointsConta
             return Results.Ok(new { ok = true });
         })).RequireRateLimiting(LimiteSenha);
 
+        // ------------------------------------------------------------ espaço
+        // quanto a conta usa (só as mesas em que é o mestre) e quanto dá para liberar
+        conta.MapGet("/espaco", (HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
+        {
+            var c = await Eu(ctx, db);
+            var mesas = store.DaConta(c.Id).Where(m => m.DonoId == c.Id).Select(m => new
+            {
+                m.Id, m.Nome,
+                Bytes = Espaco.TamanhoMesa(store, m),
+                SemUso = Espaco.SemUso(store, m).Sum(f => f.Length)
+            }).OrderByDescending(x => x.Bytes).ToList();
+            return Results.Ok(new { Usado = mesas.Sum(x => x.Bytes), c.CotaMb, Mesas = mesas });
+        }));
+
+        // apaga as imagens que nenhuma mesa usa mais (fundos trocados, imagens de eventos apagados...)
+        conta.MapPost("/espaco/limpar", (HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
+        {
+            var c = await Eu(ctx, db);
+            long liberado = 0; int arquivos = 0;
+            foreach (var m in store.DaConta(c.Id).Where(m => m.DonoId == c.Id).ToList())
+                foreach (var f in Espaco.SemUso(store, m))
+                {
+                    try { var t = f.Length; f.Delete(); liberado += t; arquivos++; }
+                    catch (IOException) { /* sumiu ou está em uso: fica para a próxima */ }
+                }
+            return Results.Ok(new { Arquivos = arquivos, Liberado = liberado });
+        }));
+
         // ------------------------------------------------------------ administração
         var admin = app.MapGroup("/api/admin");
 
@@ -130,10 +159,22 @@ public static class EndpointsConta
             var lista = await db.Contas.AsNoTracking().OrderBy(c => c.CriadaEm).ToListAsync();
             return Results.Ok(lista.Select(c => new
             {
-                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado,
+                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado, c.CotaMb,
+                Usado = Espaco.UsoDaConta(store, c.Id),
                 Mesas = store.DaConta(c.Id).Count(m => m.DonoId == c.Id),
                 Bloqueada = c.BloqueadaAte > DateTimeOffset.UtcNow
             }));
+        }));
+
+        // plano da conta (o administrador marca na mão quem apoia)
+        admin.MapPost("/contas/{contaId:guid}/cota", (Guid contaId, CotaDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
+        {
+            await ExigirAdmin(ctx, db);
+            if (!Espaco.PlanosMb.Contains(dto.CotaMb)) throw new RegraException($"Escolha um dos planos: {string.Join(", ", Espaco.PlanosMb)} MB.");
+            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
+            c.CotaMb = dto.CotaMb;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { c.CotaMb });
         }));
 
         // "esqueci a senha" enquanto não há e-mail: o admin gera uma senha provisória e passa para a pessoa
@@ -286,6 +327,10 @@ public static class EndpointsConta
     {
         var c = await Eu(ctx, db);
         if (c.Convidado) throw new UnauthorizedAccessException("Para criar uma mesa, salve sua conta com e-mail e senha em \"Minha conta\".");
+        // mesa nova também ocupa espaço: com o espaço cheio, não cria (as que existem continuam jogando)
+        var store = ctx.RequestServices.GetRequiredService<MesaStore>();
+        var uso = Espaco.UsoDaConta(store, c.Id);
+        if (uso >= Espaco.Bytes(c.CotaMb)) throw new RegraException(Espaco.Falta(uso, 1, c.CotaMb, true)!);
         return c;
     }
 

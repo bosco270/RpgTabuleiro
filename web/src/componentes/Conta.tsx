@@ -9,6 +9,54 @@ export interface Conta { id: string; nome: string; email: string | null; admin: 
 const ContaContexto = createContext<{ conta: Conta | null; setConta: (c: Conta | null) => void }>({ conta: null, setConta: () => {} });
 export const useConta = () => useContext(ContaContexto);
 
+/** Bytes em MB, do jeito brasileiro (uma casa abaixo de 10 MB). */
+export const mb = (b: number) => (b / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: b < 10 * 1048576 ? 1 : 0 });
+
+export interface InfoEspaco { usado: number; cotaMb: number; mesas: { id: string; nome: string; bytes: number; semUso: number }[] }
+
+/** Barra "usado X de Y MB". Fica amarela a partir de 80% e vermelha cheia. */
+export function BarraEspaco({ usado, cotaMb }: { usado: number; cotaMb: number }) {
+  const p = Math.min(100, (usado / (cotaMb * 1048576)) * 100);
+  return (
+    <div className="barra-espaco" role="meter" aria-valuemin={0} aria-valuemax={cotaMb} aria-valuenow={Math.round(usado / 1048576)} aria-label="Espaço usado">
+      <div className={`barra-espaco-cheio ${p >= 100 ? "cheio" : p >= 80 ? "alto" : ""}`} style={{ width: `${p}%` }} />
+      <span>{mb(usado)} de {cotaMb} MB</span>
+    </div>
+  );
+}
+
+/** Espaço da conta: quanto cada mesa ocupa e "limpar imagens sem uso". */
+function SeuEspaco() {
+  const [info, setInfo] = useState<InfoEspaco | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const carregar = useCallback(() => { chamar<InfoEspaco>(null, "GET", "/conta/espaco").then(setInfo).catch(() => {}); }, []);
+  useEffect(carregar, [carregar]);
+  if (!info) return null;
+  const semUso = info.mesas.reduce((t, m) => t + m.semUso, 0);
+  const limpar = async () => {
+    const r = await chamar<{ arquivos: number; liberado: number }>(null, "POST", "/conta/espaco/limpar");
+    setMsg(r.arquivos ? `${r.arquivos} imagem(ns) apagada(s): ${mb(r.liberado)} MB liberados.` : "Nada para limpar.");
+    carregar();
+  };
+  return (
+    <section className="inicio-opcao seu-espaco">
+      <h2>Seu espaço</h2>
+      <BarraEspaco usado={info.usado} cotaMb={info.cotaMb} />
+      <p className="sutil">Conta o que as mesas em que você é o mestre ocupam (principalmente as imagens). Os jogadores não gastam o seu espaço.
+        Cheio, o jogo continua: só param os envios de imagem e as mesas novas.</p>
+      {info.mesas.length > 0 && (
+        <ul className="lista-espaco">
+          {info.mesas.map((m) => <li key={m.id}><a href={`/mesa/${m.id}`}>{m.nome}</a><span>{mb(m.bytes)} MB{m.semUso > 0 && <span className="sutil"> · {mb(m.semUso)} MB sem uso</span>}</span></li>)}
+        </ul>
+      )}
+      <button className="botao" onClick={limpar} disabled={semUso === 0}>
+        {semUso > 0 ? `Limpar imagens sem uso (${mb(semUso)} MB)` : "Nenhuma imagem sem uso"}</button>
+      <p className="sutil">Imagens sem uso são as que nenhuma mesa mostra mais: fundos trocados, imagens de eventos apagados e afins.</p>
+      {msg && <p className="ok" role="status">{msg}</p>}
+    </section>
+  );
+}
+
 export async function sair() {
   await fetch("/api/conta/sair", { method: "POST" }).catch(() => {});
   location.href = "/";
@@ -220,6 +268,7 @@ function MinhaConta() {
         </form>
         )}
       </div>
+      {!conta.convidado && <SeuEspaco />}
       <div className="inicio-opcoes">
         <section className="inicio-opcao">
           <h2>Sair</h2>
@@ -244,7 +293,8 @@ function MinhaConta() {
   );
 }
 
-interface ContaAdmin { id: string; nome: string; email: string | null; admin: boolean; convidado: boolean; criadaEm: string; mesas: number; bloqueada: boolean }
+interface ContaAdmin { id: string; nome: string; email: string | null; admin: boolean; convidado: boolean; criadaEm: string; mesas: number; bloqueada: boolean; cotaMb: number; usado: number }
+const PLANOS: [number, string][] = [[60, "60 MB · grátis"], [250, "250 MB"], [512, "512 MB"]];
 
 function Admin() {
   const [contas, setContas] = useState<ContaAdmin[] | null>(null);
@@ -278,7 +328,7 @@ function Admin() {
       )}
       {contas && (
         <table className="tabela-admin">
-          <thead><tr><th>Nome</th><th>E-mail</th><th>Criada em</th><th>Mesas</th><th></th></tr></thead>
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Criada em</th><th>Mesas</th><th>Espaço</th><th>Plano</th><th></th></tr></thead>
           <tbody>
             {contas.map((c) => (
               <tr key={c.id}>
@@ -286,6 +336,15 @@ function Admin() {
                 <td>{c.convidado ? <span className="sutil">convidado (sem e-mail)</span> : c.email}</td>
                 <td>{new Date(c.criadaEm).toLocaleDateString("pt-BR")}</td>
                 <td>{c.mesas}</td>
+                <td>{mb(c.usado)} MB</td>
+                <td>{!c.convidado && (
+                  <select value={c.cotaMb} aria-label={`Plano de ${c.nome}`} onChange={async (e) => {
+                    try { await chamar(null, "POST", `/admin/contas/${c.id}/cota`, { cotaMb: Number(e.target.value) }); carregar(); }
+                    catch (ex) { setErro((ex as Error).message); }
+                  }}>
+                    {PLANOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  </select>
+                )}</td>
                 <td>{!c.convidado && <button className="botao" onClick={() => novaSenha(c)}>Senha provisória</button>}</td>
               </tr>
             ))}

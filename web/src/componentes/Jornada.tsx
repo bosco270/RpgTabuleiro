@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { comprimirImagem } from "../jogo/comprimir";
 import type { Marcador, Mesa } from "../tipos";
 import type { Ping } from "../estado";
 
@@ -111,7 +112,8 @@ export function Jornada({ mesa, mestre, chamar, overlay, pings, aoApontar }: {
               const arq = e.target.files?.[0];
               if (!arq) return;
               setEnviando(true);
-              const fd = new FormData(); fd.append("imagem", arq);
+              // o mapa da jornada é o mundo inteiro, com zoom: guarda mais detalhe
+              const fd = new FormData(); fd.append("imagem", await comprimirImagem(arq, 3072));
               await chamar("POST", "/jornada/mapa", fd, "Mapa trocado");
               setEnviando(false);
               e.target.value = "";

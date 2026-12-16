@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { chamar } from "../api";
-import { sair, useConta } from "./Conta";
+import { BarraEspaco, sair, useConta, type InfoEspaco } from "./Conta";
 import { ConfirmarDigitando } from "./ConfirmarDigitando";
 import { Dado, SKINS } from "./Dados";
 import { Guia } from "./Guia";
@@ -14,6 +14,10 @@ export function Inicio() {
   const [mesas, setMesas] = useState<{ id: string; nome: string; papel: "mestre" | "jogador" }[] | null>(null);
   const carregar = useCallback(() => { chamar<typeof mesas>(null, "GET", "/mesas").then(setMesas).catch((e) => setErro((e as Error).message)); }, []);
   useEffect(carregar, [carregar]);
+  // o espaço só aparece aqui quando passa de 80% (o resto do tempo fica em "Minha conta")
+  const [espaco, setEspaco] = useState<InfoEspaco | null>(null);
+  useEffect(() => { if (!conta?.convidado) chamar<InfoEspaco>(null, "GET", "/conta/espaco").then(setEspaco).catch(() => {}); }, [conta?.convidado, mesas]);
+  const espacoAlto = espaco && espaco.usado >= espaco.cotaMb * 1048576 * 0.8;
 
   const [apagando, setApagando] = useState<{ id: string; nome: string } | null>(null);
   const largar = async (m: { id: string; nome: string }) => {
@@ -43,6 +47,14 @@ export function Inicio() {
       </nav>
       <h1>RPG Tabuleiro</h1>
       <p className="inicio-sub">Um jogo de RPG tático de mesa, para jogar com os amigos pelo navegador. O mestre cria o mundo, cada um controla seu herói, e a crônica registra cada golpe.</p>
+      {espacoAlto && (
+        <section className="inicio-opcao aviso-espaco" role="status">
+          <BarraEspaco usado={espaco.usado} cotaMb={espaco.cotaMb} />
+          <p>{espaco.usado >= espaco.cotaMb * 1048576 ? "Seu espaço acabou: as mesas continuam jogando, mas não dá para enviar imagens nem criar mesas." : "Seu espaço está quase cheio."}
+            {" "}Em <a href="/conta">Minha conta</a> você vê o que ocupa mais e limpa as imagens sem uso.
+            Quer mais espaço e ajudar a manter o servidor? Fale com quem cuida dele e vire apoiador.</p>
+        </section>
+      )}
       <button className="botao inicio-guia" onClick={() => setGuia(true)}>📖 Como funciona? Abrir o guia</button>
       {guia && <Guia aoFechar={() => setGuia(false)} />}
 

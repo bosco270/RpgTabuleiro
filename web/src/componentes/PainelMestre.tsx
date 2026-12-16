@@ -1,4 +1,5 @@
 import { IconeSkill } from "./BarraAcoes";
+import { comprimirImagem } from "../jogo/comprimir";
 import { EnviarImagemItem } from "./ImagemItem";
 import { AbaSessao } from "./Sessao";
 import { FORMAS_VISUAL, estiloDaCor } from "../jogo/visual";
@@ -868,7 +869,7 @@ function AbaMapa({ mesa, chamar, modo, setModo }: { mesa: Mesa; chamar: Chamar; 
           if (!arq) return;
           setEnviando(true);
           const fd = new FormData();
-          fd.append("imagem", arq);
+          fd.append("imagem", await comprimirImagem(arq));
           await chamar("POST", "/mapa/fundo", fd, "Fundo trocado");
           setEnviando(false);
           e.target.value = "";
