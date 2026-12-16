@@ -15,8 +15,10 @@ construtor, altura do terreno (falta decidir as regras), uma sessão de teste co
 ## O que falta
 
 O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogadores de teste estranharem nas sessões.
-**Próximo grande passo (15/12): contas e espaço por conta**, para o jogo ficar aberto na internet com segurança
-(veja "Contas e espaço por conta" abaixo). A versão para Windows foi um teste e está parada.
+**Contas e espaço por conta: no ar desde 15/12** (veja "Contas e espaço por conta" abaixo). O jogo já pode ficar
+aberto na internet. Próximos passos dessa frente: a página "Apoie" (Pix manual com uma meta visível; automação depois),
+mais ferramentas no administrador (bloquear e apagar conta, último acesso, busca) e apagar convidados parados há muito
+tempo. A versão para Windows foi um teste e está parada.
 
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
@@ -124,9 +126,8 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
   superfície que fica. Dá para "lançar" de mentira e ver a crônica, sem mexer na mesa de verdade.
 
 *Co-mestre*
-- Hoje basta compartilhar o link do mestre (acesso total); para voltar a jogar, a pessoa usa o próprio link de jogador.
-- Decidido em 10/12: não fazer agora o botão de trocar o link nem o nome do mestre na crônica. Fica para a fase de
-  contas e segurança (convidar co-mestre pela conta, com opção de retirar).
+- Desde as contas (15/12), a mesa tem um mestre só: o dono. Co-mestre fica para depois, convidado pela conta e com
+  opção de retirar (o "link do mestre" que fazia esse papel saiu).
 
 *Assistência ao mestre (começou em 14/12; ordem: caderno, gerador de NPC, checklist, painel da sessão)*
 - Caderno (feito em 14/12): "Minhas anotações" virou tópicos com notas dentro, só dois níveis (decidido: pasta dentro
@@ -267,7 +268,7 @@ O que mudou por causa disso:
 - Pose "caído" vem da mesma imagem das outras poses (4 figuras numa imagem só); sem ela, o boneco tomba de lado.
 
 **Repositório**
-- O link do mestre nunca vai para os jogadores.
+- O código do convite só vai para o mestre; senhas e segredos nunca entram no git (ficam no `.env`).
 - A pasta `data/` (mesas, imagens enviadas, log de erros) fica fora do git.
 
 ## Feito
@@ -349,7 +350,7 @@ O que mudou por causa disso:
   contra a morte); para quem está ferido, o botão vira "Vida cheia".
 - Legado descontinuado e depois apagado do código: mesas antigas passam sozinhas para o D&D ao carregar.
 - Versão para Windows: zip com um .exe só (o .NET vai dentro), que abre o navegador e mostra o endereço para os amigos;
-  o GitHub Actions monta e publica a cada tag v*.
+  o GitHub Actions monta e publica a cada tag v*. (Parada em 15/12: o jogo agora roda só no servidor.)
 - Superfícies como no D&D: pegam quem atravessa, e a nova **Lama** é terreno difícil (cada casa custa o dobro).
 - XP por monstro derrubado passou a seguir o nível dele (10 + 15 × nível).
 

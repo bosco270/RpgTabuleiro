@@ -3,7 +3,7 @@ namespace RpgTabuleiro.Dominio;
 // ===========================================================
 //  MODELOS
 //  Tudo que pertence a uma mesa fica dentro dela e é salvo
-//  como um único arquivo JSON (data/mesas/<id>.json).
+//  como um único documento JSON (jsonb) na tabela "mesas" do banco.
 // ===========================================================
 
 /// <summary>Os seis atributos do D&D.</summary>

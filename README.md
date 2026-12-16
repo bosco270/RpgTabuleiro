@@ -286,14 +286,15 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     MesaStore.cs              guarda as mesas (no banco), desfazer e tempo real
     Banco.cs                  as tabelas: contas e mesas (o documento da mesa em jsonb)
     Contas.cs                 regras de conta: senha (hash), trava por erros, convite
+    Espaco.cs                 espaço por conta: planos, quanto cada mesa ocupa, imagens sem uso
     Migracoes/                as migrações do banco (EF Core)
     Visao.cs                  o que cada um recebe (mestre ou jogador)
-  Api/                        as rotas /api/...
+  Api/                        as rotas /api/... (EndpointsConta.cs: contas, mesas, convites e administração)
 tests/                        testes do motor
 web/                          React + TypeScript + Vite
   public/sons/                os sons gravados, a lista (sons.json) e os créditos
-  src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...)
-  src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D
+  src/componentes/            telas (tabuleiro, crônica, ficha, painel do mestre, D&D...); Conta.tsx: entrar, convite, minha conta e administração
+  src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D, compressão das imagens antes de enviar
 ```
 
 ### Exemplo da crônica
@@ -353,3 +354,5 @@ ainda são gerados na hora, e qualquer som sem arquivo cai na versão gerada.
   tem um código secreto; o mestre pode trocar o link a qualquer hora.
 - Use **HTTPS** quando o jogo passar pela internet (veja "Jogar com amigos de fora da sua rede").
 - Segredos (senha do banco) ficam no `.env`, fora do git.
+- **Espaço por conta**: cada conta tem um limite (60 MB no plano grátis), o que impede alguém de encher o disco do
+  servidor com imagens.
