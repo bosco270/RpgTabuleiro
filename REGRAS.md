@@ -62,6 +62,10 @@ O manual tem duas partes: [a base do combate](#parte-1-base-do-combate) e [o tab
 - **Truque de buff vira buff permanente**: como o truque é à vontade, dá para renovar todo turno. Usar de novo não
   acumula, só renova a duração. Por isso buff que dura deve gastar espaço de magia, ter usos por descanso ou ser curto (1 turno).
   A tela avisa quando um buff é criado como truque.
+- **Duração do buff (como no 5e):** conta no **começo** do turno de quem recebeu. Usado na própria vez, o turno de
+  agora já é o primeiro: "2 turnos" vale este ataque e o do próximo turno (use o buff **antes** de atacar). Buff de defesa
+  de 1 turno cobre a vez dos inimigos e acaba quando o turno de quem recebeu volta. Posto na vez de outro (num aliado,
+  ou uma fraqueza num inimigo), vale N turnos inteiros de quem recebeu. As condições continuam contando no fim do turno.
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
 - **Alcance no tabuleiro**: 1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 ·

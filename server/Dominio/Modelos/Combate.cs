@@ -79,8 +79,11 @@ public class Buff
     public int Valor { get; set; }
     public int TurnosRestantes { get; set; }
     public string AplicadoPor { get; set; } = "";
-    /// <summary>Buff ganho no próprio turno: o fim deste turno não conta (senão "1 turno" acabava na hora).</summary>
-    public bool NovoNoTurno { get; set; }
+    /// <summary>
+    /// Ganho fora da vez de quem recebeu: o próximo começo de turno dele não conta, para "2 turnos" valer
+    /// 2 turnos inteiros dele. Ganho na própria vez, o turno de agora já é o primeiro.
+    /// </summary>
+    public bool ForaDaVez { get; set; }
 }
 
 // --------------------------- LOG ---------------------------

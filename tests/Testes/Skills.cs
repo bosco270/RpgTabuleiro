@@ -201,7 +201,7 @@ public static class TestesSkills
             var an = m.Log.Last(e => e.Animacao != null).Animacao!;
             Igual("fogo", an.Elemento); Igual("#111111", an.Cor); Igual("flecha", an.Forma);
         });
-        Teste("buff em si mesmo aplica a condição e \"1 turno\" dura até o fim do próximo turno dele", () =>
+        Teste("buff em si mesmo aplica a condição e \"1 turno\" cobre a vez do inimigo até o turno dele voltar (5e)", () =>
         {
             var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
             m.Skills.Add(new Skill { Id = 3, Nome = "Postura de Ferro", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = Atributo.Con,
@@ -214,10 +214,35 @@ public static class TestesSkills
             Igual(conAntes + 4, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON com o buff:");
             motor.Passar(m, 10);   // fim do turno em que usou: o buff continua valendo na vez do inimigo
             Igual(conAntes + 4, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON na vez do inimigo:");
-            motor.Passar(m, 11);   // volta para o herói: regenerando cura no começo do turno
-            motor.Passar(m, 10);   // fim do próximo turno dele: agora o buff acaba
+            motor.Passar(m, 11);   // volta para o herói: o buff acaba no começo do turno; regenerando cura
             Igual(conAntes, RegrasDnd.Valor(m.Personagem(10)!, Atributo.Con, m), "CON depois de 1 turno:");
+            Verdade(m.Log.Last(l => l.Tipo == "turno").Texto.Contains("Postura de Ferro passou"), "a crônica não avisou que o buff passou");
+            motor.Passar(m, 10);
             Verdade(!e.Condicoes.Any(c => c.Tipo == "regenerando"), "regenerando passou da duração do buff (o padrão dela é 3)");
+        });
+        Teste("buff de 2 turnos na própria vez vale este turno e o próximo; fora da vez, 2 turnos inteiros do alvo", () =>
+        {
+            var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+            m.Skills.Add(new Skill { Id = 3, Nome = "Grito", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = Atributo.For,
+                Quantidade = 2, DuracaoBuff = 2, Alcance = 0, Afeta = AlvoPermitido.Proprio, Teste = "nenhum", Uso = "bonus" });
+            m.Skills.Add(new Skill { Id = 4, Nome = "Fraqueza", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = Atributo.For,
+                Quantidade = -2, DuracaoBuff = 2, Alcance = 3, Afeta = AlvoPermitido.Inimigos, Teste = "nenhum" });
+            var h = m.Personagem(10)!; var v = m.Personagem(11)!;
+            h.SkillIds.AddRange(new[] { 3, 4 });
+            int forH = RegrasDnd.Valor(h, Atributo.For, m), forV = RegrasDnd.Valor(v, Atributo.For, m);
+            motor.UsarSkill(m, 10, 3, new(0, 1));
+            motor.UsarSkill(m, 10, 4, new(v.X!.Value, v.Y!.Value));
+            Igual(forH + 2, RegrasDnd.Valor(h, Atributo.For, m), "turno 1 do herói:");
+            motor.Passar(m, 10);
+            Igual(forV - 2, RegrasDnd.Valor(v, Atributo.For, m), "turno 1 do vilão:");
+            motor.Passar(m, 11);
+            Igual(forH + 2, RegrasDnd.Valor(h, Atributo.For, m), "turno 2 do herói:");
+            motor.Passar(m, 10);
+            Igual(forV - 2, RegrasDnd.Valor(v, Atributo.For, m), "turno 2 do vilão:");
+            motor.Passar(m, 11);
+            Igual(forH, RegrasDnd.Valor(h, Atributo.For, m), "turno 3 do herói (já passou):");
+            motor.Passar(m, 10);
+            Igual(forV, RegrasDnd.Valor(v, Atributo.For, m), "turno 3 do vilão (já passou):");
         });
         Teste("subir de nível no meio da ação não vira \"+vida\" na crônica", () =>
         {

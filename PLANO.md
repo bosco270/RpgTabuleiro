@@ -58,6 +58,12 @@ roupa estiver vazia) e a história. Aviso nas janelas e no guia: desenhar ou enc
 traços, ideal, vínculo, defeito, antecedente, idiomas, história). **Anotações** só o dono e o mestre veem; a personalidade
 de NPC só o mestre. Nenhuma regra nova: os espaços são os que o jogo já tinha.
 
+**Duração do buff como no 5e (17/12):** o buff usado na própria vez não ganhava o turno de graça? Ganhava: o turno
+em que era usado não contava, e um Grito de Guerra de "2 turnos" dava 3 ataques. Agora o buff conta no começo do
+turno de quem recebeu (igual ao "até o começo do seu próximo turno" do 5e): o número na ficha é o que acontece. O
+Grito de Guerra de exemplo foi para 3 turnos (ajuste 7, só se o mestre não mexeu) para continuar com 3 ataques.
+Regra da casa: **o 5e é a base do combate sempre que der.**
+
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
 agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em

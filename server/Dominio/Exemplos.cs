@@ -312,7 +312,7 @@ public static class Exemplos
             // ---------- combatentes (usos por descanso)
             S("Golpe Poderoso", "Tudo que se tem, num golpe só.", D, A, 1, 0, 2, 8, at: Atributo.For, usos: 2, soma: true, som: "impacto"),
             S("Retomar o Fôlego", "Respira fundo no meio da luta e se recompõe.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, afeta: AlvoPermitido.Proprio),
-            S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 2),
+            S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 3),
             S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 8, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
             S("Desafio", "Bate no escudo e chama: quem estiver perto só tem olhos para você.", B, R, 0, 2, 0, 1,
                 at: Atributo.For, uso: "bonus", usos: 1, afeta: AlvoPermitido.Inimigos, cond: "provocado", som: "impacto", dur: 2),
@@ -539,7 +539,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 6;
+    public const int AjustesAtuais = 7;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -577,6 +577,10 @@ public static class Exemplos
         // 6: os Mísseis Mágicos voltam a ir todos no alvo mirado (só se ainda estiverem como vieram)
         if (m.AjustesFeitos < 6 && m.Skills.FirstOrDefault(x => x.Nome == "Mísseis Mágicos" && x.Sistema == Sistemas.Dnd) is
             { Projeteis: 3, Espalhar: true, Quantidade: 1, Faces: 4 } mm6) { mm6.Espalhar = false; mm6.Historia = "Três dardos de luz que sempre encontram o alvo."; }
+        // 7 (17/12/2026): buff passa a contar no começo do turno; o Grito de Guerra ganha 1 turno para continuar
+        // valendo 3 ataques (só se ainda estiver como veio)
+        if (m.AjustesFeitos < 7 && m.Skills.FirstOrDefault(x => x.Nome == "Grito de Guerra" && x.Sistema == Sistemas.Dnd) is { DuracaoBuff: 2 } gg7)
+            gg7.DuracaoBuff = 3;
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

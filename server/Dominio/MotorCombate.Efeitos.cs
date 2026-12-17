@@ -396,7 +396,8 @@ public partial class MotorCombate
                     {
                         var e = m.Combate.Estado(a.Id);
                         e.Buffs.RemoveAll(b => b.Nome == c.Nome);
-                        e.Buffs.Add(new Buff { Nome = c.Nome, Atributo = c.Atributo, Valor = c.Valor, TurnosRestantes = c.Duracao, AplicadoPor = p.Nome });
+                        e.Buffs.Add(new Buff { Nome = c.Nome, Atributo = c.Atributo, Valor = c.Valor, TurnosRestantes = c.Duracao, AplicadoPor = p.Nome,
+                            ForaDaVez = a.Id != m.Combate.AtualId });
                         linhas.Add($"✨ {a.Nome}{Narrador.Buffs(e)}");
                     }
                 Registrar(m, "buff", $"🧪 {p.Nome} usou [{c.Nome}]! ({(c.Valor > 0 ? "+" : "")}{c.Valor} {Regras.Sigla(c.Atributo)} por {c.Duracao}t)\n" +

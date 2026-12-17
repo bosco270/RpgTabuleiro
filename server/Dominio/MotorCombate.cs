@@ -121,7 +121,7 @@ public partial class MotorCombate(Dados dados)
             e.Buffs.RemoveAll(b => b.Nome == s.Nome); // mesmo buff não acumula: renova
             // valor 0 = a skill só deixa a condição (Bênção, Invisibilidade): não cria buff de atributo
             if (s.Quantidade != 0) e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
-                NovoNoTurno = a.Id == c.AtualId && s.Quantidade > 0 });
+                ForaDaVez = a.Id != c.AtualId });
             resumo.Add((a.Nome, Narrador.Buffs(e)));
         }
         Registrar(m, "buff", Narrador.Buff(p.Nome, s, resumo), autor: p).Som = s.Quantidade < 0 ? "maldicao" : "buff";
@@ -163,14 +163,22 @@ public partial class MotorCombate(Dados dados)
         AvancarTurno(m);
     }
 
-    /// <summary>Buffs e condições do personagem contam no fim do turno dele.</summary>
+    /// <summary>
+    /// Buffs contam no começo do turno de quem recebeu: "2 turnos" usado na própria vez vale este turno e o
+    /// próximo (use antes de atacar), e buff de defesa cobre a vez dos inimigos até o turno dele voltar.
+    /// </summary>
+    internal static List<string> ContarBuffs(EstadoCombatente est)
+    {
+        foreach (var b in est.Buffs) { if (b.ForaDaVez) b.ForaDaVez = false; else b.TurnosRestantes--; }
+        var expirados = est.Buffs.Where(b => b.TurnosRestantes <= 0).Select(b => b.Nome).ToList();
+        est.Buffs.RemoveAll(b => b.TurnosRestantes <= 0);
+        return expirados;
+    }
+
+    /// <summary>Condições contam no fim do turno do personagem.</summary>
     private static List<string> TerminarTurno(EstadoCombatente est)
     {
         var expirados = new List<string>();
-        // o que foi ganho neste mesmo turno só começa a contar no próximo
-        foreach (var b in est.Buffs) { if (b.NovoNoTurno) b.NovoNoTurno = false; else b.TurnosRestantes--; }
-        expirados.AddRange(est.Buffs.Where(b => b.TurnosRestantes <= 0).Select(b => b.Nome));
-        est.Buffs.RemoveAll(b => b.TurnosRestantes <= 0);
         foreach (var c in est.Condicoes) { if (c.NovoNoTurno) c.NovoNoTurno = false; else c.Turnos--; }
         expirados.AddRange(est.Condicoes.Where(c => c.Turnos <= 0).Select(c => Efeitos.Nome(c.Tipo)));
         est.Condicoes.RemoveAll(c => c.Turnos <= 0);
@@ -209,6 +217,8 @@ public partial class MotorCombate(Dados dados)
         var c = m.Combate!;
         var e = c.Estado(p.Id);
         c.TurnoComecouEm = DateTime.UtcNow;
+        var buffsAcabaram = ContarBuffs(e);
+        var passou = buffsAcabaram.Count > 0 ? $"\n   💨 {string.Join(", ", buffsAcabaram)} passou." : "";
 
         // efeitos do começo do turno: superfície embaixo e condições (veneno, fogo...)
         if (InicioDeTurnoEfeitos(m, p, e) is false) return false;
@@ -216,12 +226,12 @@ public partial class MotorCombate(Dados dados)
         DndComecarTurno(p, e, m);
         if (e.Condicoes.Any(x => x.Tipo == "atordoado"))
         {
-            var exp = TerminarTurno(e);
+            var exp = buffsAcabaram.Concat(TerminarTurno(e)).ToList();
             Registrar(m, "turno", $"💫 {p.Nome} está atordoado e perde a vez." +
                 (exp.Count > 0 ? $"\n   💨 {string.Join(", ", exp)} passou." : ""), autor: p).Som = "vez";
             return false;
         }
-        Registrar(m, "turno", InicioTurnoDnd(p, e) + Narrador.Condicoes(e), autor: p).Som = "vez";
+        Registrar(m, "turno", InicioTurnoDnd(p, e) + Narrador.Condicoes(e) + passou, autor: p).Som = "vez";
         return true;
     }
 
