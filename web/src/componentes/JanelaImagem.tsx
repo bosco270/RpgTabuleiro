@@ -1,3 +1,4 @@
+import { AvisoArteLivre } from "./AvisoArteLivre";
 import { useEffect, useState } from "react";
 import type { Personagem } from "../tipos";
 import { converter, converterPoses, type Conversao } from "../jogo/imagem";
@@ -68,12 +69,13 @@ export function JanelaImagem({ p, cor, aoEnviar, aoRemover, aoFechar }: {
           <button type="button" role="radio" aria-checked={tipo === "uma"} className={tipo === "uma" ? "ativo" : ""} onClick={() => setTipo("uma")}>Uma imagem</button>
           <button type="button" role="radio" aria-checked={tipo === "poses"} className={tipo === "poses" ? "ativo" : ""} onClick={() => setTipo("poses")}>Com poses (golpe, magia e caído)</button>
         </div>
-        {tipo === "poses" && <p className="sutil">A IA desenha o personagem 4 vezes numa imagem só: parado, golpeando, conjurando e caído. Na hora do ataque ou da magia o boneco troca de pose, e a 0 de vida ele aparece caído.</p>}
+        {tipo === "poses" && <p className="sutil">O personagem desenhado 4 vezes numa imagem só: parado, golpeando, conjurando e caído. Na hora do ataque ou da magia o boneco troca de pose, e a 0 de vida ele aparece caído.</p>}
+        <AvisoArteLivre />
 
         <section className="img-passos">
           <div>
-            <h3>1. Gere a imagem numa IA</h3>
-            <p className="sutil">O texto pronto, já com o nome e a história de {p.nome}, está nos prompts para IA (também em ⚙ Ajustes).</p>
+            <h3>1. Desenhe, encomende ou gere numa IA</h3>
+            <p className="sutil">Para a IA, o texto pronto (com a aparência, o equipamento e a história de {p.nome}) está nos prompts para IA (também em ⚙ Ajustes).</p>
             <button type="button" className="botao" onClick={() => window.dispatchEvent(new CustomEvent("abrirPrompts",
               { detail: { aba: "personagem", personagemId: p.id, poses: tipo === "poses" } }))}>✨ Ver o prompt</button>
           </div>

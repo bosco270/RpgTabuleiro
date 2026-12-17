@@ -36,6 +36,13 @@ Quando fizermos:
 só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e joga onde for convidada. As contas que já
 existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
 
+**Aparência do personagem e prompt para IA (17/12):** em vez de um criador de bonecos (a arte custaria caro e a IA
+não mantém peças soltas alinhadas nas 4 poses), o texto para a IA ficou mais rico. A ficha ganhou o bloco **Aparência**
+(raça, aparência, idade, corpo, pele, cabelo, barba, olhos, roupa, cores, atitude e um detalhe marcante): cada campo sugere
+opções e aceita qualquer texto, e o 🎲 sorteia o que está vazio. Fica salva no personagem (dono ou mestre editam; a de NPC
+só o mestre vê, porque pode ser segredo). O prompt junta a aparência, a arma e o escudo equipados, a armadura (se a
+roupa estiver vazia) e a história. Aviso nas janelas e no guia: desenhar ou encomendar a arte vale tanto quanto a IA.
+
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
 agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em

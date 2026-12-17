@@ -1,3 +1,4 @@
+import { DESCRICAO_EM_BRANCO } from "./aparencia";
 // =============================================================
 //  Conversão da imagem do bonequinho, feita no navegador:
 //   1. tira o fundo liso (a cor das bordas), se a imagem não
@@ -204,10 +205,8 @@ async function limpar(arquivo: File, tirarFundo: boolean, tolerancia: number, ma
 // ------------------------------------------------------------ prompt
 
 /** Texto para colar numa IA de imagem (ChatGPT, Gemini, Copilot...). */
-export function promptBonequinho(personagem?: { nome?: string; classe?: string; historia?: string }) {
-  const sobre = personagem?.nome
-    ? `${personagem.nome}, ${personagem.classe ?? "aventureiro"}. ${personagem.historia ?? ""}`.trim()
-    : "[descreva aqui: raça, classe, roupa, arma, cores e algum detalhe marcante]";
+export function promptBonequinho(descricao?: string) {
+  const sobre = descricao ?? DESCRICAO_EM_BRANCO;
   return `Crie a imagem de UM personagem de RPG de fantasia no estilo de uma miniatura de jogo de tabuleiro pintada à mão.
 
 Configurações da imagem (siga à risca):
@@ -219,7 +218,8 @@ Configurações da imagem (siga à risca):
 - Iluminação suave vindo de cima e da esquerda, cores vivas, aparência de miniatura pintada.
 - Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
 
-Personagem: ${sobre}`;
+O personagem (siga cada característica à risca: raça, corpo, cabelo, roupa, cores e o que leva nas mãos; o que não estiver descrito, escolha combinando com o resto):
+${sobre}`;
 }
 
 /** Texto para gerar a imagem de um item no mesmo estilo de todos (vira um "card" de coleção). */
@@ -241,11 +241,9 @@ Configurações da imagem (siga à risca):
 Item: ${sobre}`;
 }
 
-/** Texto para pedir as 3 poses numa imagem só (parado, golpe, conjurando). */
-export function promptPoses(personagem?: { nome?: string; classe?: string; historia?: string }) {
-  const sobre = personagem?.nome
-    ? `${personagem.nome}, ${personagem.classe ?? "aventureiro"}. ${personagem.historia ?? ""}`.trim()
-    : "[descreva aqui: raça, classe, roupa, arma, cores e algum detalhe marcante]";
+/** Texto para pedir as 4 poses numa imagem só (parado, golpe, conjurando, caído). */
+export function promptPoses(descricao?: string) {
+  const sobre = descricao ?? DESCRICAO_EM_BRANCO;
   return `Crie UMA imagem com o MESMO personagem de RPG de fantasia desenhado 4 vezes, lado a lado, no estilo de uma miniatura de jogo de tabuleiro pintada à mão.
 
 Configurações da imagem (siga à risca):
@@ -261,5 +259,6 @@ Configurações da imagem (siga à risca):
 - Contorno nítido entre o personagem e o fundo, sem fumaça ou partículas soltas no fundo.
 - Não use a cor verde #00FF00 no personagem. Se ele precisar de muito verde, use fundo magenta puro #FF00FF no lugar.
 
-Personagem: ${sobre}`;
+O personagem (siga cada característica à risca: raça, corpo, cabelo, roupa, cores e o que leva nas mãos; o que não estiver descrito, escolha combinando com o resto):
+${sobre}`;
 }

@@ -138,3 +138,17 @@ html[data-tema="noite"] .evento-bau { border-color: #2e2e35; background: #18181c
 .inicio-opcao input { flex: none; padding: 8px 10px; }
 .inicio-opcao label { margin: 4px 0 -4px; }
 @media (max-width: 760px) { .inicio-opcoes { grid-template-columns: 1fr; } }
+
+/* ficha de aparência (gerador de imagem e ficha do personagem) */
+.ficha-aparencia-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; margin: 6px 0; }
+.ficha-aparencia-campos label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+.ficha-aparencia-campos label.largo { grid-column: 1 / -1; }
+.ficha-aparencia-campos input, .ficha-aparencia-campos textarea { width: 100%; box-sizing: border-box; }
+.aparencia-prompt { margin: 8px 0; border: 1px solid var(--latao-escuro); border-radius: 6px; padding: 6px 10px; }
+.aparencia-prompt summary { cursor: pointer; font-weight: bold; }
+.aviso-arte-livre { font-size: .85rem; border-left: 3px solid var(--latao); padding: 4px 10px; margin: 6px 0; background: rgba(201, 162, 74, .08); }
+.ficha-aparencia-resumo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; margin: 0; font-size: .85rem; }
+.ficha-aparencia-resumo dt { color: var(--texto-claro-suave); font-size: .75rem; }
+.ficha-aparencia-resumo dd { margin: 0; }
+.ficha-bloco h3 .link { font-size: .8rem; margin-left: 6px; }
+.ficha-aparencia-campos textarea { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 4px; padding: 6px 8px; font: inherit; resize: vertical; }

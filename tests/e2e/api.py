@@ -199,13 +199,33 @@ caro = js(mestre.get(f"/api/mesas/{mesa3}"))["loja"]["itens"][-1]
 confere("sem ouro não compra", 400, mestre.post(f"/api/mesas/{mesa3}/loja/comprar", {"itemId": caro["id"], "personagemId": heroi["id"]}), "custa")
 confere("quem é de fora não compra", 404, intruso.post(f"/api/mesas/{mesa3}/loja/comprar", {"itemId": caro["id"], "personagemId": heroi["id"]}))
 
+# ------------------------------------------------------------------ aparência
+secao("Aparência do personagem")
+confere("mestre cria um NPC", 200, mestre.post(f"/api/mesas/{mesa3}/personagens", {"nome": "Vulto", "npc": True, "level": 1, "tamanho": 1, "classe": "guerreiro"}))
+npc = next(p for p in js(mestre.get(f"/api/mesas/{mesa3}"))["personagens"] if p["nome"] == "Vulto")
+confere("mestre salva a aparência do herói", 200, mestre.put(f"/api/mesas/{mesa3}/personagens/{heroi['id']}/aparencia",
+        {"raca": "  elfa ", "cabelo": "trança ruiva", "invasor": "x", "detalhe": "d" * 500}))
+h = next(p for p in js(mestre.get(f"/api/mesas/{mesa3}"))["personagens"] if p["id"] == heroi["id"])
+verdade("guarda aparado, sem campo estranho e no tamanho", h["aparencia"].get("raca") == "elfa" and "invasor" not in h["aparencia"] and len(h["aparencia"]["detalhe"]) == 240, str(h["aparencia"])[:120])
+mestre.put(f"/api/mesas/{mesa3}/personagens/{npc['id']}/aparencia", {"detalhe": "é o vilão disfarçado"})
+confere("quem é de fora não mexe na aparência (404)", 404, intruso.put(f"/api/mesas/{mesa3}/personagens/{heroi['id']}/aparencia", {"raca": "orc"}))
+cod3 = js(mestre.get(f"/api/mesas/{mesa3}"))["codigoConvite"]
+ana2.post(f"/api/convites/{mesa3}/{cod3}")
+visto = js(ana2.get(f"/api/mesas/{mesa3}"))
+pn = next((p for p in visto["personagens"] if p["id"] == npc["id"]), None)
+verdade("jogador não vê a aparência de NPC (pode ser segredo)", pn is None or not pn.get("aparencia"))
+verdade("jogador vê a aparência dos heróis", next(p for p in visto["personagens"] if p["id"] == heroi["id"])["aparencia"].get("raca") == "elfa")
+confere("jogador não mexe na aparência de herói que não é dele", 403, ana2.put(f"/api/mesas/{mesa3}/personagens/{heroi['id']}/aparencia", {"raca": "orc"}))
+
 # ------------------------------------------------------------------ backup: exportar e importar
 secao("Backup da mesa")
 confere("quem é de fora não exporta", 404, intruso.get(f"/api/mesas/{mesa3}/exportar"))
 r = confere("mestre exporta a mesa", 200, mestre.get(f"/api/mesas/{mesa3}/exportar"))
 nova = confere("mestre restaura o backup numa mesa nova", 200, mestre.req("POST", "/api/mesas/importar", bruto=json.dumps(r).encode()))["id"]
 mn = js(mestre.get(f"/api/mesas/{nova}"))
+m3 = js(mestre.get(f"/api/mesas/{mesa3}"))
 verdade("a mesa restaurada é outra, com os mesmos personagens", nova != mesa3 and len(mn["personagens"]) == len(m3["personagens"]))
+verdade("a aparência vem junto no backup", any(p.get("aparencia", {}).get("raca") == "elfa" for p in mn["personagens"]))
 verdade("a restaurada ganha um convite novo", mn.get("codigoConvite") and mn["codigoConvite"] != m3.get("codigoConvite"))
 confere("arquivo que não é backup é recusado", 400, mestre.req("POST", "/api/mesas/importar", bruto=b"isto nao e json"), "backup")
 

@@ -11,6 +11,13 @@ public static class TestesCriacao
             var d = ObjetosMapa.De("barreira");
             Verdade(ObjetosMapa.Valido("barreira") && d.BloqueiaPasso && d.BloqueiaVisao, "a barreira deveria bloquear tudo");
         });
+        Teste("aparência guarda só campos conhecidos, aparados e no tamanho certo", () =>
+        {
+            var a = Aparencia.Limpar(new() { ["raca"] = "  elfa  ", ["cabelo"] = "", ["hack"] = "x", ["detalhe"] = new string('d', 500) });
+            Igual("elfa", a["raca"]);
+            Verdade(!a.ContainsKey("cabelo") && !a.ContainsKey("hack"), "campo vazio ou desconhecido não deveria ficar");
+            Igual(Aparencia.Campos["detalhe"], a["detalhe"].Length);
+        });
         Teste("jogador cria o próprio herói: arquétipo, matriz padrão na ordem dele, limite e nome repetido", () =>
         {
             var (m, _) = MesaDoBau();

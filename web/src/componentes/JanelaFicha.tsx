@@ -6,6 +6,7 @@ import { IconeSkill } from "./BarraAcoes";
 import { ResumoFichaDnd } from "./Dnd";
 import { custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema, usosLivres } from "../jogo/dnd";
 import { FormSkill, novaSkill } from "./mestre/FormSkill";
+import { AparenciaNaFicha } from "./AparenciaNaFicha";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -115,6 +116,8 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
               </div>
             </div>
           )}
+
+          <AparenciaNaFicha p={p} podeMexer={podeMexer} chamar={chamar} />
 
           {p.historia && (
             <div className="ficha-bloco">

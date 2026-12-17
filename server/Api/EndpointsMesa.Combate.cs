@@ -36,6 +36,13 @@ public static partial class EndpointsMesa
             foreach (var p in m.Modelos.Where(p => p.Lado == lid)) p.Lado = null;
         }));
         // troca rápida pelo boneco, também no meio do combate (o mercenário que muda de lado)
+        // aparência (raça, cabelo, roupa...): quem controla o personagem preenche, para o texto da imagem e a ficha
+        mesa.MapPut("/personagens/{pid:int}/aparencia", (string id, int pid, Dictionary<string, string> dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            Controla(m, q, pid);
+            m.Personagem(pid)!.Aparencia = Aparencia.Limpar(dto);
+        }));
+
         mesa.MapPut("/personagens/{pid:int}/lado", (string id, int pid, ValorTextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();

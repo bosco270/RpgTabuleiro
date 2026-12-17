@@ -100,6 +100,8 @@ export interface Personagem {
   /** Jogador que criou este herói pelo convite. */
   criadoPor?: number | null;
   historia: string; imagem: string | null;
+  /** Como o personagem é (raça, cabelo, roupa...): chaves em jogo/aparencia.ts. NPC: só o mestre recebe. */
+  aparencia?: Record<string, string>;
   /** Poses opcionais: na hora do golpe e na hora de conjurar. */
   imagemGolpe?: string | null; imagemCast?: string | null;
   /** Pose "caído", mostrada a 0 de vida. */

@@ -266,11 +266,12 @@ export function MesaTela({ mesaId }: { mesaId: string }) {
         </div>
         <JanelaRevelacao mesa={mesa} papel={papel} jogadorId={jogadorId} chamar={acao} />
         {prompts && (
-          <JanelaPrompts mesa={mesa} papel={papel} meusIds={meus.map((p) => p.id)} inicial={prompts} aoFechar={() => setPrompts(null)}
+          <JanelaPrompts mesa={mesa} papel={papel} meusIds={meus.map((p) => p.id)} inicial={prompts} chamar={acao} aoFechar={() => setPrompts(null)}
             aoCopiarConvite={papel === "mestre" ? () => copiar(
               `⚔️ Bora jogar na mesa "${mesa.nome}"! Entre por aqui (crie sua conta, é rapidinho):\n${linkConvite}\n\n` +
               `🖼 Quer um bonequinho com a cara do seu personagem? Cole o texto abaixo numa IA de imagem (ChatGPT, Gemini, Copilot...), ` +
-              `troque a última linha pelo seu personagem e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
+              `preencha o que está entre [colchetes] no fim e depois envie a imagem pela sua ficha, no botão "Trocar imagem". ` +
+              `Prefere desenhar ou encomendar a arte de alguém? Vale também: o jogo aceita qualquer imagem. ` +
               `Na mesa, o botão "📖 Guia" explica o resto.\n\n` +
               promptBonequinho(), "Convite com prompt copiado") : undefined} />
         )}

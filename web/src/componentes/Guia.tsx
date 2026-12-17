@@ -80,11 +80,15 @@ function Jogador() {
       <p className="sutil">Seu lugar fica guardado neste navegador. Para jogar de outro aparelho (ou não correr o risco de perder o acesso), clique em
         <B>💾 Salvar meu lugar</B> e crie e-mail e senha: a mesa e o herói continuam os mesmos. Para trocar de nome, cor ou personagem, use <B>Meu lugar</B>.</p>
 
-      <h3>Criar o seu bonequinho com IA</h3>
+      <h3>A imagem do seu bonequinho</h3>
+      <p>A arte é sua: pode <strong>desenhar</strong>, <strong>encomendar de um artista</strong> ou <strong>gerar numa IA</strong>. O jogo aceita qualquer imagem.
+        Para o fundo sair sozinho, use um fundo liso de uma cor só (de preferência verde); para as poses, as 4 figuras lado a lado.</p>
+      <p>Na ficha, o bloco <B>Aparência</B> (raça, corpo, cabelo, roupa, cores, atitude e um detalhe marcante) ajuda a narrar e deixa o texto para a IA bem mais certeiro.</p>
       <ol>
         <li>Abra a ficha do seu personagem (<B>Ficha</B> na barra de baixo, ou <K>I</K>) e clique em <B>Trocar imagem</B>.</li>
-        <li>Escolha <B>Com poses (golpe, magia e caído)</B> e copie o texto pronto.</li>
-        <li>Cole numa IA de imagem (ChatGPT, Gemini, Copilot…) e troque a última linha pela descrição do seu personagem: corpo, roupa, arma, cores, um detalhe marcante.</li>
+        <li>Escolha <B>Com poses (golpe, magia e caído)</B> e clique em <B>✨ Ver o prompt</B>.</li>
+        <li>Preencha a <B>Aparência</B> (cada campo sugere opções, mas aceita qualquer texto; o <B>🎲</B> sorteia o que estiver vazio) e salve. A arma e o escudo já vêm do equipamento.</li>
+        <li>Copie o texto e cole numa IA de imagem (ChatGPT, Gemini, Copilot…).</li>
         <li>Baixe a imagem que a IA fizer e envie na mesma janela.</li>
         <li>O app tira o fundo e separa as 4 poses: <em>parado</em>, <em>golpe</em>, <em>conjurando</em> e <em>caído</em>. Confira e clique em <B>Usar estas poses</B>.</li>
       </ol>

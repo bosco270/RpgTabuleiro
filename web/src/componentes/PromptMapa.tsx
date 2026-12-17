@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Mesa } from "../tipos";
 import { promptJornada, promptTabuleiro } from "../jogo/promptsMapa";
 import { promptBonequinho, promptItem, promptPoses } from "../jogo/imagem";
 import { NOME_RARIDADE } from "../jogo/itens";
 import { CLASSES } from "./Token";
+import { descreverPersonagem } from "../jogo/aparencia";
+import { FichaAparencia } from "./FichaAparencia";
+import { AvisoArteLivre } from "./AvisoArteLivre";
 
 /**
  * Texto pronto para gerar a imagem de um mapa numa IA. O mestre descreve o cenário,
@@ -56,8 +59,10 @@ function TextoPronto({ texto, linhas = 9 }: { texto: string; linhas?: number }) 
  * Todos os textos para gerar imagens numa IA, num lugar só (⚙ Ajustes → ✨ Prompts para IA):
  * bonequinho do personagem, imagem de item, mapa da jornada e fundo do tabuleiro.
  */
-export function JanelaPrompts({ mesa, papel, meusIds, inicial, aoCopiarConvite, aoFechar }: {
+export function JanelaPrompts({ mesa, papel, meusIds, inicial, aoCopiarConvite, chamar, aoFechar }: {
   mesa: Mesa; papel: string; meusIds: number[]; inicial: AbrirPrompts;
+  /** Para salvar a aparência no personagem. */
+  chamar: (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
   /** Mestre: copia o convite da mesa junto com o prompt do bonequinho. */
   aoCopiarConvite?: () => void;
   aoFechar: () => void;
@@ -75,7 +80,11 @@ export function JanelaPrompts({ mesa, papel, meusIds, inicial, aoCopiarConvite, 
   ];
   const [item, setItem] = useState(inicial.item ?? "");
   const p = herois.find((h) => h.id === heroiId);
-  const dadosHeroi = p ? { nome: p.nome, classe: CLASSES.find((c) => c.id === p.classe)?.nome ?? p.classe, historia: p.historia } : undefined;
+  // a aparência é editada aqui e só vai para o personagem ao salvar (o texto já usa o que está na tela)
+  const [aparencia, setAparencia] = useState<Record<string, string>>(p?.aparencia ?? {});
+  useEffect(() => setAparencia(p?.aparencia ?? {}), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const salva = JSON.stringify(p?.aparencia ?? {}) === JSON.stringify(aparencia);
+  const descricao = p ? descreverPersonagem({ ...p, aparencia }, mesa, CLASSES.find((c) => c.id === p.classe)?.nome ?? "") : undefined;
   const it = itens.find((x) => x.chave === item);
 
   const abas: [NonNullable<AbrirPrompts["aba"]>, string][] = [["personagem", "Personagem"]];
@@ -87,6 +96,7 @@ export function JanelaPrompts({ mesa, papel, meusIds, inicial, aoCopiarConvite, 
       <div className="modal modal-largo" onClick={(e) => e.stopPropagation()}>
         <h2 id="prompts-titulo">✨ Prompts para IA</h2>
         <p className="sutil">Copie o texto e cole numa IA de imagem (ChatGPT, Gemini, Copilot...). Depois envie a imagem no lugar indicado.</p>
+        <AvisoArteLivre />
         <div className="seletor-tipo-img" role="tablist" aria-label="Para que imagem">
           {abas.map(([id, nome]) => (
             <button key={id} type="button" role="tab" aria-selected={aba === id} className={aba === id ? "ativo" : ""} onClick={() => setAba(id)}>{nome}</button>
@@ -104,7 +114,16 @@ export function JanelaPrompts({ mesa, papel, meusIds, inicial, aoCopiarConvite, 
               </label>
               <label className="check"><input type="checkbox" checked={poses} onChange={(e) => setPoses(e.target.checked)} /> Com poses (golpe, magia e caído)</label>
             </div>
-            <TextoPronto key={`${heroiId}-${poses}`} texto={poses ? promptPoses(dadosHeroi) : promptBonequinho(dadosHeroi)} linhas={poses ? 11 : 9} />
+            {p && (
+              <details className="aparencia-prompt" open>
+                <summary>Aparência de {p.nome} {!salva && <span className="sutil">· não salva</span>}</summary>
+                <p className="sutil">Quanto mais detalhe, mais a IA acerta. A arma e o escudo vêm do que {p.nome} tem equipado; a roupa, da armadura (se você não escrever outra).</p>
+                <FichaAparencia valor={aparencia} aoMudar={setAparencia} prefixo={`ap-prompt-${p.id}`} />
+                {!salva && <div className="linha"><button type="button" className="botao principal"
+                  onClick={() => chamar("PUT", `/personagens/${p.id}/aparencia`, aparencia, "Aparência salva")}>Salvar a aparência em {p.nome}</button></div>}
+              </details>
+            )}
+            <TextoPronto key={`${heroiId}-${poses}`} texto={poses ? promptPoses(descricao) : promptBonequinho(descricao)} linhas={poses ? 11 : 9} />
             <p className="sutil">Envie a imagem na ficha do personagem, no botão "Trocar imagem".</p>
             {mestre && aoCopiarConvite && (
               <div className="linha">

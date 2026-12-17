@@ -23,6 +23,11 @@ public class Personagem
     public string? ImagemCast { get; set; }
     /// <summary>Pose opcional "caído": aparece quando o personagem está a 0 de vida.</summary>
     public string? ImagemCaido { get; set; }
+    /// <summary>
+    /// Como o personagem é (raça, corpo, cabelo, roupa...), para montar o texto da imagem e para a ficha.
+    /// Chaves em Aparencia.Campos; valores livres (sandbox). Vazio = ainda não preenchida.
+    /// </summary>
+    public Dictionary<string, string> Aparencia { get; set; } = new();
 
     public int Level { get; set; } = 1;
 
