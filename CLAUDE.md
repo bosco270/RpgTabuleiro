@@ -42,7 +42,7 @@ pela internet (de preferência numa chamada de voz). Não é uma ferramenta gen�
 
 - `server/`: ASP.NET Core 8, Minimal APIs e SignalR, EF Core com PostgreSQL (Npgsql). Contas e mesas ficam no banco
   (a mesa inteira num documento jsonb, carregada em memória ao subir); imagens enviadas ficam em `data/uploads/{mesa}`.
-- `web/`: React 18, TypeScript, Vite e PixiJS 8 (o tabuleiro está em `web/src/pixi/TabuleiroPixi.tsx`). `npm run build`
+- `web/`: React 18, TypeScript, Vite e PixiJS 8 (o tabuleiro está em `web/src/pixi/`, a mesa aberta em `web/src/componentes/mesa/`). `npm run build`
   compila para `server/wwwroot/`, que fica fora do git.
 - `tests/`: um console app com um mini-framework próprio (`Teste`, `Igual`, `Verdade`, `Duelo()`, `Ordem(...)`).
 - Deploy: Docker (`Dockerfile` e `docker-compose.yml` com o PostgreSQL, porta 8090 → 8080, volume `./data:/data`,
@@ -106,8 +106,8 @@ Mexeu em algo que o usuário vê? Atualize, na mesma entrega:
 
 - **Arquivos pequenos, um assunto por arquivo** (o projeto precisa continuar legível para uma pessoa). Passou de
   ~400 linhas, divida por assunto: em C#, `partial class` com um arquivo por área (`Endpoints.Area.cs`); na tela,
-  um componente por arquivo na pasta do assunto (`componentes/mestre/`, `pixi/`). Dados (como `Exemplos.cs`) podem
-  ser maiores. Faltam dois grandes: `pixi/TabuleiroPixi.tsx` e o `MesaTela` do `App.tsx` (veja o PLANO).
+  um componente por arquivo na pasta do assunto (`componentes/mestre/`, `componentes/mesa/`, `pixi/`). Dados (como `Exemplos.cs`) podem
+  ser maiores.
 
 - Código, comentários, nomes e textos em **português**. Comentário explica o porquê, curto.
 - Texto de interface: verbos simples, sem jargão técnico, frase curta. Erro diz o que houve e como resolver.

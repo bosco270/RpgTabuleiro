@@ -25,10 +25,10 @@ só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e 
 existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
 
 **Código em fatias (16/12):** os arquivos grandes viraram um arquivo por assunto, sem mudar comportamento (mesmos
-testes, mesmo CSS final). Faltam dois que pedem reorganização por dentro, não só recorte: o componente do
-tabuleiro (`pixi/TabuleiroPixi.tsx`, ~1.000 linhas num componente só) e o `MesaTela` do `App.tsx` (~650). O caminho é
-tirar cada parte (câmera, bonecos, efeitos, clima; avisos, atalhos, painéis) para um hook ou componente próprio,
-conferindo o tabuleiro na tela a cada passo.
+testes, mesmo CSS final). Em 17/12 saíram os dois últimos: o tabuleiro (`pixi/TabuleiroPixi.tsx`, de 1.043 para
+~350 linhas, com câmera, Pixi, clima, ambiente, partículas e bonecos em arquivos próprios) e a mesa aberta (o
+`MesaTela` saiu do `App.tsx` para `componentes/mesa/`, ~340 linhas, com topo, lateral, janelas, comandos, sons,
+atalhos e vista/giro à parte). Conferido com fotos antes/depois: as telas paradas saíram idênticas, pixel a pixel.
 
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.

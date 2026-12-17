@@ -1,5 +1,6 @@
 import { Graphics } from "pixi.js";
 import { T } from "./medidas";
+import { desgirarPos, girarPos, type Giro } from "../jogo/girar";
 
 /** Marca que fica no chão até o combate acabar (x, y em casas, no centro de onde aconteceu). */
 export type Marca = { x: number; y: number; tipo: string; ang: number; seed: number; tam: number; centro?: boolean };
@@ -65,5 +66,47 @@ export function desenharMarca(g: Graphics, mc: Marca) {
       }
       break;
     }
+  }
+}
+
+/**
+ * Marcas da luta no chão (queimado, gelo, sangue, pegadas). Cada uma guarda a casa do JOGO, porque o giro
+ * do mapa é de cada pessoa: ao desenhar, volta para a casa da tela com o giro de agora.
+ */
+export class MarcasChao {
+  lista: MarcaJogo[] = [];
+  /** Camada do Pixi no plano do chão (fica pronta quando o Pixi sobe). */
+  g: Graphics | null = null;
+  /** Giro da tela e tamanho do mapa no jogo; atualizados a cada desenho do tabuleiro. */
+  giro: Giro = 0;
+  larg = 0;
+  alt = 0;
+  calmo = false;
+
+  marcar(mc: Omit<Marca, "seed" | "ang"> & { ang?: number }) {
+    if (this.calmo) return;
+    const ang = mc.ang ?? Math.random() * Math.PI * 2;
+    // casa da tela → casa do jogo (e um ponto à frente, para a direção da pegada)
+    const p = desgirarPos({ x: mc.x, y: mc.y }, this.giro, this.larg, this.alt);
+    const a = desgirarPos({ x: mc.x + Math.cos(ang), y: mc.y + Math.sin(ang) }, this.giro, this.larg, this.alt);
+    this.lista.push({ ...mc, x: p.x, y: p.y, ax: a.x, ay: a.y, ang, seed: Math.floor(Math.random() * 1e9) });
+    if (this.lista.length > 160) this.lista.splice(0, this.lista.length - 160);
+    this.desenhar();
+  }
+
+  desenhar() {
+    const g = this.g;
+    if (!g) return;
+    g.clear();
+    for (const mc of this.lista) {
+      const p = girarPos({ x: mc.x, y: mc.y }, this.giro, this.larg, this.alt), a = girarPos({ x: mc.ax, y: mc.ay }, this.giro, this.larg, this.alt);
+      desenharMarca(g, { ...mc, x: p.x, y: p.y, ang: Math.atan2(a.y - p.y, a.x - p.x) });
+    }
+  }
+
+  /** Fim do combate ou mapa novo: o chão fica limpo de novo. */
+  limpar() {
+    this.lista = [];
+    this.desenhar();
   }
 }

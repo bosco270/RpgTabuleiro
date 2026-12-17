@@ -307,7 +307,10 @@ web/                          React + TypeScript + Vite
   src/estilo/                 o CSS por assunto; estilo.css só importa, e a ordem importa
   src/componentes/            telas (tabuleiro, crônica, ficha, D&D...); Conta.tsx: entrar, convite, minha conta e administração
   src/componentes/mestre/     as abas do painel do mestre (personagens, skills, combate, mesa, mapa, bestiário...)
-  src/pixi/                   o tabuleiro: TabuleiroPixi.tsx e as peças dele (medidas, texturas, bonecos, marcas, clima)
+  src/componentes/mesa/       a mesa aberta: MesaTela.tsx monta Topo, lateral, janelas e o palco; hooks de vista e giro,
+                              sons, atalhos e preferências; comandos.ts monta a paleta (Ctrl+K)
+  src/pixi/                   o tabuleiro: TabuleiroPixi.tsx junta as peças: câmera (projecao, useCamera), Pixi (usePixi),
+                              cada quadro (animarBoneco, ambiente, tempo, trilha, particulas) e cada mudança (montarBoneco)
   src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D, compressão das imagens antes de enviar
 ```
 
