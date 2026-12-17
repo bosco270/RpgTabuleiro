@@ -36,6 +36,14 @@ Quando fizermos:
 só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e joga onde for convidada. As contas que já
 existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
 
+**Para fazer: recorte de fundo melhor (anotado em 17/12).** O recorte da imagem do bonequinho (`jogo/imagem.ts`,
+"balde de tinta" a partir das bordas) deixa três defeitos: verde preso por dentro (vão entre braço e corpo), halo
+esverdeado no contorno e grãos soltos em JPG. Plano: apagar áreas grandes da cor exata do fundo mesmo sem encostar na
+borda; "desmisturar" o fundo dos pixels do contorno (despill de tela verde); contorno macio de 2 a 3 px; limpar ilhas
+pequenas. Tudo no navegador. IA de recorte (como os sites) ficou de fora: modelo pesado para baixar, servidor fraco e
+licenças restritivas. Testar com imagens reais de IA antes de publicar. Dica no aviso: imagem com cenário → site de
+recorte ou PNG transparente do artista.
+
 **Aparência do personagem e prompt para IA (17/12):** em vez de um criador de bonecos (a arte custaria caro e a IA
 não mantém peças soltas alinhadas nas 4 poses), o texto para a IA ficou mais rico. A ficha ganhou o bloco **Aparência**
 (raça, aparência, idade, corpo, pele, cabelo, barba, olhos, roupa, cores, atitude e um detalhe marcante): cada campo sugere
