@@ -27,7 +27,7 @@ export function alertas(s: S, n: number, para: Para = "heroi", modelos: Modelo[]
   const usos = s.usosPorDescanso ?? 0;
   const area = s.formato !== "Alvo";
   const boa = (c: string) => CONDICOES_BOAS.has(c);
-  const condTurnos = s.condicao ? ((s.duracaoCondicao ?? 0) > 0 ? s.duracaoCondicao! : TURNOS_CONDICAO[s.condicao] ?? 1) : 0;
+  const condTurnos = !s.condicao ? 0 : s.categoria === "Buff" ? Math.max(1, s.duracaoBuff ?? 1) : (s.duracaoCondicao ?? 0) > 0 ? s.duracaoCondicao! : TURNOS_CONDICAO[s.condicao] ?? 1;
 
   // ---- o que não faz sentido (provavelmente um engano no "Atinge")
   if (s.categoria === "Dano" && s.afeta === "Aliados") add("alto", "Dano que só pega aliados: confira o \"Atinge\" (o comum é \"Só inimigos\").");

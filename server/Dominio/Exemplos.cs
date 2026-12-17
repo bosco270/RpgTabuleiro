@@ -259,6 +259,22 @@ public static class Exemplos
         { v.BuffEm = "ca"; v.Historia = "O aliado se move rápido como o vento (anda o dobro e +2 na CA)."; }
     }
 
+    /// <summary>
+    /// Ajuste 10: debuff com teste de resistência, como no 5e. As de exemplo que pegam inimigo passam a pedir o teste
+    /// e ganham 1 turno (no 5e duram 1 minuto, aqui 2 a 3 turnos). Só mexe se ainda estiverem como vieram.
+    /// </summary>
+    public static void RevisarDebuffs(Mesa m)
+    {
+        foreach (var (nome, cond, durAntes, res) in new[] {
+            ("Perdição", "amaldicoado", 2, Atributo.Car), ("Causar Medo", "amedrontado", 2, Atributo.Sab), ("Cegueira", "cego", 2, Atributo.Con),
+            ("Desafio", "provocado", 2, Atributo.Sab), ("Uivo Aterrorizante", "amedrontado", 1, Atributo.Sab) })
+        {
+            if (m.Skills.FirstOrDefault(x => x.Nome == nome && x.Sistema == Sistemas.Dnd && !x.Proposta && x.Categoria == CategoriaSkill.Buff) is not { } s) continue;
+            if (s.Teste == "resistencia" || s.Condicao != cond || s.DuracaoBuff != durAntes || s.Afeta != AlvoPermitido.Inimigos) continue;
+            s.Teste = "resistencia"; s.Resistencia = res; s.DuracaoBuff = durAntes + 1;
+        }
+    }
+
     /// <summary>As de exemplo que no SRD exigem concentração (as de monstro ficam de fora, como no 5e).</summary>
     public static readonly HashSet<string> ConcentracaoSrd = new() { "Bênção", "Perdição", "Causar Medo", "Invisibilidade", "Silêncio", "Velocidade" };
 
@@ -300,13 +316,13 @@ public static class Exemplos
             S("Bênção", "Uma prece curta: até três aliados lutam com mais sorte (+1d4 nos ataques e resistências).", B, R, 6, 1, 0, 1,
                 at: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Aliados, cond: "abencoado", som: "luz", dur: 3),
             S("Perdição", "Uma palavra amarga: os inimigos ali perdem a mão (−1d4 nos ataques e resistências).", B, R, 6, 1, 0, 1,
-                at: Atributo.Car, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amaldicoado", som: "sombra", dur: 2),
+                at: Atributo.Car, teste: "resistencia", res: Atributo.Car, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amaldicoado", som: "sombra", dur: 3),
             S("Causar Medo", "Um vulto de pavor aparece para o alvo: ele mal consegue atacar.", B, A, 6, 0, 0, 1,
-                at: Atributo.Car, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 2),
+                at: Atributo.Car, teste: "resistencia", res: Atributo.Sab, nivel: 1, afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 3),
             S("Invisibilidade", "Quem você toca some da vista até atacar.", B, A, 1, 0, 0, 1,
                 nivel: 2, afeta: AlvoPermitido.Aliados, cond: "invisivel", som: "sombra", dur: 3),
             S("Cegueira", "Uma névoa escura cobre os olhos do alvo.", B, A, 6, 0, 0, 1,
-                nivel: 2, afeta: AlvoPermitido.Inimigos, cond: "cego", som: "sombra", dur: 2),
+                teste: "resistencia", res: Atributo.Con, nivel: 2, afeta: AlvoPermitido.Inimigos, cond: "cego", som: "sombra", dur: 3),
             S("Silêncio", "Uma bolha onde nenhum som existe: lá dentro ninguém conjura (de nenhum lado).", B, R, 8, 2, 0, 1,
                 at: Atributo.Sab, nivel: 2, afeta: AlvoPermitido.Todos, cond: "silenciado", som: "sombra", dur: 2),
             S("Velocidade", "O aliado se move rápido como o vento (anda o dobro e +2 na CA).", B, A, 6, 0, 2, 1,
@@ -332,7 +348,7 @@ public static class Exemplos
             S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+1d4 de dano nos golpes).", B, R, 0, 2, 1, 4, em: "dano", at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 3),
             S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 8, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
             S("Desafio", "Bate no escudo e chama: quem estiver perto só tem olhos para você.", B, R, 0, 2, 0, 1,
-                at: Atributo.For, uso: "bonus", usos: 1, afeta: AlvoPermitido.Inimigos, cond: "provocado", som: "impacto", dur: 2),
+                at: Atributo.For, teste: "resistencia", res: Atributo.Sab, uso: "bonus", usos: 1, afeta: AlvoPermitido.Inimigos, cond: "provocado", som: "impacto", dur: 3),
             Com(S("Empurrão de Escudo", "Um tranco com o escudo que joga o inimigo para trás.", D, A, 1, 0, 1, 4, at: Atributo.For, uso: "bonus", usos: 2, soma: true, som: "impacto"),
                 s => s.Empurrar = 2),
             Com(S("Pele de Ferro", "Trava o corpo e aguenta: um escudo de vida até o fim da luta.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio),
@@ -351,7 +367,7 @@ public static class Exemplos
             S("Teia", "Fios grudentos caem do alto e prendem quem estiver embaixo.", D, R, 6, 1, 2, 4,
                 at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "preso", som: "sombra"),
             S("Uivo Aterrorizante", "Um uivo longo que gela a espinha de quem ouve.", B, R, 0, 2, 0, 1,
-                at: Atributo.Sab, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 1),
+                at: Atributo.Sab, teste: "resistencia", res: Atributo.Sab, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Inimigos, cond: "amedrontado", som: "sombra", dur: 2),
             S("Picada Venenosa", "Presas que injetam um veneno que arde por dentro.", D, A, 1, 0, 1, 6, at: Atributo.Des, cond: "envenenado", som: "veneno"),
         };
         // golpe extra (o "Surto de Ação" de quem só quer bater de novo): bate com a arma que estiver na mão
@@ -556,7 +572,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 9;
+    public const int AjustesAtuais = 10;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -604,6 +620,8 @@ public static class Exemplos
         // 9 (17/12/2026): buff de CA, acerto e dano extra, como no 5e: as de exemplo que davam +2 num atributo
         // (+1 no modificador, quase invisível) mudam, só se ainda estiverem como vieram
         if (m.AjustesFeitos < 9) RevisarBuffs(m);
+        // 10 (17/12/2026): debuff com teste de resistência: as de exemplo que pegam inimigo passam a pedir
+        if (m.AjustesFeitos < 10) RevisarDebuffs(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

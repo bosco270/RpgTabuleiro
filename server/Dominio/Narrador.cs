@@ -39,7 +39,7 @@ public static class Narrador
             Separador
         };
         if (alvos.Count == 0) linhas.Add("💨 ...ninguém foi afetado.");
-        foreach (var a in alvos) linhas.Add($"✨ {a.alvo}{a.buffs}");
+        foreach (var a in alvos) linhas.Add($"{a.alvo}{a.buffs}");
         return string.Join("\n", linhas);
     }
 

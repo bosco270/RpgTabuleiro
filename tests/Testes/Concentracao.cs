@@ -121,6 +121,54 @@ public static class TestesConcentracao
             Verdade(m.Skills[1] is { BuffEm: "dano", Quantidade: 2, Faces: 1 }, "Fúria");
             Verdade(m.Skills[2].BuffEm == "ca" && m.Skills[3].BuffEm == "", "Velocidade");
         });
+        Teste("debuff com resistência: o inimigo que passa escapa do valor e da condição; quem falha fica com os dois", () =>
+        {
+            bool passou = false, falhou = false;
+            for (int seed = 1; seed <= 40 && !(passou && falhou); seed++)
+            {
+                var (m, motor) = Duelo(seed); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+                m.Skills.Add(new Skill { Id = 40, Nome = "Perdição", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Formato = FormatoArea.Alvo, Alcance = 6,
+                    Quantidade = -1, BuffEm = "acerto", DuracaoBuff = 3, Afeta = AlvoPermitido.Inimigos, Condicao = "amaldicoado", Teste = "resistencia", Resistencia = Atributo.Sab });
+                m.Personagem(10)!.SkillIds.Add(40);
+                motor.UsarSkill(m, 10, 40, new Pos(1, 1));
+                var e = m.Combate!.Estado(11);
+                var log = m.Log.Last(l => l.Tipo == "buff");
+                Verdade(log.Rolagens.Any(r => r.Rotulo == "Resistência · Vilão"), "o vilão não rolou");
+                if (log.Texto.Contains("passou, nada"))
+                {
+                    passou = true;
+                    Verdade(e.Buffs.Count == 0 && !e.Condicoes.Any(c => c.Tipo == "amaldicoado"), "passou e pegou mesmo assim");
+                }
+                else
+                {
+                    falhou = true;
+                    Verdade(e.Buffs.Any(b => b.Em == "acerto" && b.Valor == -1) && e.Condicoes.Any(c => c.Tipo == "amaldicoado"), "falhou e não pegou");
+                }
+            }
+            Verdade(passou && falhou, $"em 40 rolagens não viu os dois casos (passou {passou}, falhou {falhou})");
+        });
+        Teste("debuff com resistência: aliado nunca rola, aceita o efeito", () =>
+        {
+            var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+            m.Skills.Add(new Skill { Id = 41, Nome = "Prece", Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Alcance = 0, Quantidade = 1, BuffEm = "ca",
+                DuracaoBuff = 2, Afeta = AlvoPermitido.Proprio, Teste = "resistencia", Resistencia = Atributo.Sab });
+            m.Personagem(10)!.SkillIds.Add(41);
+            motor.UsarSkill(m, 10, 41, new Pos(0, 1));
+            Verdade(m.Log.Last(l => l.Tipo == "buff").Rolagens.Count == 0, "rolou resistência para si mesmo");
+            Verdade(m.Combate!.Estado(10).Buffs.Any(b => b.Em == "ca"), "o buff não pegou");
+        });
+        Teste("ajuste 10: as de exemplo que pegam inimigo pedem resistência e ganham 1 turno (só se ainda como vieram)", () =>
+        {
+            var m = new Mesa { Sistema = Sistemas.Dnd, AjustesFeitos = 9 };
+            Skill D(int id, string nome, string cond, int dur) => new() { Id = id, Nome = nome, Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff,
+                Afeta = AlvoPermitido.Inimigos, Condicao = cond, DuracaoBuff = dur };
+            m.Skills.Add(D(1, "Causar Medo", "amedrontado", 2)); m.Skills.Add(D(2, "Uivo Aterrorizante", "amedrontado", 1));
+            m.Skills.Add(D(3, "Cegueira", "cego", 5)); // o mestre mexeu
+            Exemplos.AjustarDados(m);
+            Verdade(m.Skills[0] is { Teste: "resistencia", Resistencia: Atributo.Sab, DuracaoBuff: 3 }, "Causar Medo");
+            Verdade(m.Skills[1] is { Teste: "resistencia", DuracaoBuff: 2 }, "Uivo");
+            Verdade(m.Skills[2] is { Teste: "ataque", DuracaoBuff: 5 }, "mexeu na Cegueira editada");
+        });
         Teste("ajuste 8: as de exemplo do SRD passam a exigir concentração", () =>
         {
             var m = new Mesa { Sistema = Sistemas.Dnd, AjustesFeitos = 7 };

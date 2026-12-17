@@ -111,20 +111,43 @@ public partial class MotorCombate(Dados dados)
     private void UsarSkillSemAnimar(Mesa m, int personagemId, int skillId, Pos alvoPos)
         => DndUsarSkill(m, personagemId, skillId, alvoPos);
 
-    private void SkillBuff(Mesa m, Personagem p, Skill s, List<Personagem> alvos, int? concentracao = null)
+    /// <summary>Aplica o buff (ou debuff) e devolve quem ficou com ele: com teste de resistência, o inimigo que passa escapa.</summary>
+    private List<Personagem> SkillBuff(Mesa m, Personagem p, Skill s, List<Personagem> alvos, int? concentracao = null)
     {
         var c = m.Combate!;
         var resumo = new List<(string, string)>();
+        var rolagens = new List<Rolagem>();
+        var pegou = new List<Personagem>();
+        int cd = RegrasDnd.Cd(p, m);
         foreach (var a in alvos)
         {
+            // como no 5e (Perdição, Causar Medo): só quem é do outro lado testa; aliado aceita o efeito
+            string teste = "";
+            if (s.Teste == "resistencia" && !Regras.Aliados(a, p) && a.Id != p.Id)
+            {
+                var (r, todas, _) = RolarD20(m, a, RegrasDnd.Resistencia(a, s.Resistencia, m), $"Resistência · {a.Nome}", 0, 0);
+                rolagens.AddRange(todas);
+                bool passou = r.Total >= cd;
+                teste = $": {Regras.Sigla(s.Resistencia)} d20 [{r.Naturais[0]}] {RegrasDnd.Sinal(r.Bonus)} = {r.Total} contra CD {cd}";
+                if (passou)
+                {
+                    c.Resistiram.Add(a.Id);
+                    resumo.Add(($"🛡️ {a.Nome}{teste} → passou, nada", ""));
+                    continue;
+                }
+                teste += " → falhou";
+            }
+            pegou.Add(a);
             var e = c.Estado(a.Id);
             e.Buffs.RemoveAll(b => b.Nome == s.Nome); // mesmo buff não acumula: renova
             // valor 0 = a skill só deixa a condição (Bênção, Invisibilidade): não cria buff de atributo
             if (s.Quantidade != 0) e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
                 ForaDaVez = a.Id != c.AtualId, Concentracao = concentracao, Em = s.BuffEm, Faces = Math.Max(1, s.Faces) });
-            resumo.Add((a.Nome, Narrador.Buffs(e)));
+            resumo.Add(($"✨ {a.Nome}{teste}", Narrador.Buffs(e)));
         }
-        Registrar(m, "buff", Narrador.Buff(p.Nome, s, resumo), autor: p).Som = s.Quantidade < 0 ? "maldicao" : "buff";
+        bool debuff = s.Quantidade < 0 || s.Afeta == AlvoPermitido.Inimigos;
+        Registrar(m, "buff", Narrador.Buff(p.Nome, s, resumo), rolagens.Count > 0 ? rolagens : null, p).Som = debuff ? "maldicao" : "buff";
+        return pegou;
     }
 
     // =============================================================== TURNO

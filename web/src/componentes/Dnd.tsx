@@ -282,6 +282,8 @@ export function BotoesVantagem({ p, est, chamar }: { p: Personagem; est?: Estado
 
 export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K, v: Skill[K]) => void }) {
   const dano = s.categoria === "Dano";
+  // buff que pega inimigo (debuff, medo, cegueira): pode pedir teste de resistência
+  const debuff = s.categoria === "Buff" && (s.afeta === "Inimigos" || s.afeta === "Todos");
   return (
     <fieldset className="skill-dnd">
       <legend>Regras do jogo</legend>
@@ -338,6 +340,23 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
               <option value="desvantagem">Com desvantagem (golpe imprudente)</option>
             </select>
           </label>
+        </div>
+      )}
+      {debuff && (
+        <div className="linha">
+          <label title="Como no 5e (Perdição, Causar Medo): cada inimigo atingido rola d20 + o atributo contra a CD de quem usou. Quem passa escapa do valor e da condição. Aliado nunca rola.">O inimigo resiste?
+            <select value={s.teste === "resistencia" ? "resistencia" : "nenhum"} onChange={(e) => muda("teste", e.target.value as Skill["teste"])}>
+              <option value="nenhum">Não: pega direto</option>
+              <option value="resistencia">Rola resistência</option>
+            </select>
+          </label>
+          {s.teste === "resistencia" && (
+            <label>Resistência de
+              <select value={s.resistencia ?? "Sab"} onChange={(e) => muda("resistencia", e.target.value as AtributoDnd)}>
+                {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       )}
       {dano && s.teste === "resistencia" && (

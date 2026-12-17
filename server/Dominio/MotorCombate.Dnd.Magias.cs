@@ -75,7 +75,7 @@ public partial class MotorCombate
                 EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p, conc);
                 return;
             case CategoriaSkill.Buff:
-                SkillBuff(m, p, skill, atingidos, conc);
+                atingidos = SkillBuff(m, p, skill, atingidos, conc);
                 // a condição e a superfície do buff valem também (ex.: Postura de Ferro deixa regenerando);
                 // a condição dura o mesmo que o buff, não o padrão dela
                 EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, Math.Max(1, skill.DuracaoBuff), p, conc);

@@ -95,7 +95,7 @@ export function descreverDnd(s: Skill) {
     s.concentracao ? "🧠 concentração" : "",
     s.modoCura === "escudo" ? "escudo (vida temporária)" : s.modoCura === "limpar" ? "tira condições ruins" : s.modoCura === "reviver" ? "revive quem morreu" : "",
   ].filter(Boolean);
-  return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : ""}${extras.length ? ` · ${extras.join(" · ")}` : ""}`;
+  return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : s.categoria === "Buff" && s.teste === "resistencia" && s.afeta !== "Aliados" && s.afeta !== "Proprio" ? ` · inimigo resiste com ${SIGLA[s.resistencia ?? "Sab"]}` : ""}${extras.length ? ` · ${extras.join(" · ")}` : ""}`;
 }
 
 // ------------------------------------------------------------ referências de equilíbrio

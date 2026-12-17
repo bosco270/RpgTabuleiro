@@ -83,6 +83,12 @@ para o mesmo limite (nível da magia, usos por descanso, ação bônus, truque q
 próprio motor testou (botão Aplicar) e as skills parecidas da mesa. O mestre escolhe o nível do grupo e Herói/Monstro
 (golpe de monstro pode ser ~40% mais forte). Calibrada nas skills padrão (`npm run calibrar`), com testes em
 `web/testes/` que rodam no GitHub. Só aconselha, nunca trava.
+
+**Debuff com resistência (17/12):** buff que pega inimigo pode pedir teste de resistência (campo "O inimigo resiste?").
+Quem passa escapa do valor e da condição; aliado nunca rola. Ajuste 10: Perdição (CAR), Causar Medo (SAB), Cegueira
+(CON), Desafio (SAB) e Uivo Aterrorizante (SAB) passam a pedir e ganham 1 turno, só se ainda estiverem como vieram.
+Decisão do João (17/12): **soluções práticas antes de mecânica nova.** Ação extra da Velocidade e Toque Vampírico que
+se repete ficam em discussão; o motor de skills não cresce sem necessidade clara.
 Achados nas skills padrão (para decidir): Toque Vampírico (47% do comum), Velocidade (25%; no 5e a Haste dá uma ação a
 mais), Causar Medo (49%) e os golpes de monstro Fúria Orc, Uivo Aterrorizante e Cuspe do Pântano saem fracos.
 

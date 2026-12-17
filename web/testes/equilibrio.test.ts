@@ -8,7 +8,9 @@ import dados from "./skills-padrao.json";
 export const MONSTRO = new Set(["Fuga Ágil", "Pedrada Atordoante", "Cuspe do Pântano", "Nuvem Venenosa", "Investida Brutal", "Fúria Orc",
   "Mordida que Derruba", "Uivo Aterrorizante", "Teia", "Picada Venenosa", "Badalada Fúnebre"]);
 /** Fracas de propósito ou por diferença com o 5e (conferidas uma a uma; veja PLANO.md). */
-const FRACAS_CONHECIDAS = new Set(["Toque Vampírico", "Causar Medo", "Velocidade", "Cuspe do Pântano", "Fúria Orc", "Uivo Aterrorizante"]);
+const FRACAS_CONHECIDAS = new Set(["Toque Vampírico", "Causar Medo", "Velocidade", "Cuspe do Pântano", "Fúria Orc", "Uivo Aterrorizante",
+  // Cegueira fica na beira (0,54): com resistência e 3 turnos; 4 turnos já ganharia o aviso de "muito tempo"
+  "Cegueira"]);
 
 let ok = 0, falhas = 0;
 function teste(nome: string, corpo: () => void) {

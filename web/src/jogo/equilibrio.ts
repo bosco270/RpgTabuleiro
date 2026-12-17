@@ -197,7 +197,8 @@ export function analisar(s: Avaliada, nivelGrupo: number, para: Para = "heroi", 
       add(`${v > 0 ? "+" : "−"}${em === "dano" && s.faces > 1 ? `${Math.abs(v)}d${s.faces}` : Math.abs(v)} ${em === "ca" ? "na CA" : em === "acerto" ? "no acerto" : em === "dano" ? "de dano" : s.atributo} por ${t}t${alvos > 1 ? ` × ${alvos.toFixed(1)} alvos` : ""}`, porTurno * t * alvos);
     }
     if (s.condicao) add(`condição "${s.condicao}" por ${t}t${alvos > 1 ? ` × ${alvos.toFixed(1)} alvos` : ""}`, valorCondicao(s.condicao, t, n) * alvos);
-    // no motor o buff pega sem teste de resistência (inimigo incluso): a concentração é o que segura
+    // com teste de resistência, o inimigo escapa perto de 40% das vezes (a mesma conta da condição do dano)
+    if (!aliado && s.teste === "resistencia") { const tot = partes.reduce((a, p) => a + p.valor, 0); partes.push({ rotulo: `o inimigo resiste (${s.resistencia ?? "Sab"}) ~40% das vezes`, valor: -tot * 0.4 }); }
     if (s.concentracao) { const tot = partes.reduce((a, p) => a + p.valor, 0); partes.push({ rotulo: "exige concentração (pode cair; uma por vez)", valor: -tot * 0.15 }); }
   } else if (s.categoria === "Teleporte") {
     add(`teleporte até ${s.alcance} casas`, s.alcance * 1.6);
