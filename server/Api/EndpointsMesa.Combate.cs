@@ -51,6 +51,13 @@ public static partial class EndpointsMesa
             p.Anotacoes = Limitar((dto.Anotacoes ?? "").Trim(), Aparencia.AnotacoesMax);
         }));
 
+        // concentração (5e): soltar por vontade própria, sem gastar ação (dono ou mestre)
+        mesa.MapPost("/personagens/{pid:int}/concentracao/soltar", (string id, int pid, HttpContext ctx, MesaStore store, MotorCombate motor) => Mutacao(store, id, ctx, desfazivel: true, acao: (m, q) =>
+        {
+            Controla(m, q, pid);
+            motor.SoltarConcentracao(m, pid);
+        }));
+
         mesa.MapPut("/personagens/{pid:int}/lado", (string id, int pid, ValorTextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {
             q.ExigirMestre();

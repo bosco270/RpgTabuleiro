@@ -55,6 +55,7 @@ public partial class MotorCombate
             atingidos = area.Select(c => m.Personagens.FirstOrDefault(x => x.Dnd.Morto && x.NoTabuleiro && x.Ocupa(c) && Regras.Aliados(x, p)))
                 .Where(x => x != null).Select(x => x!).Distinct().ToList();
 
+        var conc = ComecarConcentracao(m, p, skill);
         switch (skill.Categoria)
         {
             case CategoriaSkill.Dano:
@@ -66,18 +67,18 @@ public partial class MotorCombate
                 else falharam = DndSkillDano(m, p, skill, alvos, espaco);
                 DepoisDoGolpe(m, p, skill, falharam.Distinct().ToList(), vidaAntes);
                 QuebrarInvisibilidade(m, p);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, falharam, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p, conc);
                 return;
             }
             case CategoriaSkill.Cura:
                 DndSkillCura(m, p, skill, atingidos, espaco);
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, TurnosDaCondicao(skill), p, conc);
                 return;
             case CategoriaSkill.Buff:
-                SkillBuff(m, p, skill, atingidos);
+                SkillBuff(m, p, skill, atingidos, conc);
                 // a condição e a superfície do buff valem também (ex.: Postura de Ferro deixa regenerando);
                 // a condição dura o mesmo que o buff, não o padrão dela
-                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, Math.Max(1, skill.DuracaoBuff), p);
+                EfeitosDeArea(m, skill.Som, skill.Condicao, skill.Superficie, area, atingidos, skill.DuracaoSuperficie, Math.Max(1, skill.DuracaoBuff), p, conc);
                 return;
             case CategoriaSkill.Teleporte:
                 p.X = alvoPos.X; p.Y = alvoPos.Y;

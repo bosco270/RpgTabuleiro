@@ -64,6 +64,11 @@ turno de quem recebeu (igual ao "até o começo do seu próximo turno" do 5e): o
 Grito de Guerra de exemplo foi para 3 turnos (ajuste 7, só se o mestre não mexeu) para continuar com 3 ataques.
 Regra da casa: **o 5e é a base do combate sempre que der.**
 
+**Concentração (17/12):** como no 5e, uma por vez, teste de CON (CD 10 ou metade do dano) a cada dano, acaba ao cair,
+ficar atordoado ou sair do tabuleiro, e o botão Soltar na ficha. Vale igual para heróis e monstros (o mestre marca ou não
+a caixa). Durações ficam as de hoje (2 a 3 turnos); pensar em alongar só depois de jogar. As de exemplo do SRD passaram a
+exigir (ajuste 8). Próximo passo possível da revisão dos buffs: trocar "+N no atributo" por CA, acerto ou dano extra.
+
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
 agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em

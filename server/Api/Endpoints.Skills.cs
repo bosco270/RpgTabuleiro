@@ -144,6 +144,7 @@ public static partial class Endpoints
         s.NaCriacao = d.NaCriacao;
         s.UsosPorDescanso = Math.Clamp(d.UsosPorDescanso, 0, RegrasDnd.UsosPorDescansoMax);
         s.VoltaNoDescanso = d.VoltaNoDescanso == "longo" ? "longo" : "curto";
+        s.Concentracao = d.Concentracao;
         if (s.UsosPorDescanso > 0) s.NivelMagia = 0; // ou gasta espaço, ou tem usos: um limite só
         s.ModeloId = null;
         if (d.Categoria == CategoriaSkill.Invocacao)

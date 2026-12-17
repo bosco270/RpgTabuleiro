@@ -23,6 +23,8 @@ public class Combate
     /// <summary>D&D: quem foi errado e quem passou na resistência na ação que está acontecendo.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<int> Erros { get; set; } = new();
     [System.Text.Json.Serialization.JsonIgnore] public List<int> Resistiram { get; set; } = new();
+    /// <summary>Quem está concentrado e tomou dano nesta ação (id, dano): o teste de CON roda no fim dela.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<(int Id, int Dano)> DanoNaConcentracao { get; set; } = new();
 
     public EstatCombate Stats(int personagemId)
     {
@@ -60,6 +62,14 @@ public class EstadoCombatente
     /// <summary>Maestria: já usou o trespassar / o corte duplo neste turno.</summary>
     public bool Trespassou { get; set; }
     public bool CorteDuplo { get; set; }
+    /// <summary>A skill de concentração que ele mantém (só uma por vez, como no 5e). Null = nenhuma.</summary>
+    public Concentracao? Concentrando { get; set; }
+}
+
+public class Concentracao
+{
+    public int SkillId { get; set; }
+    public string Nome { get; set; } = "";
 }
 
 public class Condicao
@@ -70,6 +80,8 @@ public class Condicao
     public bool NovoNoTurno { get; set; }
     /// <summary>Quem causou (provocado: só pode atacar ele).</summary>
     public int? De { get; set; }
+    /// <summary>Veio da concentração deste personagem: some quando ela acabar.</summary>
+    public int? Concentracao { get; set; }
 }
 
 public class Buff
@@ -84,6 +96,8 @@ public class Buff
     /// 2 turnos inteiros dele. Ganho na própria vez, o turno de agora já é o primeiro.
     /// </summary>
     public bool ForaDaVez { get; set; }
+    /// <summary>Veio da concentração deste personagem: some quando ela acabar.</summary>
+    public int? Concentracao { get; set; }
 }
 
 // --------------------------- LOG ---------------------------

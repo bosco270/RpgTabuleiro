@@ -83,6 +83,8 @@ public class Skill
     public bool NaCriacao { get; set; }
     /// <summary>Em qual descanso os usos voltam: "curto" (volta nos dois) ou "longo".</summary>
     public string VoltaNoDescanso { get; set; } = "curto";
+    /// <summary>Exige concentração (5e): quem usa mantém uma por vez, e dano pode quebrar (teste de CON).</summary>
+    public bool Concentracao { get; set; }
 }
 
 // ------------------------- COMBATE -------------------------

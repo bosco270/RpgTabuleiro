@@ -107,3 +107,5 @@
 .ficha-topo .ficha-buffs small { opacity: .8; font-size: .78rem; }
 .ficha-slot.skill { font-size: 26px; line-height: 1; }
 .ficha-detalhe-icone { font-size: 28px; line-height: 1; }
+.ficha-topo .ficha-buffs span.concentrando { background: rgba(170,120,255,.16); border: 1px solid rgba(170,120,255,.7); color: #e4d6ff; }
+.ficha-topo .ficha-buffs span.concentrando .link { font-size: .8rem; color: inherit; }

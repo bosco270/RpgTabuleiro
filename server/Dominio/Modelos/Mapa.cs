@@ -93,6 +93,8 @@ public class Superficie
     public string Tipo { get; set; } = "";
     /// <summary>Rodadas até sumir (-1 = fica até alguém mudar).</summary>
     public int Rodadas { get; set; } = -1;
+    /// <summary>Veio da concentração deste personagem: some quando ela acabar.</summary>
+    public int? Concentracao { get; set; }
 }
 
 /// <summary>Saquinho no chão: o que um inimigo derrubado tinha na mochila.</summary>

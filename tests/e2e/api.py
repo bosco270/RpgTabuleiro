@@ -240,6 +240,13 @@ mestre.put(f"/api/mesas/{mesa3}/personagens/{npc['id']}/detalhes", {"detalhes": 
 pn = next((p for p in js(beto.get(f"/api/mesas/{mesa3}"))["personagens"] if p["id"] == npc["id"]), None)
 verdade("jogador não vê a personalidade de NPC", pn is None or not pn.get("detalhes"))
 
+secao("Concentração")
+confere("quem é de fora não solta concentração (404)", 404, intruso.post(f"/api/mesas/{mesa3}/personagens/{dona['id']}/concentracao/soltar"))
+confere("outro jogador não solta a do herói alheio", 403, beto.post(f"/api/mesas/{mesa3}/personagens/{dona['id']}/concentracao/soltar"))
+confere("sem concentração, o dono recebe um aviso claro", 400, ana2.post(f"/api/mesas/{mesa3}/personagens/{dona['id']}/concentracao/soltar"), "não está concentrad")
+sk = js(mestre.get(f"/api/mesas/{mesa3}"))["skills"]
+verdade("a Bênção de exemplo exige concentração", any(x["nome"] == "Bênção" and x.get("concentracao") for x in sk))
+
 # ------------------------------------------------------------------ backup: exportar e importar
 secao("Backup da mesa")
 confere("quem é de fora não exporta", 404, intruso.get(f"/api/mesas/{mesa3}/exportar"))

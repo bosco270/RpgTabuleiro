@@ -166,6 +166,8 @@ export interface Skill {
   usosPorDescanso?: number;
   /** D&D: em qual descanso os usos voltam. */
   voltaNoDescanso?: "curto" | "longo";
+  /** D&D: exige concentração (uma por vez; dano pode quebrar). */
+  concentracao?: boolean;
 }
 
 export interface Equipamento {
@@ -191,6 +193,8 @@ export interface Condicao { tipo: string; turnos: number }
 
 export interface EstadoCombatente {
   iniciativa: number; movimentoRestante: number; buffs: Buff[]; condicoes: Condicao[];
+  /** D&D: a skill de concentração que ele mantém. */
+  concentrando?: { skillId: number; nome: string } | null;
   /** D&D: o que já gastou neste turno. */
   acaoUsada?: boolean; bonusUsada?: boolean; reacaoUsada?: boolean; atacou?: boolean;
   /** D&D: ataques com arma já feitos nesta ação (ataque extra). */

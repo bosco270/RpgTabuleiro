@@ -90,6 +90,7 @@ public partial class MotorCombate
     private Narrador.Impacto Ferir(Mesa m, Personagem alvo, int dano)
     {
         dano = Math.Max(0, dano);
+        MarcarDanoConcentracao(m, alvo, dano); // no 5e o teste vale mesmo se a vida temporária segurar tudo
         // a vida temporária apanha primeiro
         if (alvo.VidaTemp > 0 && dano > 0)
         {

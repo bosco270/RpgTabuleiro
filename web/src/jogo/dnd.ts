@@ -88,6 +88,7 @@ export function descreverDnd(s: Skill) {
     (s.projeteis ?? 1) > 1 ? `${s.projeteis} projéteis${s.espalhar ? " espalhados" : ""}` : "",
     (s.rouboVida ?? 0) > 0 ? `rouba ${s.rouboVida}% do dano` : "",
     (s.empurrar ?? 0) > 0 ? `empurra ${s.empurrar}` : (s.empurrar ?? 0) < 0 ? `puxa ${-(s.empurrar ?? 0)}` : "",
+    s.concentracao ? "🧠 concentração" : "",
     s.modoCura === "escudo" ? "escudo (vida temporária)" : s.modoCura === "limpar" ? "tira condições ruins" : s.modoCura === "reviver" ? "revive quem morreu" : "",
   ].filter(Boolean);
   return `${nivel} · ${s.uso === "bonus" ? "ação bônus" : "ação"} · ${efeito} · ${forma}${s.categoria === "Dano" ? ` · ${teste}` : ""}${extras.length ? ` · ${extras.join(" · ")}` : ""}`;
@@ -108,7 +109,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
 type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "concentracao" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
 export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
@@ -147,7 +148,8 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   if (s.categoria === "Buff") {
     if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
       return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No 5e, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
-    return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." };
+    return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." +
+      (!s.concentracao && (s.duracaoBuff ?? 2) > 1 ? " No 5e, buff que dura costuma exigir concentração: sem ela, dá para empilhar vários." : "") };
   }
   if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;
   const n = s.nivelMagia ?? 0;

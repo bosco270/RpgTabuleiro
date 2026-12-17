@@ -311,6 +311,9 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
             </label>
           </>
         )}
+        <label className="check" title="Como no 5e: quem usa mantém só uma por vez, e tomar dano pede um teste de CON para não perder o efeito">
+          <input type="checkbox" checked={!!s.concentracao} onChange={(e) => muda("concentracao", e.target.checked)} /> Exige concentração
+        </label>
         <label>Gasta
           <select value={s.uso ?? "acao"} onChange={(e) => muda("uso", e.target.value as "acao" | "bonus")}>
             <option value="acao">Ação</option>

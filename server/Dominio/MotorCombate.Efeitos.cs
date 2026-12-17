@@ -66,13 +66,13 @@ public partial class MotorCombate
 
     /// <summary>Aplica (ou renova) uma condição. Só vale durante o combate.</summary>
     /// <param name="de">Quem causou (provocado: só pode atacar ele).</param>
-    public string? AplicarCondicao(Mesa m, Personagem p, string tipo, int? turnos = null, int? de = null)
+    public string? AplicarCondicao(Mesa m, Personagem p, string tipo, int? turnos = null, int? de = null, int? concentracao = null)
     {
         if (m.Combate?.Ativo != true || !p.Vivo || !Efeitos.Condicoes.TryGetValue(tipo, out var def)) return null;
         var e = m.Combate.Estado(p.Id);
         int t = turnos ?? def.Turnos;
         var atual = e.Condicoes.FirstOrDefault(c => c.Tipo == tipo);
-        if (atual == null) e.Condicoes.Add(atual = new Condicao { Tipo = tipo, Turnos = t, De = de });
+        if (atual == null) e.Condicoes.Add(atual = new Condicao { Tipo = tipo, Turnos = t, De = de, Concentracao = concentracao });
         else { atual.Turnos = Math.Max(atual.Turnos, t); if (de != null) atual.De = de; }
         // condição boa (regenerando...) ganha no próprio turno: o fim deste turno não conta
         if (!def.Ruim && m.Combate.AtualId == p.Id) atual.NovoNoTurno = true;
@@ -110,6 +110,7 @@ public partial class MotorCombate
             if (def.Tipo == "dano")
             {
                 Contar(m, p, Math.Min(r.Total, p.VidaAtual), 0);
+                MarcarDanoConcentracao(m, p, r.Total);
                 p.VidaAtual = Math.Max(0, p.VidaAtual - r.Total);
                 linhas.Add($"{def.Emoji} {def.Nome}: −{r.Total} → {p.VidaAtual}/{max} HP");
                 if (!p.Vivo) break;
@@ -159,7 +160,7 @@ public partial class MotorCombate
     /// <summary>Elemento da skill mexendo nas superfícies, condição nos atingidos e superfície nova.</summary>
     /// <param name="rodadasSuperficie">Quanto a superfície nova dura (0 = o padrão dela).</param>
     public void EfeitosDeArea(Mesa m, string elemento, string condicao, string superficie, List<Pos> area, List<Personagem> atingidos, int rodadasSuperficie = 0, int? turnosCondicao = null,
-        Personagem? autor = null)
+        Personagem? autor = null, int? concentracao = null)
     {
         var linhas = new List<string>();
         var rolagens = new List<Rolagem>();
@@ -203,6 +204,7 @@ public partial class MotorCombate
                         var r = dados.Rolar(1, 6, rotulo: $"Explosão · {quem.Nome}");
                         rolagens.Add(r);
                         Contar(m, quem, Math.Min(r.Total, quem.VidaAtual), 0);
+                        MarcarDanoConcentracao(m, quem, r.Total);
                         quem.VidaAtual = Math.Max(0, quem.VidaAtual - r.Total);
                         linhas.Add($"💥 O {era} explodiu embaixo de {quem.Nome}: −{r.Total} → {quem.VidaAtual} HP");
                         if (!quem.Vivo) mortos.Add(quem);
@@ -227,7 +229,7 @@ public partial class MotorCombate
 
         if (Efeitos.CondicaoValida(condicao))
             foreach (var a in atingidos.Where(a => a.Vivo))
-                if (AplicarCondicao(m, a, condicao, turnosCondicao, autor?.Id) is { } l) linhas.Add(l);
+                if (AplicarCondicao(m, a, condicao, turnosCondicao, autor?.Id, concentracao) is { } l) linhas.Add(l);
 
         if (Efeitos.SuperficieValida(superficie))
         {
@@ -238,7 +240,7 @@ public partial class MotorCombate
                 if (!m.Mapa.Dentro(casa.X, casa.Y) || m.Mapa.Bloqueado(casa.X, casa.Y)) continue;
                 if (m.Mapa.SuperficieEm(casa.X, casa.Y) is { } antiga) m.Mapa.Superficies.Remove(antiga);
                 m.Mapa.Superficies.Add(new Superficie { X = casa.X, Y = casa.Y, Tipo = superficie,
-                    Rodadas = rodadasSuperficie > 0 ? rodadasSuperficie : Efeitos.Superficies[superficie].Rodadas });
+                    Rodadas = rodadasSuperficie > 0 ? rodadasSuperficie : Efeitos.Superficies[superficie].Rodadas, Concentracao = concentracao });
                 criadas++;
                 if (PersonagemEm(m, casa) is { } q && jaPegou.Add(q.Id) && Efeitos.Superficies[superficie].Condicao is { } c && AplicarCondicao(m, q, c) is { } lq) linhas.Add(lq);
             }

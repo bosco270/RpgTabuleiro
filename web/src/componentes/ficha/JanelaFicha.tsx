@@ -53,12 +53,18 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
               </div>
             )}
           </div>
-          {est && (est.condicoes.length > 0 || est.buffs.length > 0) && (
+          {est && (est.condicoes.length > 0 || est.buffs.length > 0 || est.concentrando) && (
             <div className="ficha-buffs" aria-label="Efeitos agora">
               {est.condicoes.map((c, i) => {
                 const d = mesa.efeitos.condicoes[c.tipo];
                 return <span key={`c${i}`} className="condicao" title={d?.descricao}>{d?.emoji} {d?.nome ?? c.tipo} <small>{c.turnos} turno{c.turnos === 1 ? "" : "s"}</small></span>;
               })}
+              {est.concentrando && (
+                <span className="concentrando" title="Mantém só uma por vez. Tomar dano pede um teste de CON (CD 10 ou metade do dano).">
+                  🧠 Concentrando: {est.concentrando.nome}
+                  {podeMexer && <button type="button" className="link" onClick={() => chamar("POST", `/personagens/${p.id}/concentracao/soltar`)}>Soltar</button>}
+                </span>
+              )}
               {est.buffs.map((b, i) => <span key={`b${i}`} className={b.valor < 0 ? "condicao" : "buff"} title={`${b.nome}, por ${b.aplicadoPor}`}>{b.valor < 0 ? "🔻" : "✨"} {b.nome} <strong>{b.valor > 0 ? "+" : ""}{b.valor} {b.atributo.toUpperCase()}</strong> <small>{b.turnosRestantes} turno{b.turnosRestantes === 1 ? "" : "s"}</small></span>)}
             </div>
           )}

@@ -210,6 +210,9 @@ function Mestre() {
             <li><strong>Rolagem:</strong> ataque normal, com vantagem ou com desvantagem.</li>
             <li><strong>Cura</strong> também pode dar escudo, tirar condições ruins ou reviver quem morreu.</li>
             <li><strong>Buff com valor 0</strong> só deixa a condição: é assim que se faz Bênção, Invisibilidade ou Velocidade.</li>
+            <li><B>Exige concentração</B> (como no 5e): quem usa mantém só uma dessas por vez. Usar outra, cair, ficar atordoado ou
+              falhar no teste de CON ao tomar dano (CD 10 ou metade do dano) acaba com o efeito em todo mundo. O boneco mostra 🧠, e na
+              ficha dá para <B>Soltar</B>.</li>
             <li><strong>Ícone e efeito visual:</strong> suba uma imagem para o botão, dê uma cor própria e escolha o que voa até o alvo (▶ Ver mostra antes).</li>
           </ul>
           Toda mesa, até a limpa, já vem com umas 40 skills prontas (ataque, cura, controle, proteção e golpes de monstro) para usar ou copiar.</dd>

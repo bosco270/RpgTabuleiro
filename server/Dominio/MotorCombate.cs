@@ -111,7 +111,7 @@ public partial class MotorCombate(Dados dados)
     private void UsarSkillSemAnimar(Mesa m, int personagemId, int skillId, Pos alvoPos)
         => DndUsarSkill(m, personagemId, skillId, alvoPos);
 
-    private void SkillBuff(Mesa m, Personagem p, Skill s, List<Personagem> alvos)
+    private void SkillBuff(Mesa m, Personagem p, Skill s, List<Personagem> alvos, int? concentracao = null)
     {
         var c = m.Combate!;
         var resumo = new List<(string, string)>();
@@ -121,7 +121,7 @@ public partial class MotorCombate(Dados dados)
             e.Buffs.RemoveAll(b => b.Nome == s.Nome); // mesmo buff não acumula: renova
             // valor 0 = a skill só deixa a condição (Bênção, Invisibilidade): não cria buff de atributo
             if (s.Quantidade != 0) e.Buffs.Add(new Buff { Nome = s.Nome, Atributo = s.Atributo, Valor = s.Quantidade, TurnosRestantes = s.DuracaoBuff, AplicadoPor = p.Nome,
-                ForaDaVez = a.Id != c.AtualId });
+                ForaDaVez = a.Id != c.AtualId, Concentracao = concentracao });
             resumo.Add((a.Nome, Narrador.Buffs(e)));
         }
         Registrar(m, "buff", Narrador.Buff(p.Nome, s, resumo), autor: p).Som = s.Quantidade < 0 ? "maldicao" : "buff";
@@ -153,6 +153,7 @@ public partial class MotorCombate(Dados dados)
     {
         var c = m.Combate;
         if (c?.Ativo != true || c.Ordem.Count == 0) return;
+        ConferirConcentracao(m);
         var p = m.Personagem(c.AtualId ?? 0);
         if (p is { Vivo: true, NoTabuleiro: true }) return;
         if (p != null)

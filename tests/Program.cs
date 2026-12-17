@@ -15,6 +15,7 @@ TestesSkills.Rodar();
 TestesBau.Rodar();
 TestesCriacao.Rodar();
 TestesLados.Rodar();
+TestesConcentracao.Rodar();
 TestesMaestria.Rodar();
 TestesDnd.Rodar();
 TestesDndFicha.Rodar();

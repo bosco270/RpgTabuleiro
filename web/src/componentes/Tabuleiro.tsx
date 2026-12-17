@@ -277,7 +277,7 @@ export function useMiolo(props: Props, tamanho: number) {
     const conds = (estadoDe(id)?.condicoes ?? []).map((c) => mesa.efeitos.condicoes[c.tipo]?.emoji ?? "•").join("");
     const p = mesa.personagens.find((x) => x.id === id);
     const tempo = p?.invocadoPor && p.invocacaoTurnos ? `🐾${p.invocacaoTurnos}` : p?.invocadoPor ? "🐾" : "";
-    return conds + tempo;
+    return conds + (estadoDe(id)?.concentrando ? "🧠" : "") + tempo;
   };
 
   /** O que fica desenhado "no chão" (igual nas duas vistas). */

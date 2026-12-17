@@ -66,6 +66,12 @@ O manual tem duas partes: [a base do combate](#parte-1-base-do-combate) e [o tab
   agora já é o primeiro: "2 turnos" vale este ataque e o do próximo turno (use o buff **antes** de atacar). Buff de defesa
   de 1 turno cobre a vez dos inimigos e acaba quando o turno de quem recebeu volta. Posto na vez de outro (num aliado,
   ou uma fraqueza num inimigo), vale N turnos inteiros de quem recebeu. As condições continuam contando no fim do turno.
+- **Concentração (como no 5e):** skill marcada com "Exige concentração" deixa quem usou **🧠 concentrado**, e o que ela
+  fez (buff, condição, chão) só dura enquanto a concentração durar. Só dá para manter **uma** por vez: usar outra larga a
+  primeira. Cada dano que quem concentra toma pede um teste de **CON** contra **CD 10 ou metade do dano** (o que for
+  maior), mesmo que o escudo de vida segure; falhou, o efeito some de todo mundo. Cair, ficar atordoado ou sair do
+  tabuleiro também acaba com ela, e o dono (ou o mestre) pode **Soltar** na ficha sem gastar ação. As de exemplo que
+  exigem, como no SRD: Bênção, Perdição, Causar Medo, Invisibilidade, Silêncio e Velocidade.
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
 - **Alcance no tabuleiro**: 1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 ·

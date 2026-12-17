@@ -246,6 +246,9 @@ public static class Exemplos
     // =====================================================================
 
     /// <summary>As skills de exemplo do D&D (heróis e monstros). Só cria; quem dá a quem é o ConteudoDnd.</summary>
+    /// <summary>As de exemplo que no SRD exigem concentração (as de monstro ficam de fora, como no 5e).</summary>
+    public static readonly HashSet<string> ConcentracaoSrd = new() { "Bênção", "Perdição", "Causar Medo", "Invisibilidade", "Silêncio", "Velocidade" };
+
     public static List<Skill> SkillsDndExemplo(Mesa m)
     {
         Skill S(string nome, string historia, CategoriaSkill cat, FormatoArea formato, int alc, int area, int q, int f,
@@ -257,6 +260,7 @@ public static class Exemplos
             Alcance = alc, TamanhoArea = area, Quantidade = q, Faces = f, Atributo = at, Teste = teste, Resistencia = res,
             MetadeSePassar = metade, NivelMagia = usos > 0 ? 0 : nivel, Uso = uso, UsosPorDescanso = usos, VoltaNoDescanso = volta,
             Afeta = afeta, Condicao = cond, Superficie = sup, Som = som, SomaModificador = soma, DuracaoBuff = dur,
+            Concentracao = ConcentracaoSrd.Contains(nome),
         };
         const CategoriaSkill D = CategoriaSkill.Dano, C = CategoriaSkill.Cura, B = CategoriaSkill.Buff, T = CategoriaSkill.Teleporte;
         const FormatoArea A = FormatoArea.Alvo, R = FormatoArea.Raio, L = FormatoArea.Linha, Co = FormatoArea.Cone;
@@ -539,7 +543,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 7;
+    public const int AjustesAtuais = 8;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -581,6 +585,9 @@ public static class Exemplos
         // valendo 3 ataques (só se ainda estiver como veio)
         if (m.AjustesFeitos < 7 && m.Skills.FirstOrDefault(x => x.Nome == "Grito de Guerra" && x.Sistema == Sistemas.Dnd) is { DuracaoBuff: 2 } gg7)
             gg7.DuracaoBuff = 3;
+        // 8 (17/12/2026): concentração: as de exemplo que no SRD exigem passam a exigir
+        if (m.AjustesFeitos < 8)
+            foreach (var s8 in m.Skills.Where(x => x.Sistema == Sistemas.Dnd && !x.Proposta && ConcentracaoSrd.Contains(x.Nome))) s8.Concentracao = true;
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }
