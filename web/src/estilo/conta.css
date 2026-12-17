@@ -44,3 +44,19 @@
 .acoes-admin { display: flex; gap: 6px; }
 .tabela-admin .botao { padding: 3px 9px; font-size: .8rem; white-space: nowrap; }
 .aviso-aprovar { border-color: var(--latao); }
+
+/* página do administrador: painel do topo, busca e filtros */
+.titulo-admin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.painel-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin: 8px 0 18px; }
+.cartao-admin { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--latao-escuro); border-radius: 6px; background: rgba(0, 0, 0, .25); text-align: left; }
+.cartao-admin .valor { font-size: 1.5rem; color: var(--latao-claro); }
+.cartao-admin.alerta { border-color: #c45a4f; }
+.cartao-admin.alerta .valor { color: #ff9b8f; }
+.filtros-admin { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.filtros-admin input[type=search] { flex: 1 1 220px; background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 4px; padding: 6px 10px; }
+.filtros-admin [role=group] { display: flex; flex-wrap: wrap; gap: 4px; }
+.filtros-admin [role=group] button { background: transparent; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.filtros-admin [role=group] button.ativo { background: var(--latao-escuro); border-color: var(--latao); }
+.tabela-admin tr.suspensa td { opacity: .6; }
+.tabela-admin tr.suspensa td:last-child { opacity: 1; }
+.selo-suspensa { color: #ff9b8f; font-size: .8rem; }

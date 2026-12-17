@@ -74,6 +74,8 @@ uma checagem em `tests/e2e/api.py`. O GitHub roda tudo a cada push (`.github/wor
   o dono (`Mesa.DonoId`) é o mestre; o jogador é o `Jogador` com `ContaId` igual à conta. `Mutacao` e `Membro(...)`
   recusam quem é de fora com 404. Tudo exige login, menos o que tem `AllowAnonymous` (cadastro, entrar, convite).
   **Convidado** = `Conta` sem e-mail (entrou só com o nome pelo convite): joga, mas não cria mesa até salvar o lugar.
+  A cada pedido, `OnValidatePrincipal` (Program.cs) derruba a sessão se a senha mudou ou a conta foi **suspensa**, e
+  marca o último acesso. `Infra/Presenca.cs` sabe quem está conectado no tempo real (painel do admin; derruba o suspenso).
 - **Espaço** (`Infra/Espaco.cs`): só o mestre gasta (uploads da mesa + o documento). **Todo endpoint novo que recebe
   arquivo chama `Espaco.ConferirEnvio` antes de gravar.** Planos em `Espaco.PlanosMb`; imagem nova na tela passa
   por `web/src/jogo/comprimir.ts`. Cheio nunca trava o jogo.

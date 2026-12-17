@@ -34,6 +34,14 @@ public static class TestesContas
             Igual(RpgTabuleiro.Infra.Contas.Login.Ok, RpgTabuleiro.Infra.Contas.Conferir(c, "segredo-bom", agora));
             Igual(0, c.FalhasSeguidas, "acertar zera os erros");
         });
+        Teste("conta: suspensa só aparece com a senha certa (senha errada não entrega a suspensão)", () =>
+        {
+            var c = new RpgTabuleiro.Infra.Conta { Email = "bia@ex.com", Suspensa = true };
+            RpgTabuleiro.Infra.Contas.DefinirSenha(c, "segredo-bom");
+            var agora = DateTimeOffset.UtcNow;
+            Igual(RpgTabuleiro.Infra.Contas.Login.SenhaErrada, RpgTabuleiro.Infra.Contas.Conferir(c, "outra", agora));
+            Igual(RpgTabuleiro.Infra.Contas.Login.Suspensa, RpgTabuleiro.Infra.Contas.Conferir(c, "segredo-bom", agora));
+        });
         Teste("conta: e-mail sem cadastro dá 'senha errada' (não entrega quem tem conta)", () =>
             Igual(RpgTabuleiro.Infra.Contas.Login.SenhaErrada, RpgTabuleiro.Infra.Contas.Conferir(null, "qualquer", DateTimeOffset.UtcNow)));
         Teste("conta: 5 erros seguidos travam; a espera cresce e para em 60 min", () =>

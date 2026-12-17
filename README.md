@@ -140,12 +140,14 @@ sudo ufw allow 8090/tcp
    salva cria mesas, e só depois que o administrador **aprova** a conta. Em **Preparar → Mesa → Jogadores da mesa**, o mestre tira alguém da mesa e troca o link.
 
 **Aprovação de contas.** Enquanto o jogo é experimental, toda conta nova (e todo convidado que salva o lugar) espera
-o administrador aprovar em **Minha conta → Administração das contas** (as que esperam aparecem primeiro, e o início
-do administrador avisa quantas são). Sem aprovação, a pessoa entra e joga nas mesas para onde foi convidada, mas não
+o administrador aprovar na página **Administração** (`/admin`, com link no início; as que esperam aparecem primeiro e
+há um filtro só para elas). Sem aprovação, a pessoa entra e joga nas mesas para onde foi convidada, mas não
 cria nem restaura mesa. A conta do `ADMIN_EMAIL` já nasce aprovada.
 
-Quem esquecer a senha pede ao administrador: em **Minha conta → Administração das contas**, ele gera uma
-senha provisória (ainda não há e-mail de recuperação).
+Quem esquecer a senha pede ao administrador: na página **Administração**, ele gera uma
+senha provisória (ainda não há e-mail de recuperação). Na mesma página ele **suspende** uma conta: a pessoa cai na hora
+e não entra até ser reativada (nada é apagado). O painel do topo mostra contas, mesas, quem está jogando, o disco e o
+último backup (o backup do servidor grava a hora em `data/ultimo-backup`).
 
 **Espaço por conta.** Cada conta tem um limite para as mesas em que ela é mestre (imagens enviadas e a própria mesa);
 jogadores não gastam espaço. Os planos são 60 MB (grátis, o padrão), 250 MB e 512 MB, e o administrador escolhe na
@@ -305,7 +307,8 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     Endpoints.cs              registro das rotas da mesa e os ajudantes (Mutacao, quem é quem)
     Endpoints.*.cs            uma área por arquivo: Personagens, Skills, Mapa, Combate, Jornada...
     EndpointsMesa*.cs         ferramentas da mesa, uma por arquivo: Diario, Bau, Loja, Notas, Inventario...
-    EndpointsConta.cs         contas, mesas, convites, espaço e administração
+    EndpointsConta.cs         contas, mesas, convites e espaço
+    EndpointsAdmin.cs         a página do administrador: resumo do servidor, aprovar, plano, senha, suspender
     Dtos.cs, Quem.cs          o formato dos pedidos e quem está pedindo (mestre, jogador, de fora)
 tests/                        testes do motor: Program.cs chama Testes/*.cs (um arquivo por área); Ajuda.cs tem
                               o mini-framework (Teste, Igual, Verdade) e as mesas prontas (Duelo, Arena...)

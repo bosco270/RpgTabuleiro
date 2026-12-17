@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { chamar } from "../api";
 import { Dado, SKINS } from "./Dados";
+import { Admin } from "./admin/Admin";
 
 /** A conta de quem está usando (null: ninguém entrou). */
 /** Convidado: entrou só com o nome pelo convite (sem e-mail nem senha); fica preso a este navegador. */
@@ -91,7 +92,7 @@ export function Raiz({ children }: { children: () => ReactNode }) {
   return <ContaContexto.Provider value={{ conta, setConta }}>{tela}</ContaContexto.Provider>;
 }
 
-function Cabecalho() {
+export function Cabecalho() {
   return (
     <>
       <div className="inicio-dados" aria-hidden="true">
@@ -274,7 +275,7 @@ function MinhaConta() {
           <h2>Sair</h2>
           <p className="sutil">{conta.convidado ? "Cuidado: sem salvar o lugar, sair faz você perder o acesso. Para voltar, use o convite de novo e peça ao mestre o seu herói." : "Sai da conta neste aparelho."}</p>
           <button className="botao" onClick={sair}>Sair da conta</button>
-          {conta.admin && <p><a href="/admin">Administração das contas</a></p>}
+          {conta.admin && <p><a href="/admin">Administração</a></p>}
           <p><a href="/privacidade">Política de privacidade</a></p>
         </section>
         <form className="inicio-opcao inicio-form conta-perigo" onSubmit={(e) => {
@@ -289,82 +290,6 @@ function MinhaConta() {
         </form>
       </div>
       <p className="inicio-rodape"><a href="/">← Voltar para as mesas</a></p>
-    </main>
-  );
-}
-
-interface ContaAdmin { id: string; nome: string; email: string | null; admin: boolean; convidado: boolean; criadaEm: string; mesas: number; bloqueada: boolean; cotaMb: number; usado: number; aprovada: boolean }
-const PLANOS: [number, string][] = [[60, "60 MB · grátis"], [250, "250 MB"], [512, "512 MB"]];
-
-function Admin() {
-  const [contas, setContas] = useState<ContaAdmin[] | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [provisoria, setProvisoria] = useState<{ nome: string; senha: string } | null>(null);
-  const carregar = useCallback(() => {
-    chamar<ContaAdmin[]>(null, "GET", "/admin/contas").then(setContas).catch((e) => setErro((e as Error).message));
-  }, []);
-  useEffect(carregar, [carregar]);
-
-  const novaSenha = async (c: ContaAdmin) => {
-    if (!confirm(`Gerar uma senha provisória para ${c.nome} (${c.email})? A senha atual dela para de valer.`)) return;
-    try {
-      const r = await chamar<{ senha: string }>(null, "POST", `/admin/contas/${c.id}/senha`);
-      setProvisoria({ nome: c.nome, senha: r.senha });
-      carregar();
-    } catch (e) { setErro((e as Error).message); }
-  };
-  const aprovar = async (c: ContaAdmin, aprovada: boolean) => {
-    if (!aprovada && !confirm(`Tirar a aprovação de ${c.nome}? Ela não cria mais mesas (as que já tem continuam).`)) return;
-    try { await chamar(null, "POST", `/admin/contas/${c.id}/aprovar`, { aprovada }); carregar(); }
-    catch (e) { setErro((e as Error).message); }
-  };
-  const esperando = contas?.filter((c) => !c.convidado && !c.aprovada).length ?? 0;
-
-  return (
-    <main className="inicio admin">
-      <Cabecalho />
-      <h2>Contas</h2>
-      {erro && <p className="erro">{erro}</p>}
-      {provisoria && (
-        <div className="inicio-opcao conta-caixa" role="status">
-          <p>Senha provisória de <strong>{provisoria.nome}</strong>: <code className="senha-provisoria">{provisoria.senha}</code></p>
-          <p className="sutil">Passe para a pessoa por um canal seguro e peça para ela trocar em "Minha conta" assim que entrar. Ela não aparece de novo.</p>
-          <button className="botao" onClick={() => setProvisoria(null)}>Pronto</button>
-        </div>
-      )}
-      {contas && <p className="sutil">{esperando === 0 ? "Nenhuma conta esperando aprovação."
-        : `${esperando} conta${esperando > 1 ? "s esperam" : " espera"} aprovação (aparecem primeiro). Sem aprovação, a pessoa entra e joga onde for convidada, mas não cria mesa.`}</p>}
-      {contas && (
-        <table className="tabela-admin">
-          <thead><tr><th>Nome</th><th>E-mail</th><th>Criada em</th><th>Mesas</th><th>Espaço</th><th>Plano</th><th></th></tr></thead>
-          <tbody>
-            {contas.map((c) => (
-              <tr key={c.id} className={!c.convidado && !c.aprovada ? "esperando" : undefined}>
-                <td>{c.nome}{c.admin && <span className="sutil"> · admin</span>}{c.bloqueada && <span className="sutil"> · travada por senhas erradas</span>}</td>
-                <td>{c.convidado ? <span className="sutil">convidado (sem e-mail)</span> : c.email}</td>
-                <td>{new Date(c.criadaEm).toLocaleDateString("pt-BR")}</td>
-                <td>{c.mesas}</td>
-                <td>{mb(c.usado)} MB</td>
-                <td>{!c.convidado && (
-                  <select value={c.cotaMb} aria-label={`Plano de ${c.nome}`} onChange={async (e) => {
-                    try { await chamar(null, "POST", `/admin/contas/${c.id}/cota`, { cotaMb: Number(e.target.value) }); carregar(); }
-                    catch (ex) { setErro((ex as Error).message); }
-                  }}>
-                    {PLANOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                  </select>
-                )}</td>
-                <td>{!c.convidado && <div className="acoes-admin">
-                  {c.aprovada
-                    ? !c.admin && <button className="botao" onClick={() => aprovar(c, false)}>Tirar aprovação</button>
-                    : <button className="botao principal" onClick={() => aprovar(c, true)}>Aprovar</button>}
-                  <button className="botao" onClick={() => novaSenha(c)}>Senha provisória</button>
-                </div>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <p className="inicio-rodape"><a href="/conta">← Minha conta</a></p>
     </main>
   );
 }

@@ -83,7 +83,7 @@ public static class Contas
     public static TimeSpan? Espera(int falhas) =>
         falhas < ErrosLivres ? null : TimeSpan.FromMinutes(Math.Min(60, 1 << Math.Min(falhas - ErrosLivres, 6)));
 
-    public enum Login { Ok, SenhaErrada, Bloqueada }
+    public enum Login { Ok, SenhaErrada, Bloqueada, Suspensa }
 
     /// <summary>
     /// Confere a senha e atualiza o contador de erros na conta (quem chama salva).
@@ -108,8 +108,11 @@ public static class Contas
         if (r == PasswordVerificationResult.SuccessRehashNeeded) c.SenhaHash = Hasher.HashPassword(c, senha!);
         c.FalhasSeguidas = 0;
         c.BloqueadaAte = null;
-        return Login.Ok;
+        // só depois da senha certa: quem não sabe a senha não descobre que a conta foi suspensa
+        return c.Suspensa ? Login.Suspensa : Login.Ok;
     }
+
+    public const string MensagemSuspensa = "Esta conta está suspensa. Fale com quem cuida do servidor.";
 
     public static string MensagemBloqueio(Conta c, DateTimeOffset agora)
     {

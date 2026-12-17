@@ -48,6 +48,7 @@ export function Inicio() {
       </div>
       <nav className="inicio-conta">
         <span>Olá, <strong>{conta?.nome}</strong></span>
+        {conta?.admin && <a href="/admin">Administração{esperando > 0 ? ` (${esperando})` : ""}</a>}
         <a href="/conta">Minha conta</a>
         <button className="link" onClick={sair}>Sair</button>
       </nav>

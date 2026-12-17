@@ -16,10 +16,8 @@ public record ApagarContaDto(string? Senha);
 public record AceitarConviteDto(string? Cor, string? Skin);
 public record ConvidadoDto(string? Nome, string? Cor, string? Skin);
 public record SalvarLugarDto(string? Email, string? Senha);
-public record CotaDto(int CotaMb);
-public record AprovarDto(bool Aprovada);
 
-/// <summary>Conta (cadastro, entrar, sair, senha, apagar), administração, "minhas mesas" e convites.</summary>
+/// <summary>Conta (cadastro, entrar, sair, senha, apagar), "minhas mesas" e convites. A administração fica em EndpointsAdmin.</summary>
 public static class EndpointsConta
 {
     /// <summary>Limite de tentativas por IP nas rotas de senha (veja Program.cs).</summary>
@@ -53,6 +51,7 @@ public static class EndpointsConta
             if (c != null) await db.SaveChangesAsync(); // contador de erros
             if (r == Contas.Login.Bloqueada) throw new RegraException(Contas.MensagemBloqueio(c!, agora));
             if (r == Contas.Login.SenhaErrada) throw new RegraException("E-mail ou senha incorretos.");
+            if (r == Contas.Login.Suspensa) throw new RegraException(Contas.MensagemSuspensa);
             if (!c!.Admin && EhAdmin(cfg, c.Email!)) { c.Admin = true; c.Aprovada = true; await db.SaveChangesAsync(); }
             await AbrirSessao(ctx, c);
             return Results.Ok(Resumo(c));
@@ -150,57 +149,6 @@ public static class EndpointsConta
                     catch (IOException) { /* sumiu ou está em uso: fica para a próxima */ }
                 }
             return Results.Ok(new { Arquivos = arquivos, Liberado = liberado });
-        }));
-
-        // ------------------------------------------------------------ administração
-        var admin = app.MapGroup("/api/admin");
-
-        admin.MapGet("/contas", (HttpContext ctx, Banco db, MesaStore store) => Tratar(async () =>
-        {
-            await ExigirAdmin(ctx, db);
-            // quem espera aprovação vem primeiro
-            var lista = await db.Contas.AsNoTracking().OrderBy(c => c.Aprovada || c.Email == null).ThenBy(c => c.CriadaEm).ToListAsync();
-            return Results.Ok(lista.Select(c => new
-            {
-                c.Id, c.Nome, c.Email, c.Admin, c.CriadaEm, c.Convidado, c.CotaMb, c.Aprovada,
-                Usado = Espaco.UsoDaConta(store, c.Id),
-                Mesas = store.DaConta(c.Id).Count(m => m.DonoId == c.Id),
-                Bloqueada = c.BloqueadaAte > DateTimeOffset.UtcNow
-            }));
-        }));
-
-        // plano da conta (o administrador marca na mão quem apoia)
-        admin.MapPost("/contas/{contaId:guid}/cota", (Guid contaId, CotaDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
-        {
-            await ExigirAdmin(ctx, db);
-            if (!Espaco.PlanosMb.Contains(dto.CotaMb)) throw new RegraException($"Escolha um dos planos: {string.Join(", ", Espaco.PlanosMb)} MB.");
-            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
-            c.CotaMb = dto.CotaMb;
-            await db.SaveChangesAsync();
-            return Results.Ok(new { c.CotaMb });
-        }));
-
-        // conta nova só cria mesa depois que o administrador aprova (tirar a aprovação não apaga as mesas que ela já tem)
-        admin.MapPost("/contas/{contaId:guid}/aprovar", (Guid contaId, AprovarDto dto, HttpContext ctx, Banco db) => Tratar(async () =>
-        {
-            await ExigirAdmin(ctx, db);
-            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
-            if (c.Admin && !dto.Aprovada) throw new RegraException("O administrador não perde a aprovação.");
-            c.Aprovada = dto.Aprovada;
-            await db.SaveChangesAsync();
-            return Results.Ok(new { c.Aprovada });
-        }));
-
-        // "esqueci a senha" enquanto não há e-mail: o admin gera uma senha provisória e passa para a pessoa
-        admin.MapPost("/contas/{contaId:guid}/senha", (Guid contaId, HttpContext ctx, Banco db) => Tratar(async () =>
-        {
-            await ExigirAdmin(ctx, db);
-            var c = await db.Contas.FindAsync(contaId) ?? throw new RegraException("Conta não encontrada.");
-            if (c.Convidado) throw new RegraException("Convidado não tem senha: ele entra pelo navegador dele (ou de novo pelo convite).");
-            var senha = Contas.SenhaProvisoria();
-            Contas.DefinirSenha(c, senha);
-            await db.SaveChangesAsync();
-            return Results.Ok(new { senha });
         }));
 
         // ------------------------------------------------------------ minhas mesas
@@ -332,7 +280,7 @@ public static class EndpointsConta
     private static bool EhAdmin(IConfiguration cfg, string email) =>
         Contas.NormalizarEmail(cfg["AdminEmail"]) is { Length: > 0 } a && a == email;
 
-    private static async Task<Conta> Eu(HttpContext ctx, Banco db) =>
+    internal static async Task<Conta> Eu(HttpContext ctx, Banco db) =>
         await db.Contas.FindAsync(Contas.IdDe(ctx.User) ?? Guid.Empty)
         ?? throw new UnauthorizedAccessException("Entre na sua conta de novo.");
 
@@ -349,9 +297,10 @@ public static class EndpointsConta
         return c;
     }
 
-    private static async Task ExigirAdmin(HttpContext ctx, Banco db)
+    internal static async Task<Conta> ExigirAdmin(HttpContext ctx, Banco db)
     {
-        if (!(await Eu(ctx, db)).Admin) throw new UnauthorizedAccessException("Só o administrador pode fazer isso.");
+        var eu = await Eu(ctx, db);
+        return eu.Admin ? eu : throw new UnauthorizedAccessException("Só o administrador pode fazer isso.");
     }
 
     private static object Resumo(Conta c) => new { c.Id, c.Nome, c.Email, c.Admin, c.Convidado, c.Aprovada };

@@ -48,20 +48,26 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         // é uma API: sem login responde 401 (a tela mostra "Entrar"), em vez de redirecionar
         o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
-        // senha trocada ou conta apagada: a sessão antiga cai
+        // senha trocada, conta apagada ou suspensa: a sessão antiga cai. Aproveita para marcar o último acesso.
         o.Events.OnValidatePrincipal = async c =>
         {
             var id = Contas.IdDe(c.Principal);
             var carimbo = c.Principal?.FindFirst(Contas.ClaimCarimbo)?.Value;
             var db = c.HttpContext.RequestServices.GetRequiredService<Banco>();
             var atual = id is Guid g
-                ? await db.Contas.AsNoTracking().Where(x => x.Id == g).Select(x => x.Carimbo).FirstOrDefaultAsync()
+                ? await db.Contas.AsNoTracking().Where(x => x.Id == g)
+                    .Select(x => new { x.Carimbo, x.Suspensa, x.UltimoAcesso }).FirstOrDefaultAsync()
                 : null;
-            if (atual == null || atual != carimbo)
+            if (atual == null || atual.Carimbo != carimbo || atual.Suspensa)
             {
                 c.RejectPrincipal();
                 await c.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
             }
+            // no máximo uma escrita a cada 5 minutos por pessoa
+            var agora = DateTimeOffset.UtcNow;
+            if (atual.UltimoAcesso is not DateTimeOffset u || agora - u > TimeSpan.FromMinutes(5))
+                await db.Contas.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.UltimoAcesso, agora));
         };
     });
 // tudo exige login, menos o que for marcado com AllowAnonymous
@@ -97,6 +103,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 builder.Services.AddSingleton<Dados>();
 builder.Services.AddSingleton<MotorCombate>();
 builder.Services.AddSingleton<MesaStore>();
+builder.Services.AddSingleton<Presenca>();
 builder.Services.AddHostedService<TempoDeTurno>();
 
 var app = builder.Build();
@@ -133,6 +140,7 @@ app.MapHub<MesaHub>("/hub");
 Endpoints.Mapear(app);
 EndpointsMesa.Mapear(app);
 EndpointsConta.Mapear(app);
+EndpointsAdmin.Mapear(app);
 
 // qualquer outra rota (ex.: /mesa/abc123, /convite/...) abre a tela
 app.MapFallbackToFile("index.html").AllowAnonymous();

@@ -290,8 +290,11 @@ public class MesaStore
             .SetProperty(x => x.AtualizadaEm, DateTimeOffset.UtcNow));
     }
 }
-public class MesaHub(MesaStore store) : Hub
+public class MesaHub(MesaStore store, Presenca presenca) : Hub
 {
+    public override Task OnConnectedAsync() { presenca.Conectou(Context); return base.OnConnectedAsync(); }
+    public override Task OnDisconnectedAsync(Exception? e) { presenca.Saiu(Context.ConnectionId); return base.OnDisconnectedAsync(e); }
+
     /// <summary>A tela chama isso ao abrir a mesa para começar a receber atualizações. Quem é vem da sessão (cookie).</summary>
     public async Task Entrar(string mesaId)
     {
@@ -305,6 +308,7 @@ public class MesaHub(MesaStore store) : Hub
         if (Context.Items.TryGetValue("grupo", out var antigo) && antigo is string g && g != grupo)
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, g);
         Context.Items["grupo"] = grupo;
+        presenca.Entrou(Context.ConnectionId, mesaId);
         await Groups.AddToGroupAsync(Context.ConnectionId, grupo);
         await Clients.Caller.SendAsync("estado", await store.Ler(mesaId, mm => Visao.Para(mm, q.Mestre, q.Jogador?.Id, q.Mestre ? store.InfoDesfazer(mesaId) : null)));
     }

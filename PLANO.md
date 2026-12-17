@@ -17,12 +17,20 @@ construtor, altura do terreno (falta decidir as regras), uma sessão de teste co
 O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogadores de teste estranharem nas sessões.
 **Contas e espaço por conta: no ar desde 15/12** (veja "Contas e espaço por conta" abaixo). O jogo já pode ficar
 aberto na internet. Próximos passos dessa frente: a página "Apoie" (Pix manual com uma meta visível; automação depois),
-mais ferramentas no administrador (bloquear e apagar conta, último acesso, busca) e apagar convidados parados há muito
-tempo. A versão para Windows foi um teste e está parada.
+apagar convidados parados há muito tempo (e, se fizer falta, apagar conta pelo administrador). A versão para Windows foi um teste e está parada.
 
 **Aprovação de contas (16/12):** com o link público aberto, qualquer um podia criar conta e mesas. Agora conta nova
 só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e joga onde for convidada. As contas que já
 existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
+
+**Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
+de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
+agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em
+`data/ultimo-backup`; passou de 36 h, o cartão fica vermelho). Embaixo, as contas com busca por nome ou e-mail, filtros
+(esperando, apoiadores, convidados, suspensas), último acesso e as ações: aprovar, plano, senha provisória e
+**suspender**. Suspensa, a pessoa cai na hora de todas as mesas (sessão e tempo real) e não entra até ser reativada;
+nada é apagado. Quem erra a senha não descobre que a conta está suspensa. O administrador não pode ser suspenso.
+Decidido: apagar conta pelo administrador ficou de fora por enquanto (suspender resolve sem perder nada).
 
 **Código em fatias (16/12):** os arquivos grandes viraram um arquivo por assunto, sem mudar comportamento (mesmos
 testes, mesmo CSS final). Em 17/12 saíram os dois últimos: o tabuleiro (`pixi/TabuleiroPixi.tsx`, de 1.043 para

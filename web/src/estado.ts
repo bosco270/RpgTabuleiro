@@ -55,9 +55,11 @@ export function useMesa(mesaId: string) {
     });
     // o servidor sabe quem é pela sessão e manda a versão certa do estado (mestre vê os segredos)
     const entrar = () => conexao.invoke("Entrar", mesaId).catch(() => setErro("Você não está nesta mesa. Peça o link de convite ao mestre."));
-    conexao.onreconnecting(() => setConectado(false));
+    // caiu: se foi a sessão (conta suspensa, senha trocada), a conferência dá 401 e a tela volta para "Entrar"
+    const conferirSessao = () => chamar(null, "GET", "/conta/eu").catch(() => {});
+    conexao.onreconnecting(() => { setConectado(false); conferirSessao(); });
     conexao.onreconnected(() => { setConectado(true); entrar(); });
-    conexao.onclose(() => setConectado(false));
+    conexao.onclose(() => { setConectado(false); conferirSessao(); });
     conexaoRef.current = conexao;
 
     conexao.start()

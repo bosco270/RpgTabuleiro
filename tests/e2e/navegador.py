@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 O caminho principal pela tela, num navegador de verdade (Playwright + Chromium):
-cadastro → espera aprovação → o admin aprova → cria a aventura → o tabuleiro desenha → apaga a mesa digitando.
+cadastro → espera aprovação → o admin aprova (painel, filtro, busca) → cria a aventura → o tabuleiro desenha →
+suspensa com a mesa aberta cai para "Entrar" → reativada entra de novo → apaga a mesa digitando.
 
     pip install playwright && playwright install chromium
     RPG_URL=http://localhost:8091 python3 tests/e2e/navegador.py
@@ -43,11 +44,17 @@ with sync_playwright() as p:
 
         admin = nav.new_context(viewport={"width": 1400, "height": 900}).new_page()
         admin.on("pageerror", lambda e: erros.append(str(e)))
+        admin.on("dialog", lambda d: d.accept())  # os "tem certeza?" do administrador
         entrar(admin, *ADMIN)
         expect(admin.get_by_text(re.compile(r"esperam? aprovação"))).to_be_visible()
         admin.get_by_role("link", name="Ver na administração").click()
+        expect(admin.get_by_text("Jogando agora")).to_be_visible()
+        admin.get_by_role("button", name=re.compile("^Esperando")).click()
+        admin.get_by_label("Buscar conta").fill(EMAIL)
         linha = admin.locator("tr", has_text=EMAIL)
         linha.get_by_role("button", name="Aprovar").click()
+        expect(linha).to_have_count(0)  # no filtro "Esperando", quem foi aprovado sai da fila
+        admin.get_by_role("button", name=re.compile("^Todas")).click()
         expect(linha.get_by_role("button", name="Tirar aprovação")).to_be_visible()
         passo("admin aprova pela tela")
 
@@ -58,6 +65,16 @@ with sync_playwright() as p:
         jogador.get_by_role("tab", name="Tabuleiro").click()
         expect(jogador.locator("canvas").first).to_be_visible(timeout=20000)
         passo("cria a aventura e o tabuleiro desenha")
+
+        linha.get_by_role("button", name="Suspender").click()
+        expect(linha.get_by_role("button", name="Reativar")).to_be_visible()
+        expect(jogador.get_by_role("tab", name="Criar conta")).to_be_visible(timeout=20000)
+        passo("suspensa com a mesa aberta, a pessoa cai para a tela de entrar")
+        linha.get_by_role("button", name="Reativar").click()
+        expect(linha.get_by_role("button", name="Suspender")).to_be_visible()
+        entrar(jogador, EMAIL, SENHA)
+        expect(jogador.get_by_text("O Sino de Pedravelha")).to_be_visible()
+        passo("reativada, entra de novo")
 
         jogador.goto(B + "/")
         jogador.locator("li", has_text="O Sino de Pedravelha").get_by_role("button", name="apagar").click()
@@ -72,8 +89,12 @@ with sync_playwright() as p:
         # limpeza: apaga a conta de teste pela API, com o cookie da tela
         jogador.request.post(B + "/api/conta/apagar", data={"senha": SENHA})
     except Exception as e:
-        print(f"  ✘ {type(e).__name__}: {str(e).splitlines()[0]}")
+        print(f"  ✘ {type(e).__name__}: " + " | ".join(str(e).splitlines()[:6]))
         erros.append("falhou")
+        # RPG_FOTOS=pasta: guarda uma foto de cada página aberta para ver onde parou
+        if os.environ.get("RPG_FOTOS"):
+            for i, pg in enumerate(pg for ctx in nav.contexts for pg in ctx.pages):
+                pg.screenshot(path=os.path.join(os.environ["RPG_FOTOS"], f"falha-{i}.png"))
     finally:
         nav.close()
 

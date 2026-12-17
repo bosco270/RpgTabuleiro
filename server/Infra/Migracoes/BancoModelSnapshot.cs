@@ -77,6 +77,14 @@ namespace RpgTabuleiro.Server.Infra.Migracoes
                         .HasColumnType("text")
                         .HasColumnName("senha_hash");
 
+                    b.Property<bool>("Suspensa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("suspensa");
+
+                    b.Property<DateTimeOffset?>("UltimoAcesso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_acesso");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")

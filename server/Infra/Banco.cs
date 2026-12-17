@@ -31,6 +31,8 @@ public class Banco(DbContextOptions<Banco> opcoes) : DbContext(opcoes)
             e.Property(x => x.Carimbo).HasColumnName("carimbo").HasMaxLength(32).IsRequired();
             e.Property(x => x.CotaMb).HasColumnName("cota_mb").HasDefaultValue(Espaco.CotaPadraoMb);
             e.Property(x => x.Aprovada).HasColumnName("aprovada");
+            e.Property(x => x.Suspensa).HasColumnName("suspensa");
+            e.Property(x => x.UltimoAcesso).HasColumnName("ultimo_acesso");
             e.Ignore(x => x.Convidado);
         });
         b.Entity<MesaRegistro>(e =>
@@ -72,6 +74,10 @@ public class Conta
     /// Sem aprovação entra, joga nas mesas em que foi convidada e mexe na própria conta.
     /// </summary>
     public bool Aprovada { get; set; }
+    /// <summary>Suspensa pelo administrador: não entra e as sessões abertas caem. Nada é apagado.</summary>
+    public bool Suspensa { get; set; }
+    /// <summary>Última vez que usou o jogo (atualiza no máximo a cada poucos minutos). Null: nunca desde que começou a contar.</summary>
+    public DateTimeOffset? UltimoAcesso { get; set; }
 }
 
 public class MesaRegistro
