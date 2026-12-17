@@ -57,7 +57,7 @@ public static partial class Endpoints
         mesa.MapPost("/desfazer", (string id, HttpContext ctx, MesaStore store) => Tratar(async () =>
         {
             var m = store.Obter(id) ?? throw new KeyNotFoundException();
-            if (!Identificar(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode desfazer.");
+            if (!Membro(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode desfazer.");
             var desc = await store.Desfazer(id);
             return Results.Ok(new { desfeito = desc });
         }));

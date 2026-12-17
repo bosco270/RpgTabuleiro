@@ -16,7 +16,7 @@ public static partial class EndpointsMesa
         {
             var json = await store.Ler(id, m =>
             {
-                if (!Identificar(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode exportar.");
+                if (!Membro(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode exportar.");
                 return JsonSerializer.Serialize(m, MesaStore.Json);
             });
             return Results.File(System.Text.Encoding.UTF8.GetBytes(json), "application/json", $"mesa-{id}.json");
@@ -27,7 +27,7 @@ public static partial class EndpointsMesa
         {
             var json = await store.Ler(id, m =>
             {
-                if (!Identificar(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode exportar.");
+                if (!Membro(m, ctx).Mestre) throw new UnauthorizedAccessException("Só o mestre pode exportar.");
                 return JsonSerializer.Serialize(new Biblioteca(m.Skills, m.Equipamentos, m.Consumiveis, m.Modelos), MesaStore.Json);
             });
             return Results.File(System.Text.Encoding.UTF8.GetBytes(json), "application/json", $"biblioteca-{id}.json");

@@ -30,6 +30,12 @@ testes, mesmo CSS final). Em 17/12 saíram os dois últimos: o tabuleiro (`pixi/
 `MesaTela` saiu do `App.tsx` para `componentes/mesa/`, ~340 linhas, com topo, lateral, janelas, comandos, sons,
 atalhos e vista/giro à parte). Conferido com fotos antes/depois: as telas paradas saíram idênticas, pixel a pixel.
 
+**Testes automáticos no GitHub (17/12):** a cada push, o GitHub roda os testes do motor, o build da tela e os testes
+de ponta a ponta (`tests/e2e/`: ~100 checagens pela API e o caminho principal pelo navegador) num PostgreSQL vazio.
+Entraram testes que faltavam: desfazer, loja e backup da mesa. Eles acharam um furo: desfazer, baixar o backup ou a
+biblioteca e os envios de imagem respondiam "só o mestre pode" a quem nem é da mesa, confirmando que ela existe.
+Agora quem é de fora recebe "não encontrada" (404), como no resto.
+
 - **Sons, por último**: dados e ambiente (chuva, taverna...) ainda são gerados na hora. Vai ser uma etapa própria,
   feita com capricho, com tempo para escolher e tratar os áudios.
 

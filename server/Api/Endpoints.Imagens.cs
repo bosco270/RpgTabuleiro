@@ -13,7 +13,7 @@ public static partial class Endpoints
         mesa.MapPost("/personagens/{pid:int}/imagem", async (string id, int pid, HttpContext ctx, MesaStore store) =>
         {
             var m = store.Obter(id);
-            if (m == null) return Results.NotFound();
+            if (m == null || !Identificar(m, ctx).Membro) return Results.NotFound(); // quem é de fora não fica sabendo que a mesa existe
             var p = m.Personagem(pid);
             if (p == null) return Results.NotFound(new { mensagem = "Personagem não encontrado." });
             if (!Identificar(m, ctx).PodeControlar(p)) return Results.Json(new { mensagem = "Esse personagem não é seu." }, statusCode: 403);
@@ -55,7 +55,7 @@ public static partial class Endpoints
         mesa.MapPost("/itens/{tipo}/{iid:int}/imagem", async (string id, string tipo, int iid, HttpContext ctx, MesaStore store) =>
         {
             var m = store.Obter(id);
-            if (m == null) return Results.NotFound();
+            if (m == null || !Identificar(m, ctx).Membro) return Results.NotFound(); // quem é de fora não fica sabendo que a mesa existe
             if (!Identificar(m, ctx).Mestre) return Results.Json(new { mensagem = "Só o mestre muda a imagem dos itens." }, statusCode: 403);
             if (tipo is not ("equipamento" or "consumivel" or "skill")) return Results.BadRequest(new { mensagem = "Tipo de item desconhecido." });
             var form = await ctx.Request.ReadFormAsync();

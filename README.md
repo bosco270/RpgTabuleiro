@@ -268,6 +268,13 @@ descanso, duas armas, armaduras, sintonização, subida de nível, ataque extra,
 conjurador e arquétipos) e das regras de conta (senha, trava depois de erros, convite, quem é mestre ou jogador).
 Não precisam de banco.
 
+### Testes de ponta a ponta
+
+`tests/e2e/` tem um roteiro pela API (`api.py`, ~100 checagens: contas, aprovação, convite, segurança da mesa,
+convidado, desfazer, loja, backup, espaço) e um pelo navegador (`navegador.py`). Rodam contra um servidor de
+verdade: veja [tests/e2e/README.md](tests/e2e/README.md). O GitHub roda tudo (motor, build da tela e ponta a ponta,
+num PostgreSQL vazio) a cada push: `.github/workflows/testes.yml`.
+
 ---
 
 ## Onde fica cada coisa
@@ -302,6 +309,8 @@ server/                       ASP.NET Core 8, EF Core + PostgreSQL (Npgsql)
     Dtos.cs, Quem.cs          o formato dos pedidos e quem está pedindo (mestre, jogador, de fora)
 tests/                        testes do motor: Program.cs chama Testes/*.cs (um arquivo por área); Ajuda.cs tem
                               o mini-framework (Teste, Igual, Verdade) e as mesas prontas (Duelo, Arena...)
+  e2e/                        ponta a ponta contra um servidor de verdade: api.py (API) e navegador.py (tela)
+.github/workflows/testes.yml  o GitHub roda os testes a cada push
 web/                          React + TypeScript + Vite
   public/sons/                os sons gravados, a lista (sons.json) e os créditos
   src/estilo/                 o CSS por assunto; estilo.css só importa, e a ordem importa

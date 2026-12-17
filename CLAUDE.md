@@ -44,7 +44,8 @@ pela internet (de preferência numa chamada de voz). Não é uma ferramenta gen�
   (a mesa inteira num documento jsonb, carregada em memória ao subir); imagens enviadas ficam em `data/uploads/{mesa}`.
 - `web/`: React 18, TypeScript, Vite e PixiJS 8 (o tabuleiro está em `web/src/pixi/`, a mesa aberta em `web/src/componentes/mesa/`). `npm run build`
   compila para `server/wwwroot/`, que fica fora do git.
-- `tests/`: um console app com um mini-framework próprio (`Teste`, `Igual`, `Verdade`, `Duelo()`, `Ordem(...)`).
+- `tests/`: um console app com um mini-framework próprio (`Teste`, `Igual`, `Verdade`, `Duelo()`, `Ordem(...)`);
+  `tests/e2e/`: ponta a ponta em Python contra um servidor de verdade.
 - Deploy: Docker (`Dockerfile` e `docker-compose.yml` com o PostgreSQL, porta 8090 → 8080, volume `./data:/data`,
   segredos no `.env`, veja `.env.exemplo`). A versão Windows (.exe) foi parada em 15/12/2026.
 
@@ -55,11 +56,13 @@ cd web && npm install && npm run build        # tsc --noEmit + vite build → se
 cd server && dotnet run                        # http://localhost:5080 (precisa de ConnectionStrings__Banco, veja o README)
 cd web && npm run dev                          # http://localhost:5173, repassa /api para a 5080
 cd tests && dotnet run                         # testes do motor; a saída mostra ✔/✘ e "N passaram, M falharam."
+python3 tests/e2e/api.py                       # ponta a ponta contra um servidor rodando (veja tests/e2e/README.md)
 docker compose up -d --build                   # sobe a versão de servidor
 ```
 
 Antes de entregar qualquer mudança: `npx tsc --noEmit -p .` em `web/`, o build do servidor e **todos os testes passando**.
-Mudou regra: acrescente ou ajuste um teste em `tests/Program.cs`.
+Mudou regra: acrescente ou ajuste um teste em `tests/Program.cs`. Endpoint novo ou mudança de permissão: acrescente
+uma checagem em `tests/e2e/api.py`. O GitHub roda tudo a cada push (`.github/workflows/testes.yml`).
 
 ## Como o código funciona (o que mais pega)
 

@@ -26,7 +26,7 @@ public static partial class Endpoints
         mesa.MapPost("/jornada/mapa", async (string id, HttpContext ctx, MesaStore store) =>
         {
             var m = store.Obter(id);
-            if (m == null) return Results.NotFound();
+            if (m == null || !Identificar(m, ctx).Membro) return Results.NotFound(); // quem é de fora não fica sabendo que a mesa existe
             if (!Identificar(m, ctx).Mestre) return Results.Json(new { mensagem = "Só o mestre pode fazer isso." }, statusCode: 403);
             var form = await ctx.Request.ReadFormAsync();
             var arq = form.Files.FirstOrDefault();

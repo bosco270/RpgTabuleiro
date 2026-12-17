@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""
+O caminho principal pela tela, num navegador de verdade (Playwright + Chromium):
+cadastro → espera aprovação → o admin aprova → cria a aventura → o tabuleiro desenha → apaga a mesa digitando.
+
+    pip install playwright && playwright install chromium
+    RPG_URL=http://localhost:8091 python3 tests/e2e/navegador.py
+
+Mesmo servidor do api.py (AdminEmail=admin@teste.local). Erros de JavaScript na página fazem o teste falhar.
+"""
+import os, random, re, sys
+from playwright.sync_api import sync_playwright, expect
+
+B = os.environ.get("RPG_URL", "http://localhost:8091").rstrip("/")
+ADMIN = (os.environ.get("RPG_ADMIN_EMAIL", "admin@teste.local"), os.environ.get("RPG_ADMIN_SENHA", "senha-do-admin"))
+U = random.randint(10000, 99999)
+EMAIL, SENHA = f"tela{U}@t.co", "senha-da-tela"
+erros = []
+
+
+def passo(t): print(f"  ✔ {t}")
+
+
+def entrar(pg, email, senha, criar=False, nome=""):
+    pg.goto(B + "/")
+    if criar:
+        pg.get_by_role("tab", name="Criar conta").click()
+        pg.get_by_label("Seu nome").fill(nome)
+    pg.get_by_label("E-mail").fill(email)
+    pg.locator("input[autocomplete='current-password'], input[autocomplete='new-password']").first.fill(senha)
+    pg.get_by_role("button", name="Criar conta" if criar else "Entrar", exact=True).last.click()
+
+
+with sync_playwright() as p:
+    nav = p.chromium.launch()
+    try:
+        jogador = nav.new_context(viewport={"width": 1400, "height": 900}).new_page()
+        jogador.on("pageerror", lambda e: erros.append(str(e)))
+
+        entrar(jogador, EMAIL, SENHA, criar=True, nome="Tela")
+        expect(jogador.get_by_text("Conta esperando aprovação")).to_be_visible()
+        passo("conta nova vê o aviso de espera")
+
+        admin = nav.new_context(viewport={"width": 1400, "height": 900}).new_page()
+        admin.on("pageerror", lambda e: erros.append(str(e)))
+        entrar(admin, *ADMIN)
+        expect(admin.get_by_text(re.compile(r"esperam? aprovação"))).to_be_visible()
+        admin.get_by_role("link", name="Ver na administração").click()
+        linha = admin.locator("tr", has_text=EMAIL)
+        linha.get_by_role("button", name="Aprovar").click()
+        expect(linha.get_by_role("button", name="Tirar aprovação")).to_be_visible()
+        passo("admin aprova pela tela")
+
+        jogador.reload()
+        expect(jogador.get_by_text("Conta esperando aprovação")).to_have_count(0)
+        jogador.get_by_role("button", name="Mestrar a aventura de apresentação").click()
+        jogador.wait_for_url(re.compile(r"/mesa/"))
+        jogador.get_by_role("tab", name="Tabuleiro").click()
+        expect(jogador.locator("canvas").first).to_be_visible(timeout=20000)
+        passo("cria a aventura e o tabuleiro desenha")
+
+        jogador.goto(B + "/")
+        jogador.locator("li", has_text="O Sino de Pedravelha").get_by_role("button", name="apagar").click()
+        botao = jogador.get_by_role("button", name="Apagar a mesa")
+        expect(botao).to_be_disabled()
+        jogador.locator(".janela input, [role=dialog] input").first.fill("confirmar")
+        expect(botao).to_be_enabled()
+        botao.click()
+        expect(jogador.locator("li", has_text="O Sino de Pedravelha")).to_have_count(0)
+        passo("apaga a mesa só depois de digitar \"confirmar\"")
+
+        # limpeza: apaga a conta de teste pela API, com o cookie da tela
+        jogador.request.post(B + "/api/conta/apagar", data={"senha": SENHA})
+    except Exception as e:
+        print(f"  ✘ {type(e).__name__}: {str(e).splitlines()[0]}")
+        erros.append("falhou")
+    finally:
+        nav.close()
+
+for e in erros:
+    if e != "falhou": print(f"  ✘ erro na página: {e}")
+print("navegador:", "ok" if not erros else "FALHOU")
+sys.exit(1 if erros else 0)

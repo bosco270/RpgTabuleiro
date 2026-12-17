@@ -1,0 +1,77 @@
+# Roda em todo push e pull request. Três partes, em paralelo:
+#   motor     → os testes de regra (tests/, sem banco)
+#   tela      → TypeScript sem erro e o build da tela
+#   ponta     → servidor de verdade com PostgreSQL: roteiro da API (tests/e2e/api.py) e o caminho pela tela (navegador.py)
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - run: dotnet build server -c Release
+      - run: dotnet run --project tests
+
+  tela:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+
+  ponta:
+    runs-on: ubuntu-latest
+    services:
+      banco:
+        image: postgres:17
+        env: { POSTGRES_USER: rpg, POSTGRES_PASSWORD: rpg, POSTGRES_DB: rpg }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U rpg" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RPG_URL: http://localhost:5080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build da tela
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Sobe o servidor
+        working-directory: server
+        env:
+          ConnectionStrings__Banco: Host=localhost;Database=rpg;Username=rpg;Password=rpg
+          PastaDados: ${{ runner.temp }}/dados
+          AdminEmail: admin@teste.local
+          LimiteSenhaPorMinuto: "500"
+          ASPNETCORE_URLS: http://localhost:5080
+        run: |
+          dotnet run -c Release --no-launch-profile > ${{ runner.temp }}/servidor.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null $RPG_URL/ && exit 0; sleep 3; done
+          cat ${{ runner.temp }}/servidor.log; exit 1
+      - name: Roteiro da API
+        run: python3 tests/e2e/api.py
+      - name: Caminho pela tela
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python3 tests/e2e/navegador.py
+      - name: Log do servidor (se falhar)
+        if: failure()
+        run: tail -100 ${{ runner.temp }}/servidor.log
