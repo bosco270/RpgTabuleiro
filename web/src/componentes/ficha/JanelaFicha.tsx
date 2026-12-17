@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem } from "../../tipos";
 import { AbaEquipamento } from "./AbaEquipamento";
-import { AbaAtaques } from "./AbaAtaques";
 import { AbaPersonagem } from "./AbaPersonagem";
 import type { Chamar, Ficha } from "./tipos";
 
-type Aba = "equipamento" | "ataques" | "personagem";
-const ABAS: [Aba, string][] = [["equipamento", "🎒 Equipamento"], ["ataques", "⚔️ Ataques e magias"], ["personagem", "📜 Personagem"]];
+type Aba = "equipamento" | "personagem";
+const ABAS: [Aba, string][] = [["equipamento", "🎒 Equipamento"], ["personagem", "📜 Personagem"]];
 
 /**
- * A ficha do personagem, como num jogo: no topo quem é (nível, raça, XP, efeitos agora) e três abas.
- * Equipamento: números, o boneco com os itens em volta e a bolsa. Ataques e magias. Personagem: aparência,
+ * A ficha do personagem, como num jogo: no topo quem é (nível, raça, XP, efeitos agora) e duas abas.
+ * Equipamento: números, o boneco com os itens em volta, a bolsa e as skills. Personagem: aparência,
  * personalidade, história e anotações. O que só o mestre mexe aparece só para ele.
  */
 export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar, aoImagem, aoUsar, aoFechar }: {
@@ -58,9 +57,9 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
             <div className="ficha-buffs" aria-label="Efeitos agora">
               {est.condicoes.map((c, i) => {
                 const d = mesa.efeitos.condicoes[c.tipo];
-                return <span key={`c${i}`} title={d?.descricao}>{d?.emoji} {d?.nome ?? c.tipo} · {c.turnos}t</span>;
+                return <span key={`c${i}`} className="condicao" title={d?.descricao}>{d?.emoji} {d?.nome ?? c.tipo} <small>{c.turnos} turno{c.turnos === 1 ? "" : "s"}</small></span>;
               })}
-              {est.buffs.map((b, i) => <span key={`b${i}`} title={`por ${b.aplicadoPor}`}>{b.nome} {b.valor > 0 ? "+" : ""}{b.valor} {b.atributo.toUpperCase()} · {b.turnosRestantes}t</span>)}
+              {est.buffs.map((b, i) => <span key={`b${i}`} className={b.valor < 0 ? "condicao" : "buff"} title={`${b.nome}, por ${b.aplicadoPor}`}>{b.valor < 0 ? "🔻" : "✨"} {b.nome} <strong>{b.valor > 0 ? "+" : ""}{b.valor} {b.atributo.toUpperCase()}</strong> <small>{b.turnosRestantes} turno{b.turnosRestantes === 1 ? "" : "s"}</small></span>)}
             </div>
           )}
           {aoImagem && <button className="botao ficha-trocar-img" onClick={aoImagem}>🖼 Trocar imagem</button>}
@@ -75,7 +74,6 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
 
         <div className="ficha-corpo" role="tabpanel">
           {aba === "equipamento" && <AbaEquipamento {...f} />}
-          {aba === "ataques" && <AbaAtaques {...f} />}
           {aba === "personagem" && <AbaPersonagem {...f} />}
         </div>
       </div>

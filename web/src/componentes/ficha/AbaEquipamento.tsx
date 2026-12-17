@@ -6,13 +6,16 @@ import { Retrato } from "../Token";
 import { PainelNumeros } from "./PainelNumeros";
 import { AcoesGuardado } from "./AcoesItem";
 import { MestreFicha } from "./MestreFicha";
+import { SkillsFicha, skillsDe, usosTexto } from "./SkillsFicha";
+import { IconeSkill } from "../BarraAcoes";
+import { descreverDnd } from "../../jogo/dnd";
 import type { Ficha } from "./tipos";
 
 /** Um lugar do corpo onde vai um item. `slot` é o nome que o servidor usa para desequipar. */
 interface Slot { slot: string; nome: string; icone: string; e?: Equipamento; aviso?: string }
 
 /** O que está selecionado para ver os detalhes: um slot do corpo ou um item da bolsa. */
-type Escolha = { tipo: "slot"; slot: string } | { tipo: "bolsa"; id: number } | null;
+type Escolha = { tipo: "slot"; slot: string } | { tipo: "bolsa"; id: number } | { tipo: "skill"; id: number } | null;
 
 const BOLSA_MIN = 12; // a grade sempre mostra pelo menos isso de casas (vazias ficam apagadas)
 
@@ -49,6 +52,7 @@ export function AbaEquipamento(f: Ficha) {
 
   const slotEscolhido = escolha?.tipo === "slot" ? todos.find((s) => s.slot === escolha.slot) : undefined;
   const itemEscolhido = escolha?.tipo === "bolsa" ? itens.find((x) => x.i.id === escolha.id) : undefined;
+  const skillEscolhida = escolha?.tipo === "skill" ? skillsDe(f).find((s) => s.id === escolha.id) : undefined;
 
   const SlotBotao = ({ s }: { s: Slot }) => (
     <button type="button" className={`ficha-slot ${s.e ? `cheio raridade-${s.e.raridade ?? "comum"}` : "vazio"} ${escolha?.tipo === "slot" && escolha.slot === s.slot ? "escolhido" : ""}`}
@@ -94,8 +98,24 @@ export function AbaEquipamento(f: Ficha) {
             )}
           </article>
         )}
+        {skillEscolhida && (
+          <article className="ficha-item-detalhe" aria-live="polite">
+            <header>
+              <span className="ficha-detalhe-icone" aria-hidden><IconeSkill s={skillEscolhida} tamanho={32} /></span>
+              <div>
+                <strong>{skillEscolhida.nome}</strong>
+                <small>{usosTexto(p, skillEscolhida)}</small>
+              </div>
+              <button className="link" onClick={() => setEscolha(null)} aria-label="Fechar detalhes">✕</button>
+            </header>
+            <p className="ficha-item-resumo">{descreverDnd(skillEscolhida)}</p>
+            {skillEscolhida.historia && <p className="ficha-item-desc">{skillEscolhida.historia}</p>}
+          </article>
+        )}
       </section>
 
+      <div className="ficha-direita">
+      {mestre && <MestreFicha {...f} />}
       <section className="ficha-bolsa" aria-label="Bolsa">
         <div className="ficha-bolsa-topo">
           <h3>🎒 Bolsa</h3>
@@ -112,8 +132,9 @@ export function AbaEquipamento(f: Ficha) {
           {Array.from({ length: vazias }, (_, k) => <span key={`v${k}`} className="ficha-slot vazio" aria-hidden />)}
         </div>
         {itens.length === 0 && <p className="sutil">A bolsa está vazia.</p>}
-        {mestre && <MestreFicha {...f} />}
       </section>
+      <SkillsFicha f={f} escolhida={escolha?.tipo === "skill" ? escolha.id : undefined} aoEscolher={(id) => setEscolha({ tipo: "skill", id })} />
+      </div>
     </div>
   );
 }

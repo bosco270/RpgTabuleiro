@@ -81,7 +81,7 @@
 .ficha-mestre input[type=number] { width: 56px; }
 
 /* abas Ataques e Personagem */
-.ficha-aba-ataques, .ficha-aba-personagem { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.ficha-aba-personagem { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
 .ficha-detalhes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; }
 .ficha-detalhes .largo { grid-column: 1 / -1; }
 .ficha-detalhes dt { font-size: .75rem; color: var(--texto-claro-suave); }
@@ -93,3 +93,17 @@
   .ficha-bolsa-grade { grid-template-columns: repeat(auto-fill, 56px); }
 }
 .ficha-item-detalhe select, .ficha-mestre select { background: #111114; color: var(--texto-claro); border: 1px solid var(--latao-escuro); border-radius: 4px; padding: 2px 4px; }
+/* coluna da direita: mestre (só ele vê) no alto, a bolsa e as skills */
+.ficha-direita { display: flex; flex-direction: column; gap: 14px; }
+.ficha-skills-grade-bloco { display: flex; flex-direction: column; gap: 8px; }
+.ficha-slot.skill { background: rgba(110,170,255,.08); border-color: rgba(110,170,255,.45); }
+.ficha-slot.skill.gasta { opacity: .4; }
+.ficha-magia-mini { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+/* efeitos agora: grandes e coloridos, para ver de longe */
+.ficha-topo .ficha-buffs { gap: 6px; max-width: 520px; }
+.ficha-topo .ficha-buffs span { font-size: .95rem; padding: 4px 12px; border-radius: 8px; display: inline-flex; align-items: baseline; gap: 6px; }
+.ficha-topo .ficha-buffs span.buff { background: rgba(90,200,120,.16); border: 1px solid rgba(90,200,120,.7); color: #c8f5d2; }
+.ficha-topo .ficha-buffs span.condicao { background: rgba(230,80,80,.16); border: 1px solid rgba(230,80,80,.7); color: #ffd0d0; }
+.ficha-topo .ficha-buffs small { opacity: .8; font-size: .78rem; }
+.ficha-slot.skill { font-size: 26px; line-height: 1; }
+.ficha-detalhe-icone { font-size: 28px; line-height: 1; }

@@ -95,13 +95,12 @@ function Jogador() {
       <p className="sutil">Se uma pose sair trocada, use as setinhas para reordenar. Se sair cortada, peça à IA mais espaço entre as figuras e um fundo verde liso.</p>
 
       <h3>A ficha</h3>
-      <p>Abra com <B>Ficha</B> na barra de baixo (ou <K>I</K>). Em cima ficam o nome, o nível, o XP e os efeitos ativos; embaixo, três abas.</p>
+      <p>Abra com <B>Ficha</B> na barra de baixo (ou <K>I</K>). Em cima ficam o nome, o nível, o XP e os efeitos ativos (verde ajuda, vermelho atrapalha); embaixo, duas abas.</p>
       <ul>
         <li><strong>🎒 Equipamento:</strong> à esquerda, vida, CA, iniciativa e os atributos (a bolinha ● marca a salvaguarda em que você é bom).
           No meio, o boneco com os espaços: mão principal, armadura, outra mão e os itens mágicos (no máximo 3 sintonizados).
-          À direita, a bolsa e o ouro. Clique num item para ver o que ele faz e <B>Equipar</B>, <B>Usar</B>, <B>Entregar para…</B> ou <B>Guardar na bolsa</B>.
+          À direita, a bolsa, o ouro e as skills (o número no canto é quantos usos restam). Clique num item ou numa skill para ver o que ele faz e <B>Equipar</B>, <B>Usar</B>, <B>Entregar para…</B> ou <B>Guardar na bolsa</B>.
           A arma mostra a <strong>maestria</strong> dela, se tiver.</li>
-        <li><strong>⚔️ Ataques e magias:</strong> as skills com os usos que restam e, se o herói conjura, a CD e os espaços de magia.</li>
         <li><strong>📜 Personagem:</strong> aparência, personalidade (traços, ideal, vínculo e defeito), antecedente, idiomas e a história.
           As <strong>Anotações</strong> só você e o mestre veem.</li>
         <li><strong>Atributos:</strong> nos níveis 4, 8, 12, 16 e 19 você ganha 2 pontos. Aparece uma faixa amarela e um <B>+</B> em cada atributo (só fora do combate).</li>
