@@ -175,3 +175,47 @@
 .campo-busca input::-webkit-search-cancel-button { display: none; }
 .campo-busca-conta { white-space: nowrap; font-size: .85em; }
 .nada-achado { margin: 6px 0; }
+
+/* ---------------------------------------------------------------- ajuda de equilíbrio do construtor */
+.ajuda-equilibrio { --cor-eq: #5fbf5a; border: 1px solid var(--latao-escuro); border-left: 4px solid var(--cor-eq); border-radius: var(--raio); padding: 8px 12px 10px; display: grid; gap: 6px; }
+.ajuda-equilibrio.fraco { --cor-eq: #6fa8dc; }
+.ajuda-equilibrio.forte { --cor-eq: #e0a43a; }
+.ajuda-equilibrio.muito-forte { --cor-eq: #ff6b5a; }
+.equilibrio-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.equilibrio-veredito { display: grid; }
+.equilibrio-veredito strong { font-family: var(--fonte-titulo); font-size: 1.25rem; color: var(--cor-eq); }
+.equilibrio-controles { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.form .equilibrio-controles label { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.equilibrio-controles input { width: 4em; }
+.segmentos.mini button { padding: 2px 8px; font-size: .85rem; }
+.equilibrio-regua { position: relative; height: 12px; border-radius: 6px; overflow: visible; background: rgba(0,0,0,.3); margin-top: 4px; }
+.equilibrio-regua .zona { position: absolute; top: 0; bottom: 0; opacity: .45; }
+.equilibrio-regua .zona.fraco { background: #6fa8dc; border-radius: 6px 0 0 6px; }
+.equilibrio-regua .zona.ok { background: #5fbf5a; }
+.equilibrio-regua .zona.forte { background: #e0a43a; }
+.equilibrio-regua .zona.muito-forte { background: #ff6b5a; border-radius: 0 6px 6px 0; }
+.equilibrio-regua .marca-comum { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--pergaminho); opacity: .6; transform: translateX(-1px); }
+.equilibrio-regua .ponteiro { position: absolute; top: -5px; width: 14px; height: 22px; border-radius: 4px; background: var(--cor-eq); border: 2px solid var(--nogueira-escura); transform: translateX(-7px); transition: left .25s ease; }
+@media (prefers-reduced-motion: reduce) { .equilibrio-regua .ponteiro { transition: none; } }
+.equilibrio-legenda { display: flex; justify-content: space-between; font-size: .8rem; padding: 0 2%; }
+.equilibrio-resumo { margin: 0; }
+.equilibrio-dicas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.equilibrio-dicas li { padding: 5px 9px; border-radius: 6px; font-size: .9rem; background: rgba(255,255,255,.04); border-left: 3px solid var(--texto-claro-suave); }
+.equilibrio-dicas li.alto { background: rgba(255,107,90,.1); border-left-color: #ff6b5a; }
+.equilibrio-dicas li.baixo { background: rgba(111,168,220,.1); border-left-color: #6fa8dc; }
+.equilibrio-sugestoes ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.equilibrio-sugestoes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; background: rgba(95,191,90,.08); }
+.equilibrio-mais { justify-self: start; }
+.equilibrio-detalhe { display: grid; gap: 6px; }
+.equilibrio-partes { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .9rem; }
+.equilibrio-partes li { display: grid; grid-template-columns: minmax(0, 1fr) 30% 3em; gap: 8px; align-items: center; }
+.equilibrio-partes .eq-barra { height: 8px; background: rgba(0,0,0,.3); border-radius: 4px; overflow: hidden; }
+.equilibrio-partes .eq-barra span { display: block; height: 100%; background: var(--latao); }
+.equilibrio-partes .num { text-align: right; font-variant-numeric: tabular-nums; }
+.equilibrio-partes li.ref { border-top: 1px solid var(--latao-escuro); padding-top: 3px; color: var(--texto-claro-suave); }
+.equilibrio-parecidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .9rem; }
+.equilibrio-nota { margin: 0; font-size: .8rem; }
+.chip-equilibrio { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: .75rem; font-weight: 600; vertical-align: middle; background: rgba(95,191,90,.2); color: #8fdc8a; }
+.chip-equilibrio.fraco { background: rgba(111,168,220,.2); color: #9cc6ee; }
+.chip-equilibrio.forte { background: rgba(224,164,58,.2); color: #f0c070; }
+.chip-equilibrio.muito-forte { background: rgba(255,107,90,.2); color: #ff9a8c; }

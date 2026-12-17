@@ -215,6 +215,11 @@ function Mestre() {
             <li><B>Exige concentração</B> (como no 5e): quem usa mantém só uma dessas por vez. Usar outra, cair, ficar atordoado ou
               falhar no teste de CON ao tomar dano (CD 10 ou metade do dano) acaba com o efeito em todo mundo. O boneco mostra 🧠, e na
               ficha dá para <B>Soltar</B>.</li>
+            <li><strong>⚖ Equilíbrio</strong> (embaixo do construtor): mede quanto a skill vale por uso (dano, cura, condição, área,
+              tudo convertido em dano) e compara com o que o 5e dá pelo mesmo limite. A régua vai de <em>Fraca</em> a <em>Forte demais</em>,
+              os avisos apontam o que costuma quebrar o jogo (atordoar em área, buff como truque…) e as sugestões já vêm testadas:
+              <B>Aplicar</B> troca o campo na hora. Mude o <strong>nível do grupo</strong> para ver a skill mais para a frente e marque
+              <strong>Monstro</strong> para golpe de vilão (pode ser mais forte). O chip ao lado do custo e na lista mostra o veredito.</li>
             <li><strong>Ícone e efeito visual:</strong> suba uma imagem para o botão, dê uma cor própria e escolha o que voa até o alvo (▶ Ver mostra antes).</li>
           </ul>
           Toda mesa, até a limpa, já vem com umas 40 skills prontas (ataque, cura, controle, proteção e golpes de monstro) para usar ou copiar.</dd>

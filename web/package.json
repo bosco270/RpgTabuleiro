@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "teste": "esbuild testes/equilibrio.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/testes.mjs --log-level=warning && node node_modules/.cache/testes.mjs",
+    "calibrar": "esbuild testes/calibrar.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/calibrar.mjs --log-level=warning && node node_modules/.cache/calibrar.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

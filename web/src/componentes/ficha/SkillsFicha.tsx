@@ -89,7 +89,7 @@ export function SkillsFicha({ f, escolhida, aoEscolher }: { f: Ficha; escolhida?
         <div className="modal-fundo" onClick={(e) => { e.stopPropagation(); setPropondo(false); }}>
           <div className="modal modal-largo proposta-janela" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <p className="sutil">Monte a skill do jeito que imaginou. Ela vai para o mestre, que aprova, ajusta ou recusa. Até lá, ninguém usa.</p>
-            <FormSkill inicial={novaSkill()} chamar={chamar} aoFechar={() => setPropondo(false)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={[]}
+            <FormSkill inicial={novaSkill()} chamar={chamar} aoFechar={() => setPropondo(false)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={[]} mesa={mesa}
               titulo={`Propor uma skill para ${p.nome}`} textoBotao="Enviar ao mestre"
               aoSalvar={(sk) => chamar("POST", "/skills/propor", { personagemId: p.id, skill: sk }, "Proposta enviada ao mestre")} />
           </div>

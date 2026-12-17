@@ -66,6 +66,18 @@ with sync_playwright() as p:
         expect(jogador.locator("canvas").first).to_be_visible(timeout=20000)
         passo("cria a aventura e o tabuleiro desenha")
 
+        # ajuda de equilíbrio do construtor: régua, veredito e uma sugestão aplicada
+        jogador.keyboard.press("Escape")
+        jogador.get_by_role("radio", name="🛠 Preparar").first.click()
+        jogador.get_by_role("tab", name="Skills").first.click()
+        jogador.locator(".skill-na-lista", has_text="Toque Vampírico").get_by_role("button", name="Editar").click()
+        ajuda = jogador.locator(".ajuda-equilibrio")
+        expect(ajuda.locator(".equilibrio-veredito strong")).to_have_text("Fraca")
+        ajuda.get_by_role("button", name="Aplicar").first.click()
+        expect(ajuda.locator(".equilibrio-veredito strong")).to_have_text("Na medida")
+        jogador.get_by_role("button", name="Cancelar").click()
+        passo("ajuda de equilíbrio mostra o veredito e aplica uma sugestão")
+
         linha.get_by_role("button", name="Suspender").click()
         expect(linha.get_by_role("button", name="Reativar")).to_be_visible()
         expect(jogador.get_by_role("tab", name="Criar conta")).to_be_visible(timeout=20000)

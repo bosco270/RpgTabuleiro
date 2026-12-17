@@ -29,11 +29,6 @@ export const skillsDoSistema = (m: Mesa) => m.skills.filter((s) => !s.proposta &
 /** Propostas de skill esperando o mestre (o jogador recebe só as dele). */
 export const propostasDeSkill = (m: Mesa) => m.skills.filter((s) => s.proposta && s.sistema === "dnd");
 
-/** Turnos padrão de cada condição (igual ao servidor, Efeitos.Condicoes): mede o peso de uma duração diferente. */
-const TURNOS_PADRAO: Record<string, number> = {
-  envenenado: 3, queimando: 2, sangrando: 3, atordoado: 1, lento: 2, congelado: 1, regenerando: 3, derrubado: 1, atrasado: 1,
-};
-
 export function espacosLivres(p: Personagem, nivel: number) {
   if (nivel < 1 || nivel > 9) return Infinity;
   return Math.max(0, (p.dnd.espacos[nivel - 1] ?? 0) - (p.dnd.espacosUsados[nivel - 1] ?? 0));
@@ -109,87 +104,9 @@ export function descreverDnd(s: Skill) {
 
 const media = (q: number, f: number) => (q * (f + 1)) / 2;
 
-/** Dano médio esperado de uma magia, por nível e por formato (um alvo ou área). */
-export function danoReferencia(nivel: number, area: boolean) {
-  if (nivel <= 0) return area ? 4 : 6; // truque: ~1d10 num alvo, ~1d6 em área
-  return area ? 7 + 7 * nivel : 6 + 9 * nivel;
-}
-
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
-type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "concentracao" | "buffEm" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
-
-/** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
-export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
-
-/** Avisos de equilíbrio de uma magia ou golpe, com o alcance junto. */
-export function avaliarMagia(s: MagiaAvaliada): Aviso | null {
-  const r = avaliarSemAlcance(s);
-  const alc = s.alcance ?? 0;
-  // só aviso (o mestre decide): truque passando de 6, o resto passando de 10
-  const truque = (s.nivelMagia ?? 0) === 0 && (s.usosPorDescanso ?? 0) === 0;
-  const teto = truque ? 6 : 10;
-  if (alc <= teto || s.categoria === "Teleporte") return r;
-  const txt = `Alcance ${alc} é muito no tabuleiro: ${alc >= 16 ? "pega quase o mapa todo" : "dá para atirar de muito longe, sem precisar se expor"}. ` +
-    `Escala comum: ${ALCANCE_TABULEIRO}${truque ? " (truque: até 6)" : ""}.`;
-  return { nivel: "alto", texto: r && r.nivel !== "ok" ? `${r.texto} ${txt}` : txt };
-}
-
-function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
-  const usos = s.usosPorDescanso ?? 0;
-  // golpe de ação bônus à vontade = um ataque a mais em todo turno
-  const golpe = s.categoria === "Dano" && (s.somaModificador || s.usaArma);
-  if (golpe && s.uso === "bonus" && usos === 0 && (s.nivelMagia ?? 0) === 0)
-    return { nivel: "alto", texto: "Golpe na ação bônus como truque dá um ataque a mais em todo turno (quase dobra o dano). O comum é 1 ou 2 usos por descanso curto." };
-  if (s.usaArma && s.categoria === "Dano")
-    return { nivel: "ok", texto: `Bate com a arma equipada: o dado, o atributo e o bônus mágico vêm dela${usos > 0 ? `, ${usos}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : ""}.` };
-  if (usos > 0) {
-    // golpe com usos por descanso: compara como uma magia de nível baixo (curto ≈ 1º, longo ≈ 2º)
-    const eq = s.voltaNoDescanso === "longo" ? 2 : 1;
-    const extra = usos > 3 ? ` ${usos} usos por descanso é bastante: no 5e o comum é 1 a 3.` : "";
-    if (s.categoria === "Buff") return { nivel: usos > 3 ? "alto" : "ok", texto: `Buff com usos por descanso: bom para golpes de guerreiro (ex.: "1 vez por descanso curto").${extra}` };
-    if (s.categoria !== "Dano" && s.categoria !== "Cura") return extra ? { nivel: "alto", texto: extra.trim() } : null;
-    const r = avaliarSemAlcance({ ...s, usosPorDescanso: 0, nivelMagia: eq });
-    if (!r) return null;
-    return { nivel: r.nivel === "ok" && usos > 3 ? "alto" : r.nivel, texto: r.texto.replace(`nível ${eq}`, `um golpe por descanso ${eq === 2 ? "longo" : "curto"}`) + extra };
-  }
-  if (s.categoria === "Buff") {
-    if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
-      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No 5e, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno.${s.buffEm ? "" : " Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar."}` };
-    const ref = s.buffEm === "ca" ? " Referência do 5e: +2 na CA (Escudo da Fé, 1º nível, concentração)." : s.buffEm === "acerto" ? " Referência do 5e: +1d4 nos ataques (Bênção, 1º nível) ou +1 (arma mágica)." : s.buffEm === "dano" ? " Referência do 5e: +1d4 (Favor Divino, 1º nível) a +2 (Fúria do bárbaro)." : "";
-    return { nivel: (s.buffEm === "ca" || s.buffEm === "acerto") && s.quantidade > 2 ? "alto" : "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." + ref +
-      (!s.concentracao && (s.duracaoBuff ?? 2) > 1 ? " No 5e, buff que dura costuma exigir concentração: sem ela, dá para empilhar vários." : "") };
-  }
-  if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;
-  const n = s.nivelMagia ?? 0;
-  const area = s.formato !== "Alvo";
-  const med = media(s.quantidade, s.faces);
-  if (s.categoria === "Cura") {
-    const ref = n === 0 ? 0 : 4.5 * n + 3;
-    if (n === 0) return { nivel: "alto", texto: "Cura à vontade (truque) costuma quebrar o jogo: no 5e curar sempre gasta espaço de magia." };
-    return med > ref * 1.5 ? { nivel: "alto", texto: `Cura média ${med.toFixed(0)}. Para nível ${n}, o comum é perto de ${ref.toFixed(0)} (mais o atributo).` } : null;
-  }
-  const ref = danoReferencia(n, area);
-  // golpe: soma o modificador do atributo (perto de +3 para quem é bom nele)
-  const comMod = med + (s.somaModificador ? 3 : 0);
-  // acertar sempre vale mais: o comum é dar menos dano
-  // vantagem acerta bem mais (perto de +20%); desvantagem, bem menos
-  const peso = s.teste === "nenhum" ? 1.35 : s.rolagem === "vantagem" ? 1.2 : s.rolagem === "desvantagem" ? 0.8 : 1;
-  // condição também é estrago: perder a vez vale muito; lento, veneno, fogo e sangramento valem alguns pontos
-  // durar mais que o padrão pesa na mesma proporção (atordoado por 3 turnos vale 3 vezes mais)
-  const base = s.condicao ? (s.condicao === "atordoado" || s.condicao === "congelado" ? 7 : 3) : 0;
-  const padrao = TURNOS_PADRAO[s.condicao ?? ""] ?? 1;
-  const cond = base * ((s.duracaoCondicao ?? 0) > 0 ? s.duracaoCondicao! / padrao : 1);
-  const proj = s.formato === "Alvo" ? Math.max(1, s.projeteis ?? 1) : 1;
-  const extra = ((s.rouboVida ?? 0) / 100) * comMod * 0.5 + Math.abs(s.empurrar ?? 0) * 0.75;
-  const efetivo = comMod * proj * peso + cond + extra;
-  const txt = `Dano médio ${(comMod * proj).toFixed(0)}${proj > 1 ? ` (${proj} projéteis)` : ""}${s.somaModificador ? " (com o atributo)" : ""}${s.teste === "nenhum" ? " (acerta sempre)" : ""}` +
-    `${s.condicao ? `, mais a condição "${s.condicao}"${(s.duracaoCondicao ?? 0) > 0 ? ` por ${s.duracaoCondicao}t` : ""}` : ""}. Para ${n === 0 ? "um truque" : `nível ${n}`}${area ? " em área" : " num alvo"}, o comum é perto de ${ref}${s.condicao ? " (contando a condição)" : ""}.`;
-  if (efetivo > ref * 1.3) return { nivel: "alto", texto: txt + " Está forte demais." };
-  if (efetivo < ref * 0.6) return { nivel: "baixo", texto: txt + " Está fraco para o nível." };
-  return { nivel: "ok", texto: txt };
-}
+// A ajuda de equilíbrio das skills fica em equilibrio.ts e equilibrioDicas.ts.
 
 /** Referências para uma criatura feita para enfrentar um grupo de certo nível. */
 export function referenciaInimigo(nivelGrupo: number) {

@@ -324,7 +324,9 @@ web/                          React + TypeScript + Vite
                               sons, atalhos e preferências; comandos.ts monta a paleta (Ctrl+K)
   src/pixi/                   o tabuleiro: TabuleiroPixi.tsx junta as peças: câmera (projecao, useCamera), Pixi (usePixi),
                               cada quadro (animarBoneco, ambiente, tempo, trilha, particulas) e cada mudança (montarBoneco)
-  src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D, compressão das imagens antes de enviar
+  src/jogo/                   contas da grade (iguais às do servidor), sons, animação, giro, ajuda do D&D, compressão das imagens antes de enviar;
+                              equilibrio.ts e equilibrioDicas.ts: a ajuda de equilíbrio do construtor de skills
+  testes/                     testes da tela (npm run teste) e npm run calibrar, que mostra a nota de cada skill padrão
 ```
 
 ### Exemplo da crônica

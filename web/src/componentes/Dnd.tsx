@@ -1,5 +1,5 @@
 import type { AtributoDnd, EstadoCombatente, FichaDnd, Mesa, Personagem, Skill } from "../tipos";
-import { ALCANCE_TABULEIRO, DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, avaliarMagia, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
+import { DICA_ATR, LIM_DND, MATRIZ_PADRAO, NOME_ATR, SEIS, SIGLA, avaliarFicha, espacosLivres, espacosPara, mod, nivelDoGrupo, referenciaInimigo, sinal, vidaSugerida } from "../jogo/dnd";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 
@@ -281,7 +281,6 @@ export function BotoesVantagem({ p, est, chamar }: { p: Personagem; est?: Estado
 // =================================================================== construtor de magia/ataque D&D
 
 export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof Skill>(k: K, v: Skill[K]) => void }) {
-  const aviso = avaliarMagia(s);
   const dano = s.categoria === "Dano";
   return (
     <fieldset className="skill-dnd">
@@ -364,12 +363,11 @@ export function CamposSkillDnd({ s, muda }: { s: Skill; muda: <K extends keyof S
           <input type="checkbox" checked={!!s.somaModificador} onChange={(e) => muda("somaModificador", e.target.checked)} />Golpe: usa o atributo acima no acerto, na CD e no dano (como uma arma)
         </label>
       )}
-      {aviso && <p className={`aviso-equilibrio ${aviso.nivel}`}>{aviso.nivel === "ok" ? "✓ " : "⚠ "}{aviso.texto}</p>}
       <p className="sutil">
         {dano && s.teste === "resistencia" ? "Bom para áreas: cada alvo rola d20 + atributo contra a CD de quem usou. " : ""}
         {dano && (s.teste ?? "ataque") === "ataque" ? "Bom para um alvo só: rola d20 + acerto de magia contra a CA. 20 natural é crítico. " : ""}
         {(s.usosPorDescanso ?? 0) > 0 ? "Usos por descanso: bom para golpes de guerreiro. Descanso curto devolve os usos \"curto\"; o longo devolve todos. " : ""}
-        A cura soma o modificador do atributo de magia de quem usa. Alcance no tabuleiro: {ALCANCE_TABULEIRO}.
+        A cura soma o modificador do atributo de magia de quem usa.
       </p>
     </fieldset>
   );

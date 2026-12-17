@@ -6,8 +6,10 @@ import type { Atributo, BuffEm, Mesa, Personagem, Skill } from "../../tipos";
 import { area, chave, distancia } from "../../jogo/grade";
 import { NOMES_SONS, tocarEntrada } from "../../jogo/som";
 import { CamposSkillDnd } from "../Dnd";
-import { ALCANCE_TABULEIRO, LIM_DND, NOME_ATR, SEIS } from "../../jogo/dnd";
+import { LIM_DND, NOME_ATR, SEIS } from "../../jogo/dnd";
+import { ALCANCE_TABULEIRO } from "../../jogo/equilibrioDicas";
 import { type Chamar } from "./chamar";
+import { AjudaEquilibrio, ChipEquilibrio } from "./AjudaEquilibrio";
 
 /** Faces de dado que o mestre pode escolher. */
 const FACES = [1, 2, 3, 4, 5, 6, 8, 10, 12];
@@ -101,10 +103,12 @@ export function EditorHitbox({ casas, raio, max, categoria, aoMudar }: {
   );
 }
 
-export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, aoSalvar, titulo, textoBotao, mesaId }: {
+export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, modelos, aoSalvar, titulo, textoBotao, mesaId, mesa }: {
   inicial: Skill; chamar: Chamar; aoFechar: () => void; lim: Mesa["limites"]; efeitos: Mesa["efeitos"]; modelos: Personagem[];
   /** Com a mesa, o mestre pode subir o ícone da skill (só depois de salva). */
   mesaId?: string;
+  /** Com a mesa, a ajuda de equilíbrio usa o nível do grupo e compara com as skills dela. */
+  mesa?: Mesa;
   /** Troca o salvar normal (ex.: jogador propondo uma skill). */
   aoSalvar?: (s: Skill) => Promise<boolean>;
   titulo?: string; textoBotao?: string;
@@ -166,7 +170,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
       <div className="skill-desenho">
         <PreviaForma s={s} />
         <div className="skill-custo"><strong>{(s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}×` : (s.nivelMagia ?? 0) === 0 ? "∞" : `${s.nivelMagia}º`}</strong><span>{(s.usosPorDescanso ?? 0) > 0 ? `por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}` : (s.nivelMagia ?? 0) === 0 ? "truque" : "espaço"}</span>
-            <p className="sutil">{s.uso === "bonus" ? "Gasta a ação bônus." : "Gasta a ação."}</p></div>
+            <p className="sutil">{s.uso === "bonus" ? "Gasta a ação bônus." : "Gasta a ação."}</p>
+            <ChipEquilibrio s={s} mesa={mesa} modelos={modelos} /></div>
       </div>
 
       <div className="linha">
@@ -385,6 +390,8 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
           }, false)}>Ouvir</button>
         </div>
       )}
+
+      <AjudaEquilibrio s={s} mesa={mesa} modelos={modelos} aplicar={(m) => setS((a) => ({ ...a, ...m }))} />
 
       {s.categoria !== "Invocacao" && <VisualSkill s={s} muda={muda} />}
       {mesaId && !aoSalvar && <EnviarImagemItem mesaId={mesaId} tipo="skill" item={s} chamar={chamar} aoMudar={(url) => muda("imagem", url)} />}

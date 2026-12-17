@@ -1,6 +1,6 @@
 # Roda em todo push e pull request. Três partes, em paralelo:
 #   motor     → os testes de regra (tests/, sem banco)
-#   tela      → TypeScript sem erro e o build da tela
+#   tela      → TypeScript sem erro, o build da tela e os testes da tela (ajuda de equilíbrio)
 #   ponta     → servidor de verdade com PostgreSQL: roteiro da API (tests/e2e/api.py) e o caminho pela tela (navegador.py)
 name: Testes
 
@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
         working-directory: web
       - run: npm run build
+        working-directory: web
+      - run: npm run teste
         working-directory: web
 
   ponta:

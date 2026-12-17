@@ -75,6 +75,17 @@ ou um atributo (o antigo). Revisão das skills padrão (ajuste 9, só se ainda e
 CA (como Haste). Regra da casa: **toda mudança de regra vem com a revisão das skills, itens e monstros padrão.**
 Ficou para depois: o consumível de buff (Elixir do Touro, +2 FOR) ainda só mexe em atributo.
 
+**Ajuda de equilíbrio do construtor, nova (17/12):** antes era um aviso de uma linha que só olhava o dado. Agora mede
+quanto a skill vale por uso em "pontos de dano" (dano × alvos típicos da área × chance de acertar, mais o valor das
+condições, superfície, roubo de vida, empurrar, cura, buffs, teleporte e invocação) e compara com a referência do 5e
+para o mesmo limite (nível da magia, usos por descanso, ação bônus, truque que cresce com o nível). Mostra uma régua
+(Fraca · Na medida · Forte · Forte demais), de onde vem o valor, avisos de combo que quebra o jogo, até 3 sugestões que o
+próprio motor testou (botão Aplicar) e as skills parecidas da mesa. O mestre escolhe o nível do grupo e Herói/Monstro
+(golpe de monstro pode ser ~40% mais forte). Calibrada nas skills padrão (`npm run calibrar`), com testes em
+`web/testes/` que rodam no GitHub. Só aconselha, nunca trava.
+Achados nas skills padrão (para decidir): Toque Vampírico (47% do comum), Velocidade (25%; no 5e a Haste dá uma ação a
+mais), Causar Medo (49%) e os golpes de monstro Fúria Orc, Uivo Aterrorizante e Cuspe do Pântano saem fracos.
+
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
 agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em

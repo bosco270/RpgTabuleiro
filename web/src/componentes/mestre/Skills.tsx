@@ -2,7 +2,9 @@ import { IconeSkill } from "../BarraAcoes";
 import { useState } from "react";
 import type { Mesa, Skill } from "../../tipos";
 import { CampoBusca, NadaAchado, casaBusca } from "../Busca";
-import { avaliarMagia, custoDnd, descreverDnd, propostasDeSkill, skillsDoSistema } from "../../jogo/dnd";
+import { custoDnd, descreverDnd, nivelDoGrupo, propostasDeSkill, skillsDoSistema } from "../../jogo/dnd";
+import { resumoEquilibrio } from "../../jogo/equilibrioDicas";
+import { ChipEquilibrio } from "./AjudaEquilibrio";
 import { type Chamar } from "./chamar";
 import { novaSkill, FormSkill } from "./FormSkill";
 
@@ -12,7 +14,7 @@ export const FALTAM_EXEMPLOS = ["Bola de Fogo", "Mísseis Mágicos", "Curar Feri
 export function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
   const [editando, setEditando] = useState<Skill | null>(null);
   const [busca, setBusca] = useState("");
-  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} mesaId={mesa.id} />;
+  if (editando) return <FormSkill inicial={editando} chamar={chamar} aoFechar={() => setEditando(null)} lim={mesa.limites} efeitos={mesa.efeitos} modelos={mesa.modelos ?? []} mesaId={mesa.id} mesa={mesa} />;
   const lista = skillsDoSistema(mesa);
   // procura no nome, na história, no que ela faz (dano, cura, área, condição...) e em quem tem
   const quemTem = (s: Skill) => mesa.personagens.filter((p) => p.skillIds.includes(s.id)).map((p) => p.nome).join(" ");
@@ -43,7 +45,7 @@ export function AbaSkills({ mesa, chamar }: { mesa: Mesa; chamar: Chamar }) {
           <li key={s.id} className="skill-na-lista">
             <span className="skill-lista-icone" aria-hidden><IconeSkill s={s} tamanho={34} /></span>
             <div className="item-texto">
-              <strong>{s.nome} <span className="sutil">· {custoDnd(s, true)}</span></strong>
+              <strong>{s.nome} <span className="sutil">· {custoDnd(s, true)}</span> <ChipEquilibrio s={s} mesa={mesa} modelos={mesa.modelos ?? []} /></strong>
               <span className="sutil">{descreverDnd(s)}</span>
             </div>
             <div className="item-botoes"><button onClick={() => setEditando(s)}>Editar</button></div>
@@ -60,7 +62,7 @@ export function PropostaSkill({ s, mesa, chamar, aoAjustar }: { s: Skill; mesa: 
   const [motivo, setMotivo] = useState("");
   const para = mesa.personagens.find((p) => p.id === s.propostaPara);
   const quem = mesa.jogadores.find((j) => j.id === s.propostaPor);
-  const aviso = avaliarMagia(s);
+  const aviso = resumoEquilibrio(s, nivelDoGrupo(mesa), "heroi", (mesa.modelos ?? []).map((m) => ({ id: m.id, level: m.level, vidaMax: m.calc?.vidaMax ?? 10 + 6 * m.level })));
   return (
     <li className="proposta">
       <div className="item-texto">
