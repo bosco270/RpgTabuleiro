@@ -95,13 +95,17 @@ function Jogador() {
       <p className="sutil">Se uma pose sair trocada, use as setinhas para reordenar. Se sair cortada, peça à IA mais espaço entre as figuras e um fundo verde liso.</p>
 
       <h3>A ficha</h3>
+      <p>Abra com <B>Ficha</B> na barra de baixo (ou <K>I</K>). Em cima ficam o nome, o nível, o XP e os efeitos ativos; embaixo, três abas.</p>
       <ul>
-        <li><strong>Atributos:</strong> nos níveis 4, 8, 12, 16 e 19 você ganha 2 pontos. Aparece uma faixa amarela e um <B>+</B> em cada atributo (só fora do combate).</li>
-        <li><strong>Mochila:</strong> equipe arma, armadura, escudo ou uma segunda arma leve (<B>Outra mão</B>). Itens mágicos poderosos pedem <B>Sintonizar</B> (no máximo 3).
+        <li><strong>🎒 Equipamento:</strong> à esquerda, vida, CA, iniciativa e os atributos (a bolinha ● marca a salvaguarda em que você é bom).
+          No meio, o boneco com os espaços: mão principal, armadura, outra mão e os itens mágicos (no máximo 3 sintonizados).
+          À direita, a bolsa e o ouro. Clique num item para ver o que ele faz e <B>Equipar</B>, <B>Usar</B>, <B>Entregar para…</B> ou <B>Guardar na bolsa</B>.
           A arma mostra a <strong>maestria</strong> dela, se tiver.</li>
-        <li><strong>Consumíveis:</strong> poções, pergaminhos e livros. Um livro de habilidade ensina uma skill nova quando usado.</li>
+        <li><strong>⚔️ Ataques e magias:</strong> as skills com os usos que restam e, se o herói conjura, a CD e os espaços de magia.</li>
+        <li><strong>📜 Personagem:</strong> aparência, personalidade (traços, ideal, vínculo e defeito), antecedente, idiomas e a história.
+          As <strong>Anotações</strong> só você e o mestre veem.</li>
+        <li><strong>Atributos:</strong> nos níveis 4, 8, 12, 16 e 19 você ganha 2 pontos. Aparece uma faixa amarela e um <B>+</B> em cada atributo (só fora do combate).</li>
         <li><strong>Ouro e XP:</strong> quem dá é o mestre. Ao juntar XP suficiente, o nível sobe sozinho. O ouro serve na loja.</li>
-        <li><strong>Efeitos agora:</strong> condições (envenenado, queimando…) e buffs ativos, com os turnos que faltam.</li>
       </ul>
 
       <h3>Skills novas</h3>
@@ -226,8 +230,8 @@ function Mestre() {
       <ol>
         <li>Em <B>✨ Skills</B>, crie a magia.</li>
         <li>Em <B>🎒 Itens</B>, crie um consumível do tipo livro e escolha essa magia.</li>
-        <li>Abra a mochila do personagem e use <B>Dar item</B>.</li>
-        <li>O jogador usa o livro na mochila dele e aprende a magia.</li>
+        <li>Abra a ficha do personagem e, em <B>🎲 Mestre: ouro, XP e itens</B>, use <B>Dar item</B>.</li>
+        <li>O jogador clica no livro na bolsa, usa e aprende a magia.</li>
       </ol>
 
       <h3>O mapa do mundo</h3>
@@ -291,11 +295,11 @@ function Sessao() {
         <li><strong>Na caixa da crônica:</strong> narrar, falar como um NPC, responder sussurros e rolar dados em segredo.</li>
         <li><strong>Descanso curto e longo</strong> fora do combate (também pela paleta de comandos). O longo vale para todo mundo vivo:
           inimigos e NPCs também voltam com vida, magias e usos. Inimigo morto continua morto.</li>
-        <li><strong>Ouro, XP e itens:</strong> na mochila de cada personagem, <B>± Ouro</B>, <B>+ XP</B> e <B>Dar item</B>.</li>
+        <li><strong>Ouro, XP e itens:</strong> na ficha de cada personagem (<B>🎲 Mestre: ouro, XP e itens</B>), <B>± Ouro</B>, <B>+ XP</B> e <B>Dar item</B>.</li>
       </ul>
       <p className="sutil">
         Fora da loja, a economia continua na sua mão: um mercador improvisado, uma recompensa ou um suborno se resolvem com
-        <B>± Ouro</B> e <B>Dar item</B> na mochila.
+        <B>± Ouro</B> e <B>Dar item</B> na ficha.
       </p>
 
       <h3>Quando alguém sobe de nível</h3>
@@ -352,7 +356,7 @@ function Duvidas() {
         <tbody>
           <tr><td><K>M</K></td><td>mover</td><td><K>A</K></td><td>atacar</td></tr>
           <tr><td><K>1</K>–<K>9</K></td><td>magias e skills</td><td><K>D</K></td><td>Disparada</td></tr>
-          <tr><td><K>I</K> / <K>F</K></td><td>ficha e mochila</td><td><K>P</K></td><td>passar o turno</td></tr>
+          <tr><td><K>I</K> / <K>F</K></td><td>ficha</td><td><K>P</K></td><td>passar o turno</td></tr>
           <tr><td><K>V</K></td><td>trocar a vista</td><td><K>Q</K> / <K>E</K></td><td>girar o mapa</td></tr>
           <tr><td><K>Ctrl</K>+<K>K</K></td><td>paleta de comandos</td><td><K>Esc</K></td><td>cancelar / fechar</td></tr>
         </tbody>

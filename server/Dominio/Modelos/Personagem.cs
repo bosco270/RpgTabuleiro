@@ -28,6 +28,10 @@ public class Personagem
     /// Chaves em Aparencia.Campos; valores livres (sandbox). Vazio = ainda não preenchida.
     /// </summary>
     public Dictionary<string, string> Aparencia { get; set; } = new();
+    /// <summary>Personalidade e origem (traços, ideal, vínculo, defeito, antecedente, idiomas). Chaves em Aparencia.CamposDetalhes.</summary>
+    public Dictionary<string, string> Detalhes { get; set; } = new();
+    /// <summary>Anotações do jogador (objetivos, segredos, contatos): só o dono e o mestre veem.</summary>
+    public string Anotacoes { get; set; } = "";
 
     public int Level { get; set; } = 1;
 

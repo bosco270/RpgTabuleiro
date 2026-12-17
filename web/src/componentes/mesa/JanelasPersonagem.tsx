@@ -1,7 +1,7 @@
 import type { Mesa, Papel, Personagem } from "../../tipos";
 import { Entrar } from "../Entrar";
 import { CriarPersonagem } from "../CriarPersonagem";
-import { JanelaFicha } from "../JanelaFicha";
+import { JanelaFicha } from "../ficha/JanelaFicha";
 import { JanelaImagem } from "../JanelaImagem";
 import type { Modo } from "../Tabuleiro";
 

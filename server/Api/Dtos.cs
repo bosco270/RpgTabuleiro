@@ -71,3 +71,4 @@ public record VotoDto(int Opcao);
 public record TempoDto(int Segundos);
 public record AgendaDto(DateTime? Quando, string? Observacao);
 public record PresencaDto(string Resposta);
+public record DetalhesDto(Dictionary<string, string>? Detalhes, string? Anotacoes);

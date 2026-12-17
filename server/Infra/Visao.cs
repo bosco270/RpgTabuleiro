@@ -35,7 +35,7 @@ public static class Visao
             Visiveis = visiveis,
             m.Resumo,
             Jogadores = m.Jogadores.Select(j => new { j.Id, j.Nome, j.Cor, j.Skin }),
-            Personagens = m.Personagens.Where(Enxerga).Select(p => Personagem(p, m, mestre)),
+            Personagens = m.Personagens.Where(Enxerga).Select(p => Personagem(p, m, mestre, jogadorId)),
             Skills = m.Skills.Where(s => !s.Proposta || mestre || (jogadorId is int jp && s.PropostaPor == jp)).Select(s => new
             {
                 s.Id, s.Nome, s.Historia, s.Categoria, s.Formato, s.Alcance, s.TamanhoArea, s.Quantidade, s.Faces,
@@ -87,7 +87,7 @@ public static class Visao
                 : null,
             Desfazer = mestre ? desfazer : null,
             m.Testes,
-            Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m, true)).ToList() : null,
+            Modelos = mestre ? m.Modelos.Select(p => Personagem(p, m, true, null)).ToList() : null,
             Encontros = mestre ? m.Encontros.Select(e => new { e.Id, e.Nome, Inimigos = e.Inimigos.Count, e.Mapa.Largura, e.Mapa.Altura,
                 // o checklist avisa luta que não deixa nada para os heróis
                 TemSaque = e.Inimigos.Any(i => i.Ouro > 0 || i.Inventario.Count > 0) }).ToList() : null,
@@ -110,11 +110,14 @@ public static class Visao
         };
     }
 
-    private static object Personagem(Personagem p, Mesa m, bool mestre) => new
+    private static object Personagem(Personagem p, Mesa m, bool mestre, int? jogadorId) => new
     {
         p.Id, p.Nome, p.Classe, p.Cor, p.Npc, p.Lado, p.Tamanho, p.JogadorId, p.CriadoPor, p.Historia, p.Imagem, p.ImagemGolpe, p.ImagemCast, p.ImagemCaido, p.Level, p.Xp, p.Ouro, p.Inventario,
         // a aparência de um NPC pode entregar segredo ("é o vilão disfarçado"): só o mestre vê
         Aparencia = mestre || !p.Npc ? p.Aparencia : new Dictionary<string, string>(),
+        Detalhes = mestre || !p.Npc ? p.Detalhes : new Dictionary<string, string>(),
+        // anotações: só o dono do herói e o mestre
+        Anotacoes = mestre || (p.JogadorId != null && p.JogadorId == jogadorId) ? p.Anotacoes : null,
         p.Dnd,
         Dnd2 = new
         {

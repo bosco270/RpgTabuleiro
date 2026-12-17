@@ -11,7 +11,7 @@ import { resumoItem } from "../jogo/itens";
 import { descreverDnd, skillsDoSistema } from "../jogo/dnd";
 import { IconeItem } from "./ImagemItem";
 import { IconeSkill } from "./BarraAcoes";
-import { resumoConsumivel } from "./JanelaMochila";
+import { resumoConsumivel } from "../jogo/itens";
 import { CampoBusca, casaBusca } from "./Busca";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;

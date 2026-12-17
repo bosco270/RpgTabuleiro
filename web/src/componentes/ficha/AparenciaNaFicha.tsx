@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { Personagem } from "../tipos";
-import { CAMPOS_APARENCIA } from "../jogo/aparencia";
-import { FichaAparencia } from "./FichaAparencia";
+import type { Personagem } from "../../tipos";
+import { CAMPOS_APARENCIA } from "../../jogo/aparencia";
+import { FichaAparencia } from "../FichaAparencia";
 
 type Chamar = (metodo: string, caminho: string, corpo?: unknown, ok?: string) => Promise<boolean>;
 

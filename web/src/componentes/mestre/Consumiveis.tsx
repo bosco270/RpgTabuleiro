@@ -2,7 +2,7 @@ import { EnviarImagemItem, IconeItem } from "../ImagemItem";
 import { useState } from "react";
 import { casaBusca } from "../Busca";
 import type { Atributo, AtributoDnd, Consumivel, Mesa } from "../../tipos";
-import { resumoConsumivel } from "../JanelaMochila";
+import { resumoConsumivel } from "../../jogo/itens";
 import { SEIS, avaliarConsumivel, custoDnd, skillsDoSistema } from "../../jogo/dnd";
 import type { Chamar } from "./chamar";
 

@@ -73,7 +73,7 @@ with sync_playwright() as p:
         linha.get_by_role("button", name="Reativar").click()
         expect(linha.get_by_role("button", name="Suspender")).to_be_visible()
         entrar(jogador, EMAIL, SENHA)
-        expect(jogador.get_by_text("O Sino de Pedravelha")).to_be_visible()
+        expect(jogador.get_by_text("O Sino de Pedravelha").first).to_be_visible()
         passo("reativada, entra de novo")
 
         jogador.goto(B + "/")

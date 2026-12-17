@@ -1,6 +1,6 @@
 import type { Mesa } from "../tipos";
 import { ICONE_ITEM, NOME_RARIDADE, resumoItem } from "../jogo/itens";
-import { resumoConsumivel } from "./JanelaMochila";
+import { resumoConsumivel } from "../jogo/itens";
 
 /** O item de um card do baú, achado no catálogo da mesa (null se o mestre apagou). */
 export function itemDoCard(mesa: Mesa, tipo?: string | null, id?: number | null) {

@@ -42,6 +42,14 @@ public static partial class EndpointsMesa
             Controla(m, q, pid);
             m.Personagem(pid)!.Aparencia = Aparencia.Limpar(dto);
         }));
+        // personalidade, origem e anotações (aba Personagem da ficha)
+        mesa.MapPut("/personagens/{pid:int}/detalhes", (string id, int pid, DetalhesDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
+        {
+            Controla(m, q, pid);
+            var p = m.Personagem(pid)!;
+            p.Detalhes = Aparencia.Limpar(dto.Detalhes, Aparencia.CamposDetalhes);
+            p.Anotacoes = Limitar((dto.Anotacoes ?? "").Trim(), Aparencia.AnotacoesMax);
+        }));
 
         mesa.MapPut("/personagens/{pid:int}/lado", (string id, int pid, ValorTextoDto dto, HttpContext ctx, MesaStore store) => Mutacao(store, id, ctx, (m, q) =>
         {

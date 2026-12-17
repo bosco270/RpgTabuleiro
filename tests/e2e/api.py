@@ -217,6 +217,29 @@ verdade("jogador não vê a aparência de NPC (pode ser segredo)", pn is None or
 verdade("jogador vê a aparência dos heróis", next(p for p in visto["personagens"] if p["id"] == heroi["id"])["aparencia"].get("raca") == "elfa")
 confere("jogador não mexe na aparência de herói que não é dele", 403, ana2.put(f"/api/mesas/{mesa3}/personagens/{heroi['id']}/aparencia", {"raca": "orc"}))
 
+
+secao("Ficha: personalidade e anotações")
+confere("mestre cria um herói sem dono", 200, mestre.post(f"/api/mesas/{mesa3}/personagens", {"nome": "Dona", "npc": False, "level": 1, "tamanho": 1, "classe": "guerreiro"}))
+dona = next(p for p in js(mestre.get(f"/api/mesas/{mesa3}"))["personagens"] if p["nome"] == "Dona")
+confere("jogador assume o herói", 200, ana2.post(f"/api/mesas/{mesa3}/personagens/{dona['id']}/assumir"))
+confere("dono salva personalidade e anotações", 200, ana2.put(f"/api/mesas/{mesa3}/personagens/{dona['id']}/detalhes",
+        {"detalhes": {"ideal": "  liberdade ", "invasor": "x", "tracos": "t" * 900}, "anotacoes": "deve 10 po ao ferreiro"}))
+dv = next(p for p in js(ana2.get(f"/api/mesas/{mesa3}"))["personagens"] if p["id"] == dona["id"])
+verdade("guarda aparado, sem campo estranho e no tamanho", dv["detalhes"].get("ideal") == "liberdade" and "invasor" not in dv["detalhes"] and len(dv["detalhes"]["tracos"]) == 300, str(dv["detalhes"])[:120])
+verdade("o dono vê as próprias anotações", dv.get("anotacoes") == "deve 10 po ao ferreiro")
+verdade("o mestre vê as anotações", next(p for p in js(mestre.get(f"/api/mesas/{mesa3}"))["personagens"] if p["id"] == dona["id"]).get("anotacoes") == "deve 10 po ao ferreiro")
+beto = Cliente(); cadastrar(beto, "Beto", f"beto{U}@t.co"); aprovar(beto)
+beto.post(f"/api/convites/{mesa3}/{cod3}")
+vb = js(beto.get(f"/api/mesas/{mesa3}"))
+db = next(p for p in vb["personagens"] if p["id"] == dona["id"])
+verdade("outro jogador não vê as anotações", db.get("anotacoes") is None)
+verdade("outro jogador vê a personalidade do herói", db["detalhes"].get("ideal") == "liberdade")
+confere("outro jogador não mexe na ficha alheia", 403, beto.put(f"/api/mesas/{mesa3}/personagens/{dona['id']}/detalhes", {"anotacoes": "x"}))
+confere("quem é de fora não mexe (404)", 404, intruso.put(f"/api/mesas/{mesa3}/personagens/{dona['id']}/detalhes", {"anotacoes": "x"}))
+mestre.put(f"/api/mesas/{mesa3}/personagens/{npc['id']}/detalhes", {"detalhes": {"vinculo": "serve ao lich"}})
+pn = next((p for p in js(beto.get(f"/api/mesas/{mesa3}"))["personagens"] if p["id"] == npc["id"]), None)
+verdade("jogador não vê a personalidade de NPC", pn is None or not pn.get("detalhes"))
+
 # ------------------------------------------------------------------ backup: exportar e importar
 secao("Backup da mesa")
 confere("quem é de fora não exporta", 404, intruso.get(f"/api/mesas/{mesa3}/exportar"))

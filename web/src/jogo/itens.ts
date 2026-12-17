@@ -1,4 +1,4 @@
-import type { Equipamento } from "../tipos";
+import type { Consumivel, Equipamento, Skill } from "../tipos";
 
 const SIGLA: Record<string, string> = { For: "FOR", Des: "DES", Con: "CON", Int: "INT", Sab: "SAB", Car: "CAR" };
 
@@ -49,3 +49,21 @@ export const ICONE_ITEM: Record<string, string> = {
   Arma: "🗡️", Armadura: "🥋", Amuleto: "📿", Escudo: "🛡️",
   "Mão principal": "🗡️", "Outra mão": "🛡️", "Item mágico": "💍",
 };
+
+/** Uma linha que diz o que o consumível faz (dano, cura, alcance, ação...). */
+export function resumoConsumivel(c: Consumivel, skills?: Skill[]) {
+  if (c.efeito === "Pergaminho") {
+    const s = skills?.find((x) => x.id === c.skillId);
+    return s ? `lança [${s.nome}] uma vez · sem gastar espaço · ${c.uso === "bonus" ? "ação bônus" : "ação"}` : "pergaminho em branco: escolha a magia";
+  }
+  if (c.efeito === "Livro") {
+    const s = skills?.find((x) => x.id === c.skillId);
+    return s ? `ensina [${s.nome}] · ler fora do combate` : "livro em branco: escolha a skill";
+  }
+  const alvo = c.alcance === 0 ? "em si" : c.raio > 0 ? `explosão de raio ${c.raio}, a ${c.alcance}` : `alvo a ${c.alcance}`;
+  const efeito = c.efeito === "Buff" ? `${c.valor > 0 ? "+" : ""}${c.valor} ${c.atributo.toUpperCase()} por ${c.duracao}t`
+    : c.efeito === "Remedio" ? "tira condições ruins"
+    : `${c.efeito === "Cura" ? "cura" : "dano"} ${c.quantidade}d${c.faces}${c.bonusFixo ? `+${c.bonusFixo}` : ""}`;
+  const resist = c.efeito === "Dano" && c.cd ? ` · resistência ${(c.resistencia ?? "Des").toUpperCase()} CD ${c.cd}${c.metadeSePassar ? " (metade)" : ""}` : "";
+  return `${efeito}${resist} · ${alvo} · ${c.uso === "bonus" ? "ação bônus" : "ação"}`;
+}

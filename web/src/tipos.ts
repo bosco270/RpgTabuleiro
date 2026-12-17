@@ -102,6 +102,10 @@ export interface Personagem {
   historia: string; imagem: string | null;
   /** Como o personagem é (raça, cabelo, roupa...): chaves em jogo/aparencia.ts. NPC: só o mestre recebe. */
   aparencia?: Record<string, string>;
+  /** Personalidade e origem (traços, ideal, vínculo, defeito, antecedente, idiomas). */
+  detalhes?: Record<string, string>;
+  /** Anotações: só chegam para o dono e o mestre (null para os outros). */
+  anotacoes?: string | null;
   /** Poses opcionais: na hora do golpe e na hora de conjurar. */
   imagemGolpe?: string | null; imagemCast?: string | null;
   /** Pose "caído", mostrada a 0 de vida. */

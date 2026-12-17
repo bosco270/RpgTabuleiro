@@ -51,6 +51,13 @@ opções e aceita qualquer texto, e o 🎲 sorteia o que está vazio. Fica salva
 só o mestre vê, porque pode ser segredo). O prompt junta a aparência, a arma e o escudo equipados, a armadura (se a
 roupa estiver vazia) e a história. Aviso nas janelas e no guia: desenhar ou encomendar a arte vale tanto quanto a IA.
 
+**Ficha com cara de jogo (17/12):** a ficha e a mochila viraram uma janela só, no estilo dos RPGs de computador
+(inspirada em Baldur's Gate 3 e na ficha oficial do 5e). Topo com nome, nível, XP e efeitos; três abas: **Equipamento**
+(números e atributos à esquerda, o boneco no meio com os espaços de mão principal, armadura, outra mão e 3 de item mágico,
+a bolsa em grade à direita, e as ferramentas do mestre recolhidas), **Ataques e magias** e **Personagem** (aparência,
+traços, ideal, vínculo, defeito, antecedente, idiomas, história). **Anotações** só o dono e o mestre veem; a personalidade
+de NPC só o mestre. Nenhuma regra nova: os espaços são os que o jogo já tinha.
+
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando
 agora, espaço do banco e das imagens, disco livre e o último backup (o script de backup grava a hora em
