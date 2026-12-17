@@ -138,6 +138,10 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Etapa 3 (14/12): feita. O tabuleiro em Pixi virou o único; o antigo (divs + CSS) e a opção de teste saíram.
      Antes era: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
      movimento? altura dá vantagem?).
+     **17/12: adiado.** O João vai jogar Final Fantasy Tactics para sentir se a diversão compensa o custo (~2 a 3 sessões,
+     quase tudo no desenho). Proposta na mesa: altura 0 a 3 pintada pelo mestre; subir 1 nível custa +1 casa, descer é
+     grátis; diferença de 2+ é penhasco (não passa); de cima, +2 para acertar quem está abaixo; corpo a corpo só até 1
+     nível de diferença; empurrado de penhasco leva 1d6 por nível. Visão, áreas e voo não mudam na 1ª versão.
 3. Construtor de skills com o mini tabuleiro de teste, já em Pixi.
 4. Sons por último, com uma ferramentinha para recortar áudio de fontes abertas (sem direitos autorais) e trazer para o jogo.
 - Para mais adiante: regras do SRD 5.2.1.
