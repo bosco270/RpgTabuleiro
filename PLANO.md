@@ -19,6 +19,19 @@ O que foi planejado está feito. Daqui para frente, o rumo vem do que os jogador
 aberto na internet. Próximos passos dessa frente: a página "Apoie" (Pix manual com uma meta visível; automação depois),
 apagar convidados parados há muito tempo (e, se fizer falta, apagar conta pelo administrador). A versão para Windows foi um teste e está parada.
 
+**Para o futuro: e-mail de verdade e login por apelido (decidido em 17/12).** Hoje o e-mail não é conferido: dá
+para cadastrar um que não existe ou que é de outra pessoa (a aprovação do administrador segura o estrago por enquanto).
+Quando fizermos:
+- **Confirmar o e-mail:** ao criar a conta, chega um link; a conta fica "e-mail confirmado" (✓ na página do
+  administrador, que só aprova quem confirmou). O mesmo envio traz o **"Esqueci a senha"** por link, que substitui a
+  senha provisória. Remetente: um Gmail só do jogo (senha de app, grátis, ~500 e-mails/dia) até ter domínio próprio;
+  com domínio, trocar para um serviço de e-mail com SPF/DKIM. A senha de envio fica no `.env`.
+- **Apelido (nick) para entrar:** cada conta escolhe um apelido único (sem diferença entre maiúsculas e minúsculas,
+  letras, números e `_`, de 3 a 20 caracteres) e entra com **apelido ou e-mail** + senha. O apelido não é o nome que
+  aparece na mesa (esse continua livre). Contas antigas escolhem o apelido no próximo acesso. A mensagem de erro do
+  login continua genérica, para não entregar quais apelidos existem.
+- Fica de fora: bloquear e-mail descartável e pedir e-mail ao convidado (ele continua entrando só com o nome).
+
 **Aprovação de contas (16/12):** com o link público aberto, qualquer um podia criar conta e mesas. Agora conta nova
 só cria (ou restaura) mesa depois que o administrador aprova; até lá entra e joga onde for convidada. As contas que já
 existiam também passaram pela aprovação, menos a do administrador. Tirar a aprovação não apaga as mesas da pessoa.
