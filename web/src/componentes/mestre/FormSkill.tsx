@@ -2,7 +2,7 @@ import { EnviarImagemItem } from "../ImagemItem";
 import { FORMAS_VISUAL, estiloDaCor } from "../../jogo/visual";
 import { Projetil } from "../Projetil";
 import { useEffect, useRef, useState } from "react";
-import type { Atributo, Mesa, Personagem, Skill } from "../../tipos";
+import type { Atributo, BuffEm, Mesa, Personagem, Skill } from "../../tipos";
 import { area, chave, distancia } from "../../jogo/grade";
 import { NOMES_SONS, tocarEntrada } from "../../jogo/som";
 import { CamposSkillDnd } from "../Dnd";
@@ -207,8 +207,31 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
 
       {!ehTele && (
         <div className="linha">
-          {ehBuff ? (
-            <label title="0 = não mexe no atributo: a skill só deixa a condição escolhida abaixo (Bênção, Invisibilidade)">Valor do buff (±{lim.buffValorMax}, 0 = só a condição)<input type="number" min={-lim.buffValorMax} max={lim.buffValorMax} value={s.quantidade}
+          {ehBuff && (
+            <label title="Como no 5e: CA (Escudo da Fé), acerto (arma mágica), dano extra nos golpes (Fúria) ou um atributo">O buff mexe em
+              <select value={s.buffEm ?? ""} onChange={(e) => {
+                const em = e.target.value as BuffEm;
+                setS((a) => ({ ...a, buffEm: em, ...(em === "dano" ? { quantidade: Math.max(1, a.quantidade), faces: 4 } : { faces: 1 }) }));
+              }}>
+                <option value="">Um atributo</option>
+                <option value="ca">CA (defesa)</option>
+                <option value="acerto">Acerto dos ataques</option>
+                <option value="dano">Dano extra nos golpes</option>
+              </select>
+            </label>
+          )}
+          {ehBuff && s.buffEm === "dano" ? (
+            <label title="Soma em cada golpe com arma (ou que soma o atributo) que acertar. 1 face = valor fixo">Dano extra
+              <span className="dados-escolha">
+                <input type="number" min={1} max={lim.buffValorMax} value={s.quantidade} onChange={(e) => muda("quantidade", Math.max(1, Math.min(lim.buffValorMax, Number(e.target.value) || 1)))} aria-label="Quantidade" />
+                <span>d</span>
+                <select value={s.faces} onChange={(e) => muda("faces", Number(e.target.value))} aria-label="Faces">
+                  {[1, 4, 6, 8].map((f) => <option key={f} value={f}>{f === 1 ? "1 (fixo)" : f}</option>)}
+                </select>
+              </span>
+            </label>
+          ) : ehBuff ? (
+            <label title="0 = não mexe em nada: a skill só deixa a condição escolhida abaixo (Bênção, Invisibilidade)">Valor do buff (±{lim.buffValorMax}, 0 = só a condição)<input type="number" min={-lim.buffValorMax} max={lim.buffValorMax} value={s.quantidade}
               onChange={(e) => muda("quantidade", Math.max(-lim.buffValorMax, Math.min(lim.buffValorMax, Number(e.target.value) || 0)))} /></label>
           ) : s.usaArma && s.categoria === "Dano" ? (
             <p className="sutil">Dado, atributo e alcance: os da arma que estiver na mão na hora (sem arma, punhos).</p>
@@ -223,7 +246,7 @@ export function FormSkill({ inicial, chamar, aoFechar, lim: limBase, efeitos, mo
               </span>
             </label>
           )}
-          {!(s.usaArma && s.categoria === "Dano") && <label>{ehBuff ? "Atributo buffado" : "Atributo (dano)"}
+          {!(s.usaArma && s.categoria === "Dano") && !(ehBuff && s.buffEm) && <label>{ehBuff ? "Atributo buffado" : "Atributo (dano)"}
             <select value={s.atributo} onChange={(e) => muda("atributo", e.target.value as Atributo)}>
               {SEIS.map((a) => <option key={a} value={a}>{NOME_ATR[a]}</option>)}
             </select>

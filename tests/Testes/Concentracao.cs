@@ -87,6 +87,40 @@ public static class TestesConcentracao
             motor.ConferirConcentracao(m);
             Verdade(m.Combate.Estado(10).Concentrando == null, "ficou concentrado em nada");
         });
+        Teste("buff de CA e de acerto somam direto; não mexem no atributo", () =>
+        {
+            var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+            var h = m.Personagem(10)!;
+            int ca = RegrasDnd.Ca(h, m), acerto = RegrasDnd.AcertoArma(h, m.Equipamento(h.ArmaId), m), des = RegrasDnd.Valor(h, Atributo.Des, m);
+            var e = m.Combate!.Estado(10);
+            e.Buffs.Add(new Buff { Nome = "Escudo da Fé", Em = "ca", Valor = 2, TurnosRestantes = 2, Atributo = Atributo.Des });
+            e.Buffs.Add(new Buff { Nome = "Mira", Em = "acerto", Valor = 1, TurnosRestantes = 2 });
+            Igual(ca + 2, RegrasDnd.Ca(h, m), "CA:");
+            Igual(acerto + 1, RegrasDnd.AcertoArma(h, m.Equipamento(h.ArmaId), m), "acerto:");
+            Igual(des, RegrasDnd.Valor(h, Atributo.Des, m), "DES mudou:");
+        });
+        Teste("buff de dano extra soma em cada golpe com arma e aparece na crônica", () =>
+        {
+            var (m, motor) = Duelo(); motor.Iniciar(m); Ordem(m, motor, 10, 11);
+            m.Personagem(11)!.VidaAtual = 99;
+            m.Combate!.Estado(10).Buffs.Add(new Buff { Nome = "Fúria", Em = "dano", Valor = 2, Faces = 1, TurnosRestantes = 2 });
+            m.Combate.Estado(10).Buffs.Add(new Buff { Nome = "Grito", Em = "dano", Valor = 1, Faces = 4, TurnosRestantes = 2 });
+            motor.Atacar(m, 10, new Pos(1, 1));
+            var t = UltimoAtaque(m);
+            Verdade(!Acertou(m) || (t.Contains("2 (Fúria)") && t.Contains("(Grito)")), $"o dano extra não apareceu: {t}");
+            Verdade(!Acertou(m) || m.Log.Last(l => l.Texto.Contains("atacou")).Rolagens.Any(r => r.Rotulo.StartsWith("Grito")), "o 1d4 do Grito não rolou");
+        });
+        Teste("ajuste 9: Grito de Guerra +1d4 de dano, Fúria Orc +2 de dano, Velocidade +2 na CA (só se ainda como vieram)", () =>
+        {
+            var m = new Mesa { Sistema = Sistemas.Dnd, AjustesFeitos = 8 };
+            Skill B(int id, string nome, Atributo a, int q = 2) => new() { Id = id, Nome = nome, Sistema = Sistemas.Dnd, Categoria = CategoriaSkill.Buff, Atributo = a, Quantidade = q };
+            m.Skills.Add(B(1, "Grito de Guerra", Atributo.For)); m.Skills.Add(B(2, "Fúria Orc", Atributo.For));
+            m.Skills.Add(B(3, "Velocidade", Atributo.Des)); m.Skills.Add(B(4, "Velocidade", Atributo.Des, 3)); // o mestre mexeu
+            Exemplos.AjustarDados(m);
+            Verdade(m.Skills[0] is { BuffEm: "dano", Quantidade: 1, Faces: 4 }, "Grito");
+            Verdade(m.Skills[1] is { BuffEm: "dano", Quantidade: 2, Faces: 1 }, "Fúria");
+            Verdade(m.Skills[2].BuffEm == "ca" && m.Skills[3].BuffEm == "", "Velocidade");
+        });
         Teste("ajuste 8: as de exemplo do SRD passam a exigir concentração", () =>
         {
             var m = new Mesa { Sistema = Sistemas.Dnd, AjustesFeitos = 7 };

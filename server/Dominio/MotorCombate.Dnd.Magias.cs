@@ -126,7 +126,7 @@ public partial class MotorCombate
             : dados.Rolar(s.Quantidade, s.Faces, mod, piso: PisoSorte(m, p, s.Faces), rotulo: $"Dano · {s.Nome}", skin: SkinDe(m, p));
         int Base(int k) => dardos ? dano.Finais.Skip(k * s.Quantidade).Take(s.Quantidade).Sum() + mod : dano.Total;
         // golpe (soma o modificador): acerto e CD usam o atributo da própria skill, como um ataque com arma
-        int acertoSkill = s.SomaModificador ? RegrasDnd.Prof(p) + mod : RegrasDnd.AcertoMagia(p, m);
+        int acertoSkill = s.SomaModificador ? RegrasDnd.Prof(p) + mod + RegrasDnd.BuffFixo(p, m, "acerto") : RegrasDnd.AcertoMagia(p, m);
         int cdSkill = s.SomaModificador ? 8 + RegrasDnd.Prof(p) + mod : RegrasDnd.Cd(p, m);
         string comoTesta = s.Teste switch
         {
@@ -187,6 +187,8 @@ public partial class MotorCombate
                         rolagens.Add(extra);
                         valor += extra.Total;
                     }
+                    // golpe (arma ou atributo): os buffs de dano extra somam, como num ataque com arma
+                    if (s.UsaArma || s.SomaModificador) valor += DanoDeBuff(m, p, rolagens).total;
                     cheios.Add(a);
                 }
                 linha = $"{a.Nome}: {Acerto(r, ca, acertou, critico, modo)}" + (porque.Count > 0 ? $" — {string.Join(", ", porque)}" : "") +

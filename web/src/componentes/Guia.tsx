@@ -209,7 +209,9 @@ function Mestre() {
             <li><strong>Depois do golpe:</strong> condição nos atingidos (e por quantos turnos), superfície, roubo de vida, empurrar ou puxar e vários projéteis.</li>
             <li><strong>Rolagem:</strong> ataque normal, com vantagem ou com desvantagem.</li>
             <li><strong>Cura</strong> também pode dar escudo, tirar condições ruins ou reviver quem morreu.</li>
-            <li><strong>Buff com valor 0</strong> só deixa a condição: é assim que se faz Bênção, Invisibilidade ou Velocidade.</li>
+            <li><B>O buff mexe em</B>: CA, acerto dos ataques, dano extra nos golpes (dado como 1d4, ou fixo) ou um atributo.
+              Como no 5e, CA, acerto e dano são mais claros e fortes que atributo (+2 no atributo vale só +1).</li>
+            <li><strong>Buff com valor 0</strong> só deixa a condição: é assim que se faz Bênção, Invisibilidade ou Causar Medo.</li>
             <li><B>Exige concentração</B> (como no 5e): quem usa mantém só uma dessas por vez. Usar outra, cair, ficar atordoado ou
               falhar no teste de CON ao tomar dano (CD 10 ou metade do dano) acaba com o efeito em todo mundo. O boneco mostra 🧠, e na
               ficha dá para <B>Soltar</B>.</li>

@@ -100,11 +100,33 @@ public partial class MotorCombate
         mod += arma?.BonusMagico ?? 0;
         var dano = RolarDano(m, p, arma?.Quantidade ?? 1, arma?.Faces ?? 1, mod, critico, $"Dano · {p.Nome}");
         rolagens.Add(dano);
-        imp = Ferir(m, alvo, dano.Total);
-        return txt + $"\n╰─ Dano: {dano.Formatado()} {RegrasDnd.Sinal(mod)} {Regras.Sigla(atr)}{(arma?.BonusMagico > 0 ? " (com a magia da arma)" : "")} → 💥 {dano.Total}" +
+        var (extra, txtExtra) = DanoDeBuff(m, p, rolagens);
+        imp = Ferir(m, alvo, dano.Total + extra);
+        return txt + $"\n╰─ Dano: {dano.Formatado()} {RegrasDnd.Sinal(mod)} {Regras.Sigla(atr)}{(arma?.BonusMagico > 0 ? " (com a magia da arma)" : "")}{txtExtra} → 💥 {dano.Total + extra}" +
                (caido ? FalhaCaido(alvo, critico) : "") +
                EfeitoMaestria(m, p, alvo, maestria, atr, rolagens) +
                $"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{LinhaVida(alvo, m)}";
+    }
+
+    /// <summary>Buffs de dano extra (Fúria, Grito de Guerra): somam em cada golpe que acerta. Devolve o total e o texto.</summary>
+    private (int total, string texto) DanoDeBuff(Mesa m, Personagem p, List<Rolagem> rolagens)
+    {
+        if (m.Combate?.Ativo != true || !m.Combate.Estados.TryGetValue(p.Id, out var e)) return (0, "");
+        int total = 0;
+        var partes = new List<string>();
+        foreach (var b in e.Buffs.Where(b => b.Em == "dano" && b.Valor > 0))
+        {
+            int v = b.Valor;
+            if (b.Faces > 1)
+            {
+                var r = dados.Rolar(b.Valor, b.Faces, rotulo: $"{b.Nome} · {p.Nome}", skin: SkinDe(m, p));
+                rolagens.Add(r);
+                v = r.Total;
+            }
+            total += v;
+            partes.Add($"{v} ({b.Nome})");
+        }
+        return (total, partes.Count > 0 ? " + " + string.Join(" + ", partes) : "");
     }
 
     /// <summary>O efeito da maestria depois de um acerto (derrubar, empurrar, atrasar, enfraquecer, atormentar).</summary>

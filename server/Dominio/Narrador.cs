@@ -29,13 +29,12 @@ public static class Narrador
 
     public static string Buff(string conjurador, Skill skill, List<(string alvo, string buffs)> alvos)
     {
-        string sinal = skill.Quantidade < 0 ? "" : "+";
         string efeito = skill.Quantidade < 0 ? "Enfraquecimento" : "Fortalecimento";
         var linhas = new List<string>
         {
             $"✨ {conjurador} conjurou [{skill.Nome}]!",
             skill.Quantidade == 0 ? $"╰─ Efeito por {skill.DuracaoBuff} turno{(skill.DuracaoBuff == 1 ? "" : "s")}:"
-                : $"╰─ {efeito}: {sinal}{skill.Quantidade} {Regras.Sigla(skill.Atributo)} por {skill.DuracaoBuff} turnos",
+                : $"╰─ {efeito}: {RegrasDnd.TextoBuff(skill.BuffEm, skill.Quantidade, skill.Faces, skill.Atributo)} por {skill.DuracaoBuff} turnos",
             "",
             Separador
         };

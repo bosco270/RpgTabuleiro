@@ -85,6 +85,11 @@ public class Skill
     public string VoltaNoDescanso { get; set; } = "curto";
     /// <summary>Exige concentração (5e): quem usa mantém uma por vez, e dano pode quebrar (teste de CON).</summary>
     public bool Concentracao { get; set; }
+    /// <summary>
+    /// Buff: o que ele mexe. "" = um atributo (Atributo); "ca"; "acerto" (ataques); "dano" (extra nos golpes com arma
+    /// e nos golpes que somam o atributo: Quantidade d Faces, Faces 1 = valor fixo). Quantidade é o valor nos outros.
+    /// </summary>
+    public string BuffEm { get; set; } = "";
 }
 
 // ------------------------- COMBATE -------------------------

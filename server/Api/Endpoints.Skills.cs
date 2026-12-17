@@ -98,10 +98,13 @@ public static partial class Endpoints
         s.Formato = d.Categoria is CategoriaSkill.Teleporte or CategoriaSkill.Invocacao ? FormatoArea.Alvo : d.Formato;
         s.Alcance = Math.Clamp(d.Alcance, 0, RegrasDnd.SkillAlcanceMax);
         s.TamanhoArea = Math.Clamp(d.TamanhoArea, 0, s.Formato == FormatoArea.Cone ? RegrasDnd.SkillConeMax : RegrasDnd.SkillRaioMax);
-        s.Quantidade = d.Categoria == CategoriaSkill.Buff
-            ? Math.Clamp(d.Quantidade, -Regras.BuffValorMax, Regras.BuffValorMax)
+        s.BuffEm = d.Categoria == CategoriaSkill.Buff && d.BuffEm is "ca" or "acerto" or "dano" ? d.BuffEm : "";
+        s.Quantidade = s.BuffEm == "dano" ? Math.Clamp(d.Quantidade, 1, Regras.BuffValorMax)
+            : d.Categoria == CategoriaSkill.Buff ? Math.Clamp(d.Quantidade, -Regras.BuffValorMax, Regras.BuffValorMax)
             : Math.Clamp(d.Quantidade, 1, RegrasDnd.SkillDadosMax);
-        s.Faces = d.Categoria == CategoriaSkill.Buff ? 1 : Math.Clamp(d.Faces, 2, Regras.SkillFacesMax);
+        // dano extra pode ser dado (1d4, 1d6...) ou fixo (Faces 1); os outros buffs são valor fixo
+        s.Faces = s.BuffEm == "dano" ? Math.Clamp(d.Faces, 1, Regras.SkillFacesMax)
+            : d.Categoria == CategoriaSkill.Buff ? 1 : Math.Clamp(d.Faces, 2, Regras.SkillFacesMax);
         s.Atributo = d.Atributo;
         s.Afeta = d.Afeta;
         // "só em si mesmo": mira na própria casa

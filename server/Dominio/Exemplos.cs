@@ -246,6 +246,19 @@ public static class Exemplos
     // =====================================================================
 
     /// <summary>As skills de exemplo do D&D (heróis e monstros). Só cria; quem dá a quem é o ConteudoDnd.</summary>
+    /// <summary>Ajuste 9: Grito de Guerra +1d4 de dano, Fúria Orc +2 de dano, Velocidade +2 na CA.</summary>
+    public static void RevisarBuffs(Mesa m)
+    {
+        Skill? Ach(string nome) => m.Skills.FirstOrDefault(x => x.Nome == nome && x.Sistema == Sistemas.Dnd && !x.Proposta
+            && x.Categoria == CategoriaSkill.Buff && x.BuffEm == "" && x.Quantidade == 2);
+        if (Ach("Grito de Guerra") is { Atributo: Atributo.For } g)
+        { g.BuffEm = "dano"; g.Quantidade = 1; g.Faces = 4; g.Historia = "Um berro que levanta o moral de quem está perto (+1d4 de dano nos golpes)."; }
+        if (Ach("Fúria Orc") is { Atributo: Atributo.For } f)
+        { f.BuffEm = "dano"; f.Faces = 1; f.Historia = "Os olhos ficam vermelhos e cada golpe pesa mais (+2 de dano nos golpes)."; }
+        if (Ach("Velocidade") is { Atributo: Atributo.Des } v)
+        { v.BuffEm = "ca"; v.Historia = "O aliado se move rápido como o vento (anda o dobro e +2 na CA)."; }
+    }
+
     /// <summary>As de exemplo que no SRD exigem concentração (as de monstro ficam de fora, como no 5e).</summary>
     public static readonly HashSet<string> ConcentracaoSrd = new() { "Bênção", "Perdição", "Causar Medo", "Invisibilidade", "Silêncio", "Velocidade" };
 
@@ -254,13 +267,13 @@ public static class Exemplos
         Skill S(string nome, string historia, CategoriaSkill cat, FormatoArea formato, int alc, int area, int q, int f,
             Atributo at = Atributo.Int, string teste = "ataque", Atributo res = Atributo.Des, bool metade = true, int nivel = 0,
             string uso = "acao", int usos = 0, string volta = "curto", AlvoPermitido afeta = AlvoPermitido.Inimigos,
-            string cond = "", string sup = "", string som = "", bool soma = false, int dur = 2) => new()
+            string cond = "", string sup = "", string som = "", bool soma = false, int dur = 2, string em = "") => new()
         {
             Id = m.NovoId(), Nome = nome, Historia = historia, Sistema = Sistemas.Dnd, Categoria = cat, Formato = formato,
             Alcance = alc, TamanhoArea = area, Quantidade = q, Faces = f, Atributo = at, Teste = teste, Resistencia = res,
             MetadeSePassar = metade, NivelMagia = usos > 0 ? 0 : nivel, Uso = uso, UsosPorDescanso = usos, VoltaNoDescanso = volta,
             Afeta = afeta, Condicao = cond, Superficie = sup, Som = som, SomaModificador = soma, DuracaoBuff = dur,
-            Concentracao = ConcentracaoSrd.Contains(nome),
+            Concentracao = ConcentracaoSrd.Contains(nome), BuffEm = em,
         };
         const CategoriaSkill D = CategoriaSkill.Dano, C = CategoriaSkill.Cura, B = CategoriaSkill.Buff, T = CategoriaSkill.Teleporte;
         const FormatoArea A = FormatoArea.Alvo, R = FormatoArea.Raio, L = FormatoArea.Linha, Co = FormatoArea.Cone;
@@ -296,8 +309,8 @@ public static class Exemplos
                 nivel: 2, afeta: AlvoPermitido.Inimigos, cond: "cego", som: "sombra", dur: 2),
             S("Silêncio", "Uma bolha onde nenhum som existe: lá dentro ninguém conjura (de nenhum lado).", B, R, 8, 2, 0, 1,
                 at: Atributo.Sab, nivel: 2, afeta: AlvoPermitido.Todos, cond: "silenciado", som: "sombra", dur: 2),
-            S("Velocidade", "O aliado se move rápido como o vento (anda o dobro e +2 DES).", B, A, 6, 0, 2, 1,
-                at: Atributo.Des, nivel: 3, afeta: AlvoPermitido.Aliados, cond: "acelerado", som: "raio", dur: 3),
+            S("Velocidade", "O aliado se move rápido como o vento (anda o dobro e +2 na CA).", B, A, 6, 0, 2, 1,
+                at: Atributo.Des, nivel: 3, afeta: AlvoPermitido.Aliados, cond: "acelerado", som: "raio", dur: 3, em: "ca"),
             Com(S("Vigor Sombrio", "Uma vida emprestada que apanha antes da sua (escudo até o fim da luta).", C, A, 0, 0, 2, 4, nivel: 1, afeta: AlvoPermitido.Proprio, som: "sombra"),
                 s => s.ModoCura = "escudo"),
             Com(S("Restauração Menor", "Um toque que tira veneno, fogo, medo e o que mais estiver pesando.", C, A, 1, 0, 1, 2, at: Atributo.Sab, nivel: 2, afeta: AlvoPermitido.Aliados, som: "luz"),
@@ -316,7 +329,7 @@ public static class Exemplos
             // ---------- combatentes (usos por descanso)
             S("Golpe Poderoso", "Tudo que se tem, num golpe só.", D, A, 1, 0, 2, 8, at: Atributo.For, usos: 2, soma: true, som: "impacto"),
             S("Retomar o Fôlego", "Respira fundo no meio da luta e se recompõe.", C, A, 0, 0, 1, 10, at: Atributo.Con, uso: "bonus", usos: 1, afeta: AlvoPermitido.Proprio),
-            S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+2 FOR).", B, R, 0, 2, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 3),
+            S("Grito de Guerra", "Um berro que levanta o moral de quem está perto (+1d4 de dano nos golpes).", B, R, 0, 2, 1, 4, em: "dano", at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Aliados, dur: 3),
             S("Tiro Certeiro", "Mira com calma e solta a flecha no ponto fraco.", D, A, 8, 0, 2, 6, at: Atributo.Des, usos: 2, soma: true, som: "flecha"),
             S("Desafio", "Bate no escudo e chama: quem estiver perto só tem olhos para você.", B, R, 0, 2, 0, 1,
                 at: Atributo.For, uso: "bonus", usos: 1, afeta: AlvoPermitido.Inimigos, cond: "provocado", som: "impacto", dur: 2),
@@ -333,7 +346,7 @@ public static class Exemplos
             S("Nuvem Venenosa", "Uma fumaça verde que gruda na garganta e no chão.", D, R, 6, 1, 3, 6,
                 at: Atributo.Sab, teste: "resistencia", res: Atributo.Con, nivel: 1, afeta: AlvoPermitido.Todos, cond: "envenenado", sup: "veneno", som: "veneno"),
             S("Investida Brutal", "Abaixa a cabeça e passa por cima.", D, A, 1, 0, 2, 12, at: Atributo.For, usos: 1, soma: true, cond: "sangrando", som: "impacto"),
-            S("Fúria Orc", "Os olhos ficam vermelhos e os braços, mais fortes (+2 FOR).", B, A, 0, 0, 2, 1, at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio, dur: 3),
+            S("Fúria Orc", "Os olhos ficam vermelhos e cada golpe pesa mais (+2 de dano nos golpes).", B, A, 0, 0, 2, 1, em: "dano", at: Atributo.For, uso: "bonus", usos: 1, volta: "longo", afeta: AlvoPermitido.Proprio, dur: 3),
             S("Mordida que Derruba", "Morde a perna e puxa: a presa mal consegue andar.", D, A, 1, 0, 2, 4, at: Atributo.Des, usos: 1, soma: true, cond: "lento", som: "corte"),
             S("Teia", "Fios grudentos caem do alto e prendem quem estiver embaixo.", D, R, 6, 1, 2, 4,
                 at: Atributo.Des, teste: "resistencia", metade: false, usos: 1, soma: true, cond: "preso", som: "sombra"),
@@ -543,7 +556,7 @@ public static class Exemplos
     }
 
     /// <summary>Quantos ajustes automáticos existem. Mesa nova nasce com esse número (não precisa de nenhum).</summary>
-    public const int AjustesAtuais = 8;
+    public const int AjustesAtuais = 9;
 
     /// <summary>Dá a maestria do SRD às armas que ainda não têm (pelo nome: espada longa, cajado, adaga...).</summary>
     public static void MaestriasPadrao(Mesa m)
@@ -588,6 +601,9 @@ public static class Exemplos
         // 8 (17/12/2026): concentração: as de exemplo que no SRD exigem passam a exigir
         if (m.AjustesFeitos < 8)
             foreach (var s8 in m.Skills.Where(x => x.Sistema == Sistemas.Dnd && !x.Proposta && ConcentracaoSrd.Contains(x.Nome))) s8.Concentracao = true;
+        // 9 (17/12/2026): buff de CA, acerto e dano extra, como no 5e: as de exemplo que davam +2 num atributo
+        // (+1 no modificador, quase invisível) mudam, só se ainda estiverem como vieram
+        if (m.AjustesFeitos < 9) RevisarBuffs(m);
         m.AjustesFeitos = AjustesAtuais;
         return true;
     }

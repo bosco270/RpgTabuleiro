@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Consumivel, ItemInventario, Mesa, Personagem } from "../../tipos";
 import { AbaEquipamento } from "./AbaEquipamento";
+import { textoBuff } from "../../jogo/dnd";
 import { AbaPersonagem } from "./AbaPersonagem";
 import type { Chamar, Ficha } from "./tipos";
 
@@ -65,7 +66,7 @@ export function JanelaFicha({ mesa, p, cor, mestre, podeMexer, emCombate, chamar
                   {podeMexer && <button type="button" className="link" onClick={() => chamar("POST", `/personagens/${p.id}/concentracao/soltar`)}>Soltar</button>}
                 </span>
               )}
-              {est.buffs.map((b, i) => <span key={`b${i}`} className={b.valor < 0 ? "condicao" : "buff"} title={`${b.nome}, por ${b.aplicadoPor}`}>{b.valor < 0 ? "🔻" : "✨"} {b.nome} <strong>{b.valor > 0 ? "+" : ""}{b.valor} {b.atributo.toUpperCase()}</strong> <small>{b.turnosRestantes} turno{b.turnosRestantes === 1 ? "" : "s"}</small></span>)}
+              {est.buffs.map((b, i) => <span key={`b${i}`} className={b.valor < 0 ? "condicao" : "buff"} title={`${b.nome}, por ${b.aplicadoPor}`}>{b.valor < 0 ? "🔻" : "✨"} {b.nome} <strong>{textoBuff(b.em, b.valor, b.faces, b.atributo)}</strong> <small>{b.turnosRestantes} turno{b.turnosRestantes === 1 ? "" : "s"}</small></span>)}
             </div>
           )}
           {aoImagem && <button className="botao ficha-trocar-img" onClick={aoImagem}>🖼 Trocar imagem</button>}

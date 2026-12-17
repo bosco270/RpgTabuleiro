@@ -168,6 +168,8 @@ export interface Skill {
   voltaNoDescanso?: "curto" | "longo";
   /** D&D: exige concentração (uma por vez; dano pode quebrar). */
   concentracao?: boolean;
+  /** D&D, buff: o que ele mexe ("" = o atributo). */
+  buffEm?: BuffEm;
 }
 
 export interface Equipamento {
@@ -187,7 +189,9 @@ export interface Equipamento {
   naCriacao?: boolean;
 }
 
-export interface Buff { nome: string; atributo: Atributo; valor: number; turnosRestantes: number; aplicadoPor: string }
+/** em: "" = atributo, "ca", "acerto" ou "dano" (valor d faces; faces 1 = fixo). */
+export interface Buff { nome: string; atributo: Atributo; valor: number; turnosRestantes: number; aplicadoPor: string; em?: BuffEm; faces?: number }
+export type BuffEm = "" | "ca" | "acerto" | "dano";
 
 export interface Condicao { tipo: string; turnos: number }
 

@@ -67,7 +67,13 @@ Regra da casa: **o 5e é a base do combate sempre que der.**
 **Concentração (17/12):** como no 5e, uma por vez, teste de CON (CD 10 ou metade do dano) a cada dano, acaba ao cair,
 ficar atordoado ou sair do tabuleiro, e o botão Soltar na ficha. Vale igual para heróis e monstros (o mestre marca ou não
 a caixa). Durações ficam as de hoje (2 a 3 turnos); pensar em alongar só depois de jogar. As de exemplo do SRD passaram a
-exigir (ajuste 8). Próximo passo possível da revisão dos buffs: trocar "+N no atributo" por CA, acerto ou dano extra.
+exigir (ajuste 8).
+
+**Buff de CA, acerto e dano extra (17/12):** o buff escolhe o que mexe: CA, acerto, dano extra nos golpes (dado ou fixo)
+ou um atributo (o antigo). Revisão das skills padrão (ajuste 9, só se ainda estiverem como vieram): Grito de Guerra
++2 FOR → +1d4 de dano nos golpes; Fúria Orc +2 FOR → +2 de dano (como a Fúria do bárbaro); Velocidade +2 DES → +2 na
+CA (como Haste). Regra da casa: **toda mudança de regra vem com a revisão das skills, itens e monstros padrão.**
+Ficou para depois: o consumível de buff (Elixir do Touro, +2 FOR) ainda só mexe em atributo.
 
 **Página do administrador (17/12):** tudo num lugar só, em `/admin` (link "Administração" no início, com o número
 de contas esperando). No topo, um painel: contas (e quantas esperam), apoiadores, convidados, mesas, quem está jogando

@@ -70,6 +70,15 @@ const NOME_COND: Record<string, string> = {
   preso: "Preso", abencoado: "Abençoado", amaldicoado: "Amaldiçoado", provocado: "Provocado", amedrontado: "Amedrontado", acelerado: "Acelerado",
 };
 
+/** "+2 FOR", "+2 na CA", "+1 no acerto", "+1d4 de dano nos golpes" (igual ao servidor, RegrasDnd.TextoBuff). */
+export function textoBuff(em: string | undefined, valor: number, faces: number | undefined, atributo: string) {
+  const s = valor > 0 ? "+" : "";
+  if (em === "ca") return `${s}${valor} na CA`;
+  if (em === "acerto") return `${s}${valor} no acerto`;
+  if (em === "dano") return (faces ?? 1) > 1 ? `+${valor}d${faces} de dano nos golpes` : `+${valor} de dano nos golpes`;
+  return `${s}${valor} ${SIGLA[atributo as AtributoDnd] ?? atributo.toUpperCase()}`;
+}
+
 export function descreverDnd(s: Skill) {
   const nivel = (s.usosPorDescanso ?? 0) > 0 ? `${s.usosPorDescanso}× por descanso ${s.voltaNoDescanso === "longo" ? "longo" : "curto"}`
     : (s.nivelMagia ?? 0) === 0 ? "truque" : `nível ${s.nivelMagia}`;
@@ -77,7 +86,7 @@ export function descreverDnd(s: Skill) {
     : s.teste === "nenhum" ? "acerta sempre" : `ataque contra a CA${s.rolagem === "vantagem" ? " com vantagem" : s.rolagem === "desvantagem" ? " com desvantagem" : ""}`;
   // buff sem valor só deixa a condição (Bênção, Invisibilidade)
   const efeito = s.categoria === "Buff" && s.quantidade === 0 ? `${NOME_COND[s.condicao] ?? (s.condicao || "efeito")} por ${s.duracaoBuff}t`
-    : s.categoria === "Buff" ? `${s.quantidade > 0 ? "+" : ""}${s.quantidade} ${SIGLA[s.atributo as AtributoDnd] ?? s.atributo} por ${s.duracaoBuff}t${s.condicao ? ` + ${(NOME_COND[s.condicao] ?? s.condicao).toLowerCase()}` : ""}`
+    : s.categoria === "Buff" ? `${textoBuff(s.buffEm, s.quantidade, s.faces, s.atributo)} por ${s.duracaoBuff}t${s.condicao ? ` + ${(NOME_COND[s.condicao] ?? s.condicao).toLowerCase()}` : ""}`
     : s.categoria === "Teleporte" ? `teleporte até ${s.alcance}` : s.categoria === "Invocacao" ? "invocação"
     : s.usaArma && s.categoria === "Dano" ? "dano da arma equipada"
     : `${s.quantidade}d${s.faces}${s.somaModificador ? ` + ${SIGLA[s.atributo as AtributoDnd]}` : ""}${s.categoria === "Cura" ? " de cura" : ""}`;
@@ -109,7 +118,7 @@ export function danoReferencia(nivel: number, area: boolean) {
 export interface Aviso { nivel: "ok" | "alto" | "baixo"; texto: string }
 
 type MagiaAvaliada = Pick<Skill, "categoria" | "quantidade" | "faces" | "formato" | "nivelMagia" | "teste" | "metadeSePassar">
-  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "concentracao" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
+  & Partial<Pick<Skill, "uso" | "duracaoBuff" | "concentracao" | "buffEm" | "usosPorDescanso" | "voltaNoDescanso" | "somaModificador" | "condicao" | "duracaoCondicao" | "alcance" | "usaArma" | "rolagem" | "projeteis" | "rouboVida" | "empurrar" | "formato">>;
 
 /** Escala de alcance no tabuleiro (o D&D original passa de 24 casas, que cobre o mapa todo). */
 export const ALCANCE_TABULEIRO = "1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 · arco curto 8";
@@ -147,8 +156,9 @@ function avaliarSemAlcance(s: MagiaAvaliada): Aviso | null {
   }
   if (s.categoria === "Buff") {
     if ((s.nivelMagia ?? 0) === 0 && s.quantidade > 0)
-      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No 5e, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno. Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar.` };
-    return { nivel: "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." +
+      return { nivel: "alto", texto: `Buff como truque fica ligado o tempo todo (dá para refazer todo turno${s.uso === "bonus" ? " com a ação bônus" : ""}). No 5e, buff que dura gasta espaço de magia (nível 1+), tem usos por descanso ou vale só até o próximo turno.${s.buffEm ? "" : " Bônus de atributo: +2 no valor = +1 no modificador; +1 só muda se o valor for ímpar."}` };
+    const ref = s.buffEm === "ca" ? " Referência do 5e: +2 na CA (Escudo da Fé, 1º nível, concentração)." : s.buffEm === "acerto" ? " Referência do 5e: +1d4 nos ataques (Bênção, 1º nível) ou +1 (arma mágica)." : s.buffEm === "dano" ? " Referência do 5e: +1d4 (Favor Divino, 1º nível) a +2 (Fúria do bárbaro)." : "";
+    return { nivel: (s.buffEm === "ca" || s.buffEm === "acerto") && s.quantidade > 2 ? "alto" : "ok", texto: "Buff com espaço de magia: dá para usar poucas vezes até o descanso longo. Usar de novo só renova a duração (não acumula)." + ref +
       (!s.concentracao && (s.duracaoBuff ?? 2) > 1 ? " No 5e, buff que dura costuma exigir concentração: sem ela, dá para empilhar vários." : "") };
   }
   if (s.categoria !== "Dano" && s.categoria !== "Cura") return null;

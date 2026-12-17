@@ -72,6 +72,10 @@ O manual tem duas partes: [a base do combate](#parte-1-base-do-combate) e [o tab
   maior), mesmo que o escudo de vida segure; falhou, o efeito some de todo mundo. Cair, ficar atordoado ou sair do
   tabuleiro também acaba com ela, e o dono (ou o mestre) pode **Soltar** na ficha sem gastar ação. As de exemplo que
   exigem, como no SRD: Bênção, Perdição, Causar Medo, Invisibilidade, Silêncio e Velocidade.
+- **O que o buff mexe (como no 5e):** **CA** (+2 = Escudo da Fé), **acerto** dos ataques, **dano extra nos golpes**
+  (com arma ou que somam o atributo; pode ser dado, como +1d4, ou fixo, como +2) ou **um atributo** (+2 no valor = +1 no
+  modificador, por isso é o mais fraco). Exemplos: Grito de Guerra dá +1d4 de dano aos aliados perto, a Fúria Orc +2 de
+  dano, a Velocidade +2 na CA e o dobro do deslocamento.
 - **Golpe** (a opção "usa o atributo acima no acerto, na CD e no dano"): o acerto é proficiência + o atributo da skill,
   a CD é 8 + proficiência + esse atributo, e o dano soma o modificador, como uma arma. Sem ela, vale o atributo de magia.
 - **Alcance no tabuleiro**: 1 toque · truque 4 a 6 · magia de 1º e 2º círculo 6 a 8 · 3º círculo ou mais 8 a 10 ·

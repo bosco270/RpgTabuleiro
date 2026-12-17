@@ -96,6 +96,9 @@ public class Buff
     /// 2 turnos inteiros dele. Ganho na própria vez, o turno de agora já é o primeiro.
     /// </summary>
     public bool ForaDaVez { get; set; }
+    /// <summary>O que mexe: "" (Atributo), "ca", "acerto" ou "dano" (Valor d Faces; Faces 1 = fixo). Veja Skill.BuffEm.</summary>
+    public string Em { get; set; } = "";
+    public int Faces { get; set; } = 1;
     /// <summary>Veio da concentração deste personagem: some quando ela acabar.</summary>
     public int? Concentracao { get; set; }
 }

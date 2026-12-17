@@ -71,7 +71,7 @@ public static class RegrasDnd
     {
         int v = Base(p, a) + Equipados(p, m).Sum(e => BonusDeItem(e, a));
         if (m.Combate?.Ativo == true && m.Combate.Estados.TryGetValue(p.Id, out var e))
-            v += e.Buffs.Where(b => b.Atributo == a).Sum(b => b.Valor);
+            v += e.Buffs.Where(b => b.Em == "" && b.Atributo == a).Sum(b => b.Valor);
         return Math.Clamp(v, AtributoMin, AtributoMax);
     }
 
@@ -91,7 +91,7 @@ public static class RegrasDnd
             ? arm.CaBase + arm.BonusMagico + arm.TipoArmadura switch { "leve" => des, "media" => Math.Min(2, des), _ => 0 }
             : p.Dnd.Ca + (arm?.Armadura ?? 0);
         if (m.Equipamento(p.SecundariaId) is { Tipo: TipoEquipamento.Escudo } esc) ca += (esc.Armadura > 0 ? esc.Armadura : 2) + esc.BonusMagico;
-        ca += Magicos(p, m).Sum(e => e.BonusCa);
+        ca += Magicos(p, m).Sum(e => e.BonusCa) + BuffFixo(p, m, "ca");
         return ca;
     }
 
@@ -99,14 +99,31 @@ public static class RegrasDnd
     public static int Cd(Personagem p, Mesa m) => 8 + Prof(p) + ModDe(p, p.Dnd.AtributoMagia, m);
 
     /// <summary>Acerto de magia: proficiência + modificador do atributo de magia.</summary>
-    public static int AcertoMagia(Personagem p, Mesa m) => Prof(p) + ModDe(p, p.Dnd.AtributoMagia, m);
+    public static int AcertoMagia(Personagem p, Mesa m) => Prof(p) + ModDe(p, p.Dnd.AtributoMagia, m) + BuffFixo(p, m, "acerto");
 
     /// <summary>Arma: usa FOR ou DES (o que a arma pedir). Proficiência sempre (sem classes por enquanto).</summary>
     public static Atributo AtributoArma(Equipamento? arma) => arma?.Atributo == Atributo.Des ? Atributo.Des : Atributo.For;
     /// <summary>Acuidade: usa o melhor entre FOR e DES. Arma de distância usa DES; o resto, FOR.</summary>
     public static Atributo AtributoArma(Personagem p, Equipamento? arma, Mesa m) =>
         arma != null && arma.Tem("acuidade") ? (ModDe(p, Atributo.Des, m) > ModDe(p, Atributo.For, m) ? Atributo.Des : Atributo.For) : AtributoArma(arma);
-    public static int AcertoArma(Personagem p, Equipamento? arma, Mesa m) => Prof(p) + ModDe(p, AtributoArma(p, arma, m), m) + (arma?.BonusMagico ?? 0);
+    public static int AcertoArma(Personagem p, Equipamento? arma, Mesa m) => Prof(p) + ModDe(p, AtributoArma(p, arma, m), m) + (arma?.BonusMagico ?? 0) + BuffFixo(p, m, "acerto");
+
+    /// <summary>Buffs ativos de um tipo (ca, acerto) somados. Fora do combate não há buff.</summary>
+    public static int BuffFixo(Personagem p, Mesa m, string em) =>
+        m.Combate?.Ativo == true && m.Combate.Estados.TryGetValue(p.Id, out var e) ? e.Buffs.Where(b => b.Em == em).Sum(b => b.Valor) : 0;
+
+    /// <summary>"+2 FOR", "+2 na CA", "+1 no acerto", "+1d4 de dano": o efeito do buff em palavras curtas.</summary>
+    public static string TextoBuff(string em, int valor, int faces, Atributo atributo)
+    {
+        string s = valor > 0 ? "+" : "";
+        return em switch
+        {
+            "ca" => $"{s}{valor} na CA",
+            "acerto" => $"{s}{valor} no acerto",
+            "dano" => faces > 1 ? $"+{valor}d{faces} de dano nos golpes" : $"+{valor} de dano nos golpes",
+            _ => $"{s}{valor} {Regras.Sigla(atributo)}",
+        };
+    }
 
     public static int Resistencia(Personagem p, Atributo a, Mesa m) =>
         ModDe(p, a, m) + (p.Dnd.Resistencias.Contains(a) ? Prof(p) : 0) + Magicos(p, m).Sum(e => e.BonusResistencia);
