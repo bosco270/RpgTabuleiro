@@ -87,7 +87,7 @@ próprio motor testou (botão Aplicar) e as skills parecidas da mesa. O mestre e
 **Debuff com resistência (17/12):** buff que pega inimigo pode pedir teste de resistência (campo "O inimigo resiste?").
 Quem passa escapa do valor e da condição; aliado nunca rola. Ajuste 10: Perdição (CAR), Causar Medo (SAB), Cegueira
 (CON), Desafio (SAB) e Uivo Aterrorizante (SAB) passam a pedir e ganham 1 turno, só se ainda estiverem como vieram.
-Decisão do João (17/12): **soluções práticas antes de mecânica nova.** Ação extra da Velocidade e Toque Vampírico que
+Decisão (17/12): **soluções práticas antes de mecânica nova.** Ação extra da Velocidade e Toque Vampírico que
 se repete ficam em discussão; o motor de skills não cresce sem necessidade clara.
 Achados nas skills padrão (para decidir): Toque Vampírico (47% do comum), Velocidade (25%; no 5e a Haste dá uma ação a
 mais), Causar Medo (49%) e os golpes de monstro Fúria Orc, Uivo Aterrorizante e Cuspe do Pântano saem fracos.
@@ -194,7 +194,7 @@ carrega a sessão é o mestre, que prepara a narrativa, os itens e os encontros.
    - Etapa 3 (14/12): feita. O tabuleiro em Pixi virou o único; o antigo (divs + CSS) e a opção de teste saíram.
      Antes era: comparar, virar o padrão e apagar o antigo. Depois: altura do terreno (precisa decidir as regras: subir custa
      movimento? altura dá vantagem?).
-     **17/12: adiado.** O João vai jogar Final Fantasy Tactics para sentir se a diversão compensa o custo (~2 a 3 sessões,
+     **17/12: adiado.** O dono do projeto vai jogar Final Fantasy Tactics para sentir se a diversão compensa o custo (~2 a 3 sessões,
      quase tudo no desenho). Proposta na mesa: altura 0 a 3 pintada pelo mestre; subir 1 nível custa +1 casa, descer é
      grátis; diferença de 2+ é penhasco (não passa); de cima, +2 para acertar quem está abaixo; corpo a corpo só até 1
      nível de diferença; empurrado de penhasco leva 1d6 por nível. Visão, áreas e voo não mudam na 1ª versão.
