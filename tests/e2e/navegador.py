@@ -78,6 +78,18 @@ with sync_playwright() as p:
         jogador.get_by_role("button", name="Cancelar").click()
         passo("ajuda de equilíbrio mostra o veredito e aplica uma sugestão")
 
+        # convidado pelo link: entra só com o nome e a janela para escolher ou criar o herói abre sozinha
+        mid = jogador.url.split("/mesa/")[1].split("?")[0].split("/")[0]
+        cod = jogador.request.get(f"{B}/api/mesas/{mid}").json()["codigoConvite"]
+        convidado = nav.new_context(viewport={"width": 1400, "height": 900}).new_page()
+        convidado.on("pageerror", lambda e: erros.append(str(e)))
+        convidado.goto(f"{B}/convite/{mid}/{cod}")
+        convidado.get_by_label("Seu nome").fill("Convidada")
+        convidado.get_by_role("button", name="Sentar à mesa").click()
+        expect(convidado.get_by_role("heading", name="Seu lugar à mesa")).to_be_visible(timeout=20000)
+        convidado.context.close()
+        passo("convidado entra pelo link e a janela de escolher o herói abre sozinha")
+
         linha.get_by_role("button", name="Suspender").click()
         expect(linha.get_by_role("button", name="Reativar")).to_be_visible()
         expect(jogador.get_by_role("tab", name="Criar conta")).to_be_visible(timeout=20000)

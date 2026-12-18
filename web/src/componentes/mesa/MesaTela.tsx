@@ -132,6 +132,14 @@ export function MesaTela({ mesaId }: { mesaId: string }) {
     [mesa?.personagens, papel, jogadorId]);
   const controla = useCallback((p: Personagem) => papel === "mestre" || (jogadorId !== null && p.jogadorId === jogadorId), [papel, jogadorId]);
 
+  // jogador que chega sem herói (acabou de entrar pelo convite): abre "Meu lugar" uma vez, para escolher ou criar
+  const ofereceuLugar = useRef(false);
+  useEffect(() => {
+    if (ofereceuLugar.current || !mesa || papel !== "jogador" || jogadorId === null) return;
+    ofereceuLugar.current = true;
+    if (!mesa.personagens.some((p) => p.jogadorId === jogadorId)) setJanelaEntrar(true);
+  }, [mesa, papel, jogadorId]);
+
   // quando muda o turno, a barra passa a mostrar quem está jogando
   useEffect(() => { setModo({ tipo: "nada" }); setSelecionadoId(null); }, [atualId]);
 
