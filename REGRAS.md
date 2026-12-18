@@ -56,7 +56,8 @@ O manual tem duas partes: [a base do combate](#parte-1-base-do-combate) e [o tab
   mão na hora. É assim que funciona o **Ímpeto** de exemplo: um golpe extra na ação bônus, 1 vez por descanso curto.
   Golpe na ação bônus como truque dá um ataque a mais em todo turno, por isso o construtor avisa.
 - A **cura** soma o modificador do atributo de magia e levanta herói caído.
-- Ao criar, a tela compara o dano médio com uma referência aproximada para o nível e avisa quando está forte ou fraco demais.
+- Ao criar, a **ajuda de equilíbrio** (⚖, no fim do construtor) mede quanto a skill vale por uso e compara com o que o 5e dá
+  pelo mesmo limite: régua de Fraca a Forte demais, avisos e sugestões com botão Aplicar. Só aconselha.
 - **Atinge** pode ser inimigos, aliados, todo mundo ou **só em si mesmo**. A última é para autobuff: a magia é usada
   direto no botão, sem escolher casa no mapa.
 - **Truque de buff vira buff permanente**: como o truque é à vontade, dá para renovar todo turno. Usar de novo não
